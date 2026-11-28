@@ -454,7 +454,7 @@ test("US2-AC6·US1-AC1·US2-AC1·US3-AC1·US9-AC1·US9-AC3·US9-AC7 로그인하
   await pressEnterOn(card)
   await expect(guest).toHaveURL(/\/parties\/1$/)
   // 멤버가 아니면 채팅이 보이지 않는다
-  await expect(guest.getByRole("region", { name: "채팅" })).toHaveCount(0)
+  await expect(guest.getByRole("region", { name: "채팅", exact: true })).toHaveCount(0)
 
   const joinButton = guest.getByRole("button", { name: "참가", exact: true })
   await pressEnterOn(joinButton)
@@ -467,7 +467,7 @@ test("US2-AC6·US1-AC1·US2-AC1·US3-AC1·US9-AC1·US9-AC3·US9-AC7 로그인하
   await expectNoSeriousA11yViolations(guest)
   await pressEnterOn(join.getByRole("button", { name: "참가", exact: true }))
 
-  await expect(guest.getByRole("region", { name: "채팅" })).toBeVisible()
+  await expect(guest.getByRole("region", { name: "채팅", exact: true })).toBeVisible()
   await expect(guest.getByText("2/4명")).toBeVisible()
   // 방장 화면의 멤버 목록과 채팅이 새로고침 없이 바뀐다 (US9-AC7, US9-AC3)
   await expect(hostMembers.getByRole("listitem")).toHaveText([/방장모아/, /회원모아/])
@@ -481,13 +481,17 @@ test("US2-AC6·US1-AC1·US2-AC1·US3-AC1·US9-AC1·US9-AC3·US9-AC7 로그인하
   await expect(chatInput(guest)).toHaveValue("")
   await expect(guest.getByText("안녕하세요, 같이 해요")).toBeVisible()
   await expect(page.getByText("안녕하세요, 같이 해요")).toBeVisible()
-  await expect(page.getByRole("region", { name: "채팅" }).getByText("회원모아", { exact: true })).toBeVisible()
+  await expect(
+    page.getByRole("region", { name: "채팅", exact: true }).getByText("회원모아", { exact: true }),
+  ).toBeVisible()
 
   await chatInput(page).focus()
   await page.keyboard.type("반가워요")
   await page.keyboard.press("Enter")
   await expect(guest.getByText("반가워요")).toBeVisible()
-  await expect(guest.getByRole("region", { name: "채팅" }).getByText("방장모아", { exact: true })).toBeVisible()
+  await expect(
+    guest.getByRole("region", { name: "채팅", exact: true }).getByText("방장모아", { exact: true }),
+  ).toBeVisible()
 
   await expectNoSeriousA11yViolations(page)
   await expectNoSeriousA11yViolations(guest)
@@ -534,7 +538,7 @@ test("US1-AC2·US4-AC1·US4-AC2 비공개 파티를 만들면 초대 링크가 �
 
   await expect(guest).toHaveURL(/\/parties\/1$/)
   await expect(guest.getByRole("heading", { level: 1, name: "친구끼리 스쿼드" })).toBeVisible()
-  await expect(guest.getByRole("region", { name: "채팅" })).toBeVisible()
+  await expect(guest.getByRole("region", { name: "채팅", exact: true })).toBeVisible()
   await expect(guest.getByRole("region", { name: "멤버" }).getByRole("listitem")).toHaveText([/방장모아/, /회원모아/])
   await expect(page.getByRole("region", { name: "멤버" }).getByRole("listitem")).toHaveText([/방장모아/, /회원모아/])
   await expectNoSeriousA11yViolations(guest)
@@ -583,6 +587,6 @@ test("US10-AC5·US10-AC8 롤 포지션 파티에서 빈 포지션을 골라 들�
   await expect(members.getByRole("listitem").filter({ hasText: "회원모아" })).toContainText("정글")
   await expect(members.getByRole("listitem").filter({ hasText: "회원모아" })).toContainText("골드")
   await expect(members.getByText("정글 1/1")).toBeVisible()
-  await expect(page.getByRole("region", { name: "채팅" })).toBeVisible()
+  await expect(page.getByRole("region", { name: "채팅", exact: true })).toBeVisible()
   await expectNoSeriousA11yViolations(page)
 })
