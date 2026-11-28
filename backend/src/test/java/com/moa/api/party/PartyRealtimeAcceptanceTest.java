@@ -125,6 +125,8 @@ class PartyRealtimeAcceptanceTest extends RealtimeAcceptanceTest {
 
 		Map<String, Object> kicked = nextOfType(kickedQueue, "KICKED");
 		assertThat(payload(kicked)).containsEntry("partyId", (int)partyId);
+		// 남은 멤버도 내보냄 안내를 먼저 받는다. 이것을 받아 둬야 아래에서 다음 MESSAGE가 보낸 채팅이다
+		assertThat(payload(nextOfType(memberTopic, "MESSAGE"))).containsEntry("systemEvent", "KICKED");
 		// 구독을 끊기 전에 보낸 안내와 멤버 변화는 지나간다. 그 뒤 보낸 메시지는 내보내진 회원에게 오지 않는다
 		Thread.sleep(300);
 		kickedTopic.clear();
