@@ -105,6 +105,11 @@ public class PartyReader {
 		return memberRepository.findByPartyIdOrderByJoinedAtAscIdAsc(partyId);
 	}
 
+	/** 들어온 순서의 잠금 읽기. 파티 락을 잡은 뒤 인원과 자리를 셀 때 쓴다 (research.md R6) */
+	public List<PartyMember> findMembersForUpdate(Long partyId) {
+		return memberRepository.findForUpdateByPartyId(partyId);
+	}
+
 	public List<PartyMember> findMembers(List<Long> partyIds) {
 		return partyIds.isEmpty() ? List.of() : memberRepository.findByPartyIdIn(partyIds);
 	}
@@ -120,10 +125,6 @@ public class PartyReader {
 
 	public boolean isMember(Long partyId, Long userId) {
 		return memberRepository.existsByPartyIdAndUserId(partyId, userId);
-	}
-
-	public long countMembers(Long partyId) {
-		return memberRepository.countByPartyId(partyId);
 	}
 
 	public boolean isBanned(Long partyId, Long userId) {

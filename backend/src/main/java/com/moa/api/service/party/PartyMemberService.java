@@ -77,7 +77,7 @@ public class PartyMemberService {
 		if (partyReader.findMembership(userId).isPresent()) {
 			throw new ServiceException(ErrorCode.PARTY_ALREADY_JOINED);
 		}
-		List<PartyMember> members = partyReader.findMembers(partyId);
+		List<PartyMember> members = partyReader.findMembersForUpdate(partyId);
 		if (members.size() >= party.getCapacity()) {
 			throw new ServiceException(ErrorCode.PARTY_FULL);
 		}
@@ -134,7 +134,7 @@ public class PartyMemberService {
 		partyWriter.deleteMember(member);
 		List<PartyMessageDto> messages = new ArrayList<>();
 		messages.add(saveSystem(partyId, SystemEvent.LEFT, userId));
-		List<PartyMember> remaining = partyReader.findMembers(partyId);
+		List<PartyMember> remaining = partyReader.findMembersForUpdate(partyId);
 		if (remaining.isEmpty()) {
 			partyWriter.dissolve(party, userId);
 			return new LeaveResult(partyId, party.getTitle(), messages, null, true);
@@ -169,7 +169,7 @@ public class PartyMemberService {
 		partyWriter.deleteMember(target);
 		partyWriter.saveBan(new PartyBan(partyId, targetUserId, BanReason.KICKED));
 		PartyMessageDto message = saveSystem(partyId, SystemEvent.KICKED, targetUserId);
-		reopenIfRoom(party, (int)partyReader.countMembers(partyId));
+		reopenIfRoom(party, partyReader.findMembersForUpdate(partyId).size());
 		return new KickResult(partyId, party.getTitle(), message);
 	}
 

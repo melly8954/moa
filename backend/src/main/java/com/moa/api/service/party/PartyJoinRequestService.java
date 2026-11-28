@@ -62,7 +62,7 @@ public class PartyJoinRequestService {
 		if (partyReader.findPendingRequest(partyId, userId).isPresent()) {
 			throw new ServiceException(ErrorCode.PARTY_JOIN_REQUEST_PENDING);
 		}
-		List<PartyMember> members = partyReader.findMembers(partyId);
+		List<PartyMember> members = partyReader.findMembersForUpdate(partyId);
 		if (members.size() >= party.getCapacity()) {
 			throw new ServiceException(ErrorCode.PARTY_FULL);
 		}

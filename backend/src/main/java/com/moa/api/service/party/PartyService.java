@@ -195,7 +195,7 @@ public class PartyService {
 		Party party = requireHostLocked(partyId, userId);
 		Conditions conditions = validate(form, party.getJoinPolicy(), codes, party);
 		PartySettings settings = conditions.settings();
-		List<PartyMember> members = partyReader.findMembers(partyId);
+		List<PartyMember> members = partyReader.findMembersForUpdate(partyId);
 		if (settings.capacity() < members.size()) {
 			throw new ServiceException(ErrorCode.PARTY_CAPACITY_BELOW_MEMBERS);
 		}
@@ -251,7 +251,7 @@ public class PartyService {
 	 */
 	public void reopen(Long partyId, Long userId) {
 		Party party = requireHostLocked(partyId, userId);
-		if (partyReader.countMembers(partyId) >= party.getCapacity()) {
+		if (partyReader.findMembersForUpdate(partyId).size() >= party.getCapacity()) {
 			throw new ServiceException(ErrorCode.PARTY_FULL);
 		}
 		party.reopen();
@@ -277,7 +277,7 @@ public class PartyService {
 	public DissolveResult dissolve(Long partyId, Long userId) {
 		Party party = requireHostLocked(partyId, userId);
 		Set<Long> recipients = new LinkedHashSet<>();
-		partyReader.findMembers(partyId).stream()
+		partyReader.findMembersForUpdate(partyId).stream()
 			.map(PartyMember::getUserId)
 			.filter(memberId -> !memberId.equals(userId))
 			.forEach(recipients::add);

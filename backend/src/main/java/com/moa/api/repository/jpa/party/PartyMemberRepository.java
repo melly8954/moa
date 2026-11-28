@@ -4,14 +4,26 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import com.moa.api.entity.party.PartyMember;
+
+import jakarta.persistence.LockModeType;
 
 public interface PartyMemberRepository extends JpaRepository<PartyMember, Long> {
 
 	/** 들어온 순서. 같은 시각이면 id가 작은 쪽이 먼저다 (FR-010) */
 	List<PartyMember> findByPartyIdOrderByJoinedAtAscIdAsc(Long partyId);
+
+	/**
+	 * 들어온 순서의 잠금 읽기. 일반 조회는 트랜잭션의 첫 조회 때 스냅숏을 보므로, 파티 락을 기다리는 사이 커밋된 멤버를 놓친다
+	 * (research.md R6)
+	 */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select m from PartyMember m where m.partyId = :partyId order by m.joinedAt asc, m.id asc")
+	List<PartyMember> findForUpdateByPartyId(@Param("partyId") Long partyId);
 
 	List<PartyMember> findByPartyIdIn(List<Long> partyIds);
 
@@ -20,8 +32,6 @@ public interface PartyMemberRepository extends JpaRepository<PartyMember, Long> 
 	Optional<PartyMember> findByPartyIdAndUserId(Long partyId, Long userId);
 
 	boolean existsByPartyIdAndUserId(Long partyId, Long userId);
-
-	long countByPartyId(Long partyId);
 
 	void deleteByPartyId(Long partyId);
 
