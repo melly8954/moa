@@ -92,6 +92,8 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 - 어느 화면이 범위 안인지는 "관리 셸이 그리는가"로 정한다. `/admin/...`은 밖, 그 밖의 사용자 셸·공개 화면은 안, 계정 화면은 회원이면 안·관리자 계정이면 밖이다. 첫 그림부터 맞게 붙이는 방법(주소로 서버에서 정하기, 계정 화면은 역할로 정하기 등)은 plan에서 정한다
 - 새 토큰(시그널, 레일 등)은 범위 밖에도 있어야 클래스가 깨지지 않으므로 `:root`에도 같은 값을 두되, 관리 화면 코드는 쓰지 않는다
 
+기본 화면 모드는 어둡게다(spec FR-026, 2026-12-04). 어둡게 값을 먼저 정하고 밝게를 맞춘다. 어둡게는 순수 검정을 쓰지 않는 중립 흑연색이고, 면의 밝기는 다음 차례다(어두운 것부터): `rail`(로그인·랜딩 판) `#0D0D0F` → `sidebar`(메뉴 띠) `#151518` → `background`(본문) `#1A1A1E` → `card` `#202025` → `popover`(떠 있는 층) `#24242A` → `muted` `#26262C` → `accent`(올림) `#2C2C33`. 높이 있는 층일수록 밝아서 그림자 없이 층이 보인다. 글자는 순수 흰색이 아닌 `#ECECEF`로 눈부심을 줄인다.
+
 테마 파일은 색 검사가 보지 않으므로 hex로 적는다. 화면 코드는 `bg-*`, `text-*`, `border-*` 테마 변수 클래스로만 쓴다(MUST).
 
 이름에 "새"가 붙은 줄은 지금 없는 토큰이라 `theme.css`에 값을, `globals.css`의 `@theme inline`에 `--color-<이름>: var(--<이름>)`을 더한다.
@@ -314,7 +316,7 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
   - 고정 메뉴(`shrink-0`, 스크롤 안 됨): 항목은 링크, 높이 48px, `rounded-full px-3 gap-4`, 아이콘 24px + `text-base` 이름(고르지 않은 항목은 굵기 400). 올림 `hover:bg-sidebar-accent`. 고름은 `font-bold` + 채운 아이콘(lucide에 채운 꼴이 없으면 `strokeWidth` 2.5)과 `aria-current="page"`. 바탕색으로 고름을 나타내지 않는다
   - 알림 항목: 아이콘 오른쪽 위에 안 읽은 수 배지(`bg-signal text-signal-foreground text-xs`, 99 넘으면 "99+"). 화면 읽기 도구에는 "알림, 안 읽음 3개"
   - 크루 목록(`flex-1 min-h-0 overflow-y-auto`, 스크롤 막대는 올렸을 때만): 위 여백 `mt-4`, 제목 `text-meta font-medium text-muted-foreground px-3 pb-1`("크루"). 줄은 높이 40px, 모임 아바타 32px `rounded-group` + `text-sm` 이름 + 안 읽음 점(크루 스펙이 정하면). 크루가 없으면 "크루 찾기" 링크 한 줄. 크루 기능 전에는 칸을 두지 않는다
-  - 프로필 줄(맨 아래, `shrink-0`): 높이 64px, `rounded-full px-3 gap-3 hover:bg-sidebar-accent`, 아바타 40px 원 + 두 줄(닉네임 `text-sm font-bold`, 태그 `text-meta text-muted-foreground`) + 오른쪽 `Ellipsis` 16px. 위에 선(`border-t`)·바탕 차이를 두지 않는다(MUST NOT). 줄 전체가 `DropdownMenu` 단추(`aria-haspopup`), 메뉴는 위쪽으로 연다: 내 프로필, 설정, 화면 모드(하위 메뉴: 밝게·어둡게·기기 설정), 구분선, 로그아웃
+  - 프로필 줄(맨 아래, `shrink-0`): 높이 64px, `rounded-full px-3 gap-3 hover:bg-sidebar-accent`, 아바타 40px 원 + 두 줄(닉네임 `text-sm font-bold`, 태그 `text-meta text-muted-foreground`) + 오른쪽 `Ellipsis` 16px. 위에 선(`border-t`)·바탕 차이를 두지 않는다(MUST NOT). 줄 전체가 `DropdownMenu` 단추(`aria-haspopup`), 메뉴는 위쪽으로 연다: 내 프로필, 설정, 구분선, 로그아웃
   - 높이가 모자라 크루 칸이 0이 되면 메뉴 띠 전체를 `overflow-y-auto`로 바꿔 한 덩어리로 스크롤한다(spec Edge Cases)
   - 큰 "게시하기" 단추는 두지 않는다
 - 본문 열(`<main id="main">`): 바탕 `bg-background`, 폭 `w-full max-w-(--feed-max-width)`, 좌우 `border-x border-border`(1024px 이상), `flex flex-col min-h-svh`
@@ -544,6 +546,14 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 - 가입 화면에서는 새 탭으로 연다(`012` FR-005)
 - 지금 `components/legal/legal-footer.tsx`를 넓혀 쓴다(새로 만들지 않는다)
 
+### 6.8 설정의 화면 모드 칸
+
+계정 설정 화면에 "화면 모드" 칸을 둔다(spec FR-026). 관리자 계정의 계정 화면(관리 셸)에는 두지 않는다.
+
+- `RadioGroup` 세 줄: 어둡게(기본), 밝게, 기기 설정. 줄마다 아이콘(`Moon`, `Sun`, `Monitor`) + 이름 + 한 줄 설명(`text-meta text-muted-foreground`). 칸 제목은 `<fieldset>`의 `<legend>`
+- 고르면 바로 적용된다. 저장 단추와 토스트가 없다
+- 좁은 화면에서도 같은 세 줄이다(줄 높이 48px 이상)
+
 ## 7. 컴포넌트 규칙
 
 기준 컴포넌트는 `components/ui`(키트 골격)와 `components/kit`이다. 같은 일을 하는 것을 새로 만들지 않는다(MUST NOT). 모자라면 그 컴포넌트에 종류(variant)를 더한다.
@@ -754,6 +764,7 @@ AI가 만든 듯한 흔한 화면을 만드는 것들이다. 아래는 하지 �
 - `app/layout-tokens.css`: 6.1절 배치 상수(관리 셸이 쓰는 이름은 범위 안에서만 덮는다), 5절 움직임 토큰
 - `app/layout.tsx`: 2절 글꼴 세 벌을 더 받는다. Geist는 관리 셸용으로 남긴다. 한글 글꼴은 관리 화면에서도 내려받지 않게(preload 없음, 범위 안에서만 쓰임) 한다
 - `components/ui/button.tsx`: `signal` 종류를 더한다(관리 화면은 쓰지 않으므로 관리 셸에 영향이 없다). 키트로 옮길 것으로 주석을 단다(지금 moa 주석 방식). 기존 종류의 클래스는 바꾸지 않는다
+- 화면 모드: 지금 `providers/app-providers.tsx`의 `ThemeProvider`가 앱 전체에 `defaultTheme="system"` 하나다. 사용자 화면은 기본 어둡게, 관리 셸은 지금(기기 설정) 그대로 두고 서로의 고른 값을 덮어쓰지 않게 하는 방법(셸마다 저장 이름·기본값을 나누기 등)과, 첫 그림 깜빡임이 없는지를 plan에서 정한다. 설정 화면의 화면 모드 칸(6.8절)을 더하고, 사용자 셸에서는 `theme-menu.tsx`를 쓰지 않는다
 - 사용자 셸: `components/shell/user-shell.tsx`가 지금 `SidebarShell`을 쓴다. 메뉴 띠·곁줄·아래 탭 줄을 가진 사용자 셸을 따로 만들고 관리 셸은 `SidebarShell`을 그대로 쓴다. 사용자 셸은 계정 줄(`account-bar.tsx`) 대신 프로필 줄을 쓰고, 관리 셸의 계정 줄은 그대로다
 - 랜딩: 지금 홈은 `(user)/(signed-in)/page.tsx`라 로그인하지 않으면 로그인으로 보낸다. `/`에서 세션을 보고 랜딩과 홈 중 하나를 그리는 방법(라우트 묶음을 옮길지, 한 페이지에서 나눌지)을 plan에서 정한다
 - `(public)/layout.tsx`, 로그인 화면: 6.4절 배치. 카드 걷어 내기, 소셜 단추를 폼 위로, Discord 단추 추가(동작은 `010`)
@@ -771,6 +782,7 @@ AI가 만든 듯한 흔한 화면을 만드는 것들이다. 아래는 하지 �
 관리 화면(app/(admin), 관리 셸)은 이 규칙 밖이다. 관리 화면의 모양·테마·공용 컴포넌트의 기존 종류를 바꾸지 마라.
 
 색
+- 기본은 어둡게다. 어둡게 화면부터 보고 만들고, 밝게에서도 확인한다. 순수 검정(#000)·순수 흰 글자를 쓰지 마라(토큰이 정한다).
 - 색은 테마 변수 클래스로만 쓴다: bg-background, text-foreground, bg-card, text-muted-foreground, border-border,
   border-input, bg-primary, bg-signal, text-signal-strong, bg-rail, bg-sidebar, text-destructive-strong,
   bg-success/10 + text-success-strong 등. 팔레트 색(red-500, zinc-100), bg-white/black, hex, rgb()를 쓰지 마라.
