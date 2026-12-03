@@ -60,7 +60,7 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 | 클래스 | 크기/줄 높이 | 굵기 | 쓰는 곳 |
 |---|---|---|---|
 | `text-xs` | 12/16 | 400·500 | 배지, 보조 설명, 아래 탭 줄 글자. 이보다 작게 쓰지 않는다 |
-| `text-meta` | 13/18 | 400 | 시각, 수, 태그, 패널 묶음 이름 |
+| `text-meta` | 13/18 | 400 | 시각, 수, 태그, 크루 목록 제목 |
 | `text-sm` | 14/20 | 400·500 | 단추, 입력, 메뉴, 표, 곁줄 목록 |
 | `text-body` | 15/22 | 400 | 피드 글, 채팅, 자기소개. 기본 읽기 글자 |
 | `text-base` | 16/26 | 400 | 긴 글(공지 본문, 약관) |
@@ -68,7 +68,7 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 | `text-xl` | 20/28 | 700 | 화면 제목(h1) |
 | `text-2xl` | 24/32 | 700 | 프로필 닉네임 |
 | `text-display` | 32/36 | 700, `font-display` | 프로필 수, 큰 점수 |
-| `text-hero` | 72/72 | 700, `font-display` | 로그인 화면 워드마크만 |
+| `text-hero` | 72/72 | 700, `font-display` | 로그인·랜딩 화면 워드마크만 |
 
 - 한글 줄바꿈: 제목·단추·짧은 글은 `break-keep`(낱말 단위), 닉네임·주소·긴 영문은 `wrap-anywhere`(칸 안에서 끊음)를 함께 둔다
 - 말줄임: 한 줄은 `truncate`, 여러 줄은 `line-clamp-2`·`line-clamp-3`. 말줄임한 전체 값은 `title` 대신 툴팁이나 펼치기로 준다
@@ -109,11 +109,11 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 | `accent` / `accent-foreground` | `#EBEBEF` / `#17171A` | `#2C2C33` / `#ECECEF` | 마우스 올림·눌림 바탕 (강조 색이 아니다) |
 | `border` | `#E2E2E8` | `#2E2E35` | 나눔 선, 카드 테두리 (꾸밈 선) |
 | `input` | `#8A8A96` | `#6E6E7A` | 입력칸·체크 상자 테두리 (3:1 이상) |
-| `rail` (새) / `rail-foreground` (새) | `#E8E8ED` / `#5E5E6A` | `#0D0D0F` / `#A1A1AB` | 레일 바탕과 아이콘 |
-| `sidebar` / `sidebar-foreground` | `#F4F4F6` / `#17171A` | `#151518` / `#ECECEF` | 패널 바탕 |
-| `sidebar-accent` / `sidebar-accent-foreground` | `#E8E8ED` / `#17171A` | `#24242A` / `#ECECEF` | 패널의 고른 줄 |
-| `sidebar-primary` / `sidebar-primary-foreground` | `#17171A` / `#FFFFFF` | `#ECECEF` / `#17171A` | 패널 안 주 단추 |
-| `sidebar-border` / `sidebar-ring` | `#E2E2E8` / `#4D6B00` | `#2E2E35` / `#C6F135` | 패널 선, 패널 포커스 |
+| `rail` (새) / `rail-foreground` (새) | `#E8E8ED` / `#5E5E6A` | `#0D0D0F` / `#A1A1AB` | 로그인·랜딩의 왼쪽 판 |
+| `sidebar` / `sidebar-foreground` | `#F4F4F6` / `#17171A` | `#151518` / `#ECECEF` | 메뉴 띠 바탕(프로필 줄 포함) |
+| `sidebar-accent` / `sidebar-accent-foreground` | `#E8E8ED` / `#17171A` | `#24242A` / `#ECECEF` | 메뉴 띠 항목에 올림 |
+| `sidebar-primary` / `sidebar-primary-foreground` | `#17171A` / `#FFFFFF` | `#ECECEF` / `#17171A` | 메뉴 띠 안 주 단추 |
+| `sidebar-border` / `sidebar-ring` | `#E2E2E8` / `#4D6B00` | `#2E2E35` / `#C6F135` | 메뉴 띠 오른쪽 선, 메뉴 띠 포커스 |
 
 주 색·강조
 
@@ -121,7 +121,7 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 |---|---|---|---|
 | `primary` / `primary-foreground` | `#17171A` / `#FFFFFF` | `#ECECEF` / `#17171A` | 주 단추(잉크). 대부분의 "저장", "만들기" |
 | `signal` (새) / `signal-foreground` (새) | `#C6F135` / `#17171A` | `#C6F135` / `#17171A` | 시그널 채움: 영역의 가장 중요한 단추 하나, 안 읽은 수 배지, 라이브 표시 |
-| `signal-strong` (새) | `#4D6B00` | `#C6F135` | 시그널을 글자·선으로 쓸 때: 링크, 고른 탭 밑줄, 레일 선택 막대, 좋아요 켜짐 |
+| `signal-strong` (새) | `#4D6B00` | `#C6F135` | 시그널을 글자·선으로 쓸 때: 링크, 고른 탭 밑줄, 아래 탭 줄 선택 선, 좋아요 켜짐 |
 | `ring` | `#4D6B00` | `#C6F135` | 포커스 표시 |
 
 의미 색 (기본 색은 아이콘·점·테두리, `-strong`은 글자. 의미 색 글자는 늘 `-strong`을 쓴다)
@@ -200,7 +200,7 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 - 시그널을 밝게 모드에서 글자로 쓰지 않는다(`#C6F135`는 흰 바탕과 1.31:1). 글자·선은 늘 `signal-strong`이다
 - 빨강(`destructive`)은 오류와 지우기·나가기·끊기에만 쓴다. 안 읽은 수, 알림 점, 좋아요에 빨강을 쓰지 않는다(시그널을 쓴다)
 - 링크: 본문 안 링크는 `text-signal-strong underline underline-offset-2`. 메뉴·목록처럼 링크인 것이 뻔한 곳은 밑줄 없이 `hover:underline`
-- 선택됨: 탭은 `signal-strong` 밑줄 3px, 레일은 왼쪽 막대, 패널 줄은 `bg-sidebar-accent` + `font-medium`
+- 선택됨: 탭은 `signal-strong` 밑줄 3px, 메뉴 띠 항목은 `font-bold` + 채운 아이콘(바탕색을 바꾸지 않는다, X처럼), 아래 탭 줄은 위쪽 2px `bg-signal-strong`
 - 투명도 섞기는 테마 변수에만 한다(`bg-signal/15`, `bg-destructive/10`). 팔레트 색에 섞지 않는다
 
 ## 5. 간격·모서리·그림자·움직임
@@ -212,7 +212,7 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 | 쓰는 곳 | 값 |
 |---|---|
 | 아이콘과 글자 사이 | `gap-1.5`(6px) ~ `gap-2`(8px) |
-| 목록 줄 안쪽 | `px-3 py-2`(패널), `px-4 py-3`(피드 항목) |
+| 목록 줄 안쪽 | `px-3 py-2.5`(메뉴 띠 항목), `px-4 py-3`(피드 항목) |
 | 덩어리 사이 | `gap-4`(16px). 화면 안쪽 여백은 `p-(--page-padding)` |
 | 곁줄 묶음 사이 | `gap-4` |
 | 폼 칸 사이 | `FieldGroup` 기본값 |
@@ -225,10 +225,10 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 |---|---|---|
 | `rounded-none` | 0 | 피드 항목, 본문 열 머리, 띠 |
 | `rounded-md` | 약 5px | 배지(사각), 작은 단추 |
-| `rounded-lg` | 6px | 단추, 입력칸, 메뉴 항목, 패널 줄 |
+| `rounded-lg` | 6px | 단추, 입력칸, 메뉴 항목 |
 | `rounded-xl` | 약 8px | 카드, 곁줄 묶음, 피드 안 미디어 |
 | `rounded-2xl` | 약 11px | 창, 서랍 윗모서리 |
-| `rounded-group` (새, `--radius-group: 30%`) | 30% | 모임(파티·크루) 아바타, 레일 아이콘 단추 |
+| `rounded-group` (새, `--radius-group: 30%`) | 30% | 모임(파티·크루) 아바타 |
 | `rounded-full` | 원 | 사람 아바타, 수 배지, 상태 점 |
 
 `rounded-3xl`, `rounded-4xl`은 쓰지 않는다(MUST NOT).
@@ -245,7 +245,7 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 |---|---|---|
 | `--duration-fast` | 120ms | 마우스 올림, 눌림, 토글 |
 | `--duration-base` | 180ms | 메뉴·팝오버·툴팁 열기 |
-| `--duration-slow` | 240ms | 서랍, 창, 패널 겹쳐 열기 |
+| `--duration-slow` | 240ms | 서랍, 창 |
 | `--ease-out` | `cubic-bezier(0.2, 0, 0, 1)` | 나타남 |
 | `--ease-in` | `cubic-bezier(0.4, 0, 1, 1)` | 사라짐 |
 
@@ -259,105 +259,116 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 
 폭 기준은 Tailwind 기본값을 쓴다: `md` 768px, `lg` 1024px, `xl` 1280px. 좁은 화면 기준(767px 이하)은 지금 `use-mobile.ts`(768 미만)와 같다.
 
-`layout-tokens.css`에 더한다. 지금 값을 바꾸는 줄(레일·패널 폭, 머리 줄 높이)은 관리 셸이 쓰므로 사용자 화면 범위 아래에서만 덮거나, 사용자 셸 전용 이름으로 새로 둔다(plan에서 관리 셸이 쓰는 상수를 확인한다).
+`layout-tokens.css`에 더한다. 지금 값을 바꾸는 줄(머리 줄 높이)은 관리 셸이 쓰므로 사용자 화면 범위 아래에서만 덮거나, 사용자 셸 전용 이름으로 새로 둔다(plan에서 관리 셸이 쓰는 상수를 확인한다).
 
 | 상수 | 값 | 지금 값 | 쓰는 곳 |
 |---|---|---|---|
-| `--rail-width` | `4.5rem` (72px) | 3.5rem | 레일 |
-| `--panel-width` | `15rem` (240px) | 14rem | 패널 |
+| `--nav-width` (새) | `16.25rem` (260px) | - | 메뉴 띠, 1024px 이상(아이콘과 이름) |
+| `--nav-width-compact` (새) | `4.5rem` (72px) | - | 메뉴 띠, 768~1023px(아이콘만) |
+| `--content-gap` (새) | `1.5rem` (24px) | - | 본문 열과 곁줄 사이 |
 | `--aside-width` (새) | `20rem` (320px) | - | 곁줄 |
 | `--feed-max-width` (새) | `37.5rem` (600px) | - | 본문 열 최대 폭 (피드·채팅·상세) |
 | `--wide-max-width` (새) | `58.5rem` (936px) | - | 프로필, 탐색 격자, 모집 카드 격자 (본문 열 + 곁줄 자리) |
-| `--header-height` | `3rem` (48px) | 3.5rem | 본문 열 머리 줄, 패널 머리 줄, 좁은 화면 머리 줄 |
+| `--header-height` | `3rem` (48px) | 3.5rem | 본문 열 머리 줄, 좁은 화면 머리 줄 |
 | `--tabbar-height` (새) | `3.5rem` (56px) | - | 좁은 화면 아래 탭 줄 (기기 아래 안전 여백은 더한다) |
 | `--page-padding` | `1rem` | 1rem | 그대로 |
 
-관리 셸은 이 배치를 쓰지 않고 지금 사이드바 한 겹을 그대로 쓴다(spec FR-022).
+관리 셸은 이 배치를 쓰지 않고 지금 사이드바 한 겹과 그 상수(`--rail-width`, `--panel-width`)를 그대로 쓴다(spec FR-022).
 
-### 6.2 메인 셸 (사용자 셸, 디스코드 × X)
+### 6.2 메인 셸 (사용자 셸, X식 메뉴 띠 + 가운데 본문)
+
+2026-12-04에 디스코드식 두 겹(레일·패널)을 X식 한 줄 메뉴 띠로 바꿨다. 디스코드 맛은 메뉴 띠의 크루 목록(서버 자리)과 모임 아바타 모양에 남긴다.
 
 1280px 이상
 
 ```text
-┌──────┬────────────────┬────────────────────────────────┬──────────────────────┐
-│ RAIL │ PANEL          │ MAIN (본문 열, 최대 600px)       │ ASIDE (320px)        │
-│ 72px │ 240px          │                                │                      │
-│      │┌──────────────┐│┌──────────────────────────────┐│┌────────────────────┐│
-│ [m]  ││ 홈        48 ││││ 홈            [추천|팔로잉] 48 ││││ [검색 칸]           ││
-│ ──── │└──────────────┘│└──────────────────────────────┘│└────────────────────┘│
-│▌[⌂]  │ 묶음 이름       │ ┌──┐ 닉네임 #0421 · 3분 전   ⋯ │┌ 인기 숏폼 ─────────┐│
-│ [◎]  │  # 추천        │ │av│ 본문 15/22 ...             ││ 1  썸네일 제목  1.2만 ││
-│ [⚑]  │ ▌# 팔로잉  ●   │ └──┘ [미디어 rounded-xl]       ││ 2  ...              ││
-│ ──── │  # 게임별      │      ○ 12   ♡ 340   ↗          ││ 더 보기              ││
-│ [P1] │                │ ────────────────────────────── │└────────────────────┘│
-│ [P2] │                │ ┌──┐ 다음 항목 ...              │┌ 모집 중 파티 ───────┐│
-│ [+]  │                │                                ││ ...                 ││
-│      │┌──────────────┐│                                │└────────────────────┘│
-│      ││av 닉네임 🔔⚙⏻││                                │ 이용약관 · 개인정보처리방침│
-└──────┴┴──────────────┴┴────────────────────────────────┴──────────────────────┘
-  rail     sidebar         background                        background
+┌──────────────────┬───────────────────────────────────────────────────────────────────┐
+│ NAV 260px        │            (남은 공간 가운데에 본문 열 + 곁줄을 함께 놓는다)        │
+│ bg-sidebar       │      ┌──────────────────────────────┐   ┌──────────────────────┐   │
+│ moa          48  │      │ 홈            [추천|팔로잉] 48│   │ [검색 칸]             │   │
+│                  │      ├──────────────────────────────┤   ├──────────────────────┤   │
+│ ⌂ 홈  (굵게)      │      │ ┌──┐ 닉네임 #0421 · 3분 전  ⋯ │   │ 모집 중 파티          │   │
+│ ◎ 탐색           │      │ │av│ 본문 ...                 │   │  ...                 │   │
+│ ⚑ 모집           │      │ └──┘ [미디어]                 │   │ 더 보기               │   │
+│ ◉ 알림       3   │      │      ○ 12  ♡ 340  ↗          │   └──────────────────────┘   │
+│ ✉ 메시지         │      │ ──────────────────────────── │   ┌ 인기 숏폼 ───────────┐   │
+│ ⚇ 내 파티        │      │ ...                          │   │ ...                  │   │
+│ ▤ 공지           │      │                              │   └──────────────────────┘   │
+│ ? 고객센터        │      │                              │                              │
+│                  │      │──────────────────────────────│                              │
+│ 크루  ─ 이 칸만 ─ │      │ 소개 · 이용약관 · 개인정보처리방침 │  ← 푸터 줄은 본문 열 맨 아래  │
+│ [C] 크루 이름  ● │      │ · 고객센터 · 공지사항 · © moa  │                              │
+│ [C] 크루 이름    │      └──────────────────────────────┘                              │
+│ [C] ... (스크롤)  │         본문 열 최대 600px      24px     곁줄 320px                 │
+│                  │                                                                   │
+│ (av) 닉네임  ⋯   │  ← 프로필 줄. 위와 선·바탕 차이 없음                                 │
+│      #0421       │                                                                   │
+└──────────────────┴───────────────────────────────────────────────────────────────────┘
 ```
 
 (그림의 기호는 자리 표시다. 실제 화면에는 lucide 아이콘을 쓰고 이모지를 쓰지 않는다)
 
-- 레일(`<nav aria-label>` "영역"): 바탕 `bg-rail`
-  - 맨 위 moa 표지(48px, `rounded-group`, `bg-primary text-primary-foreground`, `font-display` "m") → 홈 `/`
-  - 구분선(`h-px w-8 bg-border`)
-  - 사용자 메뉴 1단계: 48px 아이콘 단추(`rounded-group`, 아이콘 22px, `text-rail-foreground`, 올리면 `bg-accent text-foreground`), 툴팁은 오른쪽
-  - 구분선 아래 모임 자리(파티·크루 아바타 48px `rounded-group`). 무엇을 보일지는 모임 스펙이 정한다
-  - 선택 표시: 단추 왼쪽 끝에 붙은 막대 `w-1 rounded-r-full bg-signal-strong`, 고름 40px · 올림 20px · 안 읽음 8px 점. `aria-current="page"`
-  - 넘치면 레일 안에서 세로 스크롤(스크롤 막대 숨김), 표지는 위에 고정
-- 패널(`<nav aria-label>` 고른 1단계 이름): 바탕 `bg-sidebar`, 오른쪽 `border-r border-sidebar-border`
-  - 머리 줄 48px: 1단계 메뉴 이름 `text-title-sm`, 아래 선
-  - 2단계 메뉴 줄: 높이 32px, `rounded-lg px-2 gap-2`, 아이콘 18px + `text-sm font-medium text-muted-foreground`. 고름은 `bg-sidebar-accent text-sidebar-accent-foreground`, 안 읽음은 `text-foreground font-bold` + 오른쪽 시그널 수 배지
-  - 묶음 이름: `text-meta font-medium text-muted-foreground px-2 pt-4 pb-1`
-  - 맨 아래 계정 줄(`001-admin-menus` FR-005 그대로): 높이 52px, 위 선, 아바타 32px + 닉네임 + 벨·톱니·로그아웃 아이콘 단추
-- 본문 열(`<main id="main">`): 바탕 `bg-background`, 폭 `max-w-(--feed-max-width)`, 좌우 `border-x border-border`(1280px 이상)
-  - 머리 줄 48px, `sticky top-0 z-10 bg-background border-b`. 제목은 화면 h1(`text-title-sm`, 화면 제목은 이 줄에 둔다). 탭이 있으면 오른쪽 또는 아래 줄에 X식 같은 폭 탭
+- 셸 틀: `flex min-h-svh`. 메뉴 띠는 `sticky top-0 h-svh shrink-0`, 나머지는 `flex-1 flex justify-center`이고 그 안에 본문 열과 곁줄을 `gap-(--content-gap)`로 나란히 둔다. 넓어지면 양쪽 여백만 는다(본문 열을 늘리지 않는다)
+- 메뉴 띠(`<nav aria-label>` "주 메뉴"): 폭 `w-(--nav-width)`, 바탕 `bg-sidebar`, 오른쪽 `border-r border-sidebar-border`, 안쪽 `px-3 py-2`, `flex flex-col`
+  - 위: moa 표지 줄 48px(`font-display` 워드마크, `text-xl`) → 홈 `/`. `shrink-0`
+  - 고정 메뉴(`shrink-0`, 스크롤 안 됨): 항목은 링크, 높이 48px, `rounded-full px-3 gap-4`, 아이콘 24px + `text-base` 이름(고르지 않은 항목은 굵기 400). 올림 `hover:bg-sidebar-accent`. 고름은 `font-bold` + 채운 아이콘(lucide에 채운 꼴이 없으면 `strokeWidth` 2.5)과 `aria-current="page"`. 바탕색으로 고름을 나타내지 않는다
+  - 알림 항목: 아이콘 오른쪽 위에 안 읽은 수 배지(`bg-signal text-signal-foreground text-xs`, 99 넘으면 "99+"). 화면 읽기 도구에는 "알림, 안 읽음 3개"
+  - 크루 목록(`flex-1 min-h-0 overflow-y-auto`, 스크롤 막대는 올렸을 때만): 위 여백 `mt-4`, 제목 `text-meta font-medium text-muted-foreground px-3 pb-1`("크루"). 줄은 높이 40px, 모임 아바타 32px `rounded-group` + `text-sm` 이름 + 안 읽음 점(크루 스펙이 정하면). 크루가 없으면 "크루 찾기" 링크 한 줄. 크루 기능 전에는 칸을 두지 않는다
+  - 프로필 줄(맨 아래, `shrink-0`): 높이 64px, `rounded-full px-3 gap-3 hover:bg-sidebar-accent`, 아바타 40px 원 + 두 줄(닉네임 `text-sm font-bold`, 태그 `text-meta text-muted-foreground`) + 오른쪽 `Ellipsis` 16px. 위에 선(`border-t`)·바탕 차이를 두지 않는다(MUST NOT). 줄 전체가 `DropdownMenu` 단추(`aria-haspopup`), 메뉴는 위쪽으로 연다: 내 프로필, 설정, 화면 모드(하위 메뉴: 밝게·어둡게·기기 설정), 구분선, 로그아웃
+  - 높이가 모자라 크루 칸이 0이 되면 메뉴 띠 전체를 `overflow-y-auto`로 바꿔 한 덩어리로 스크롤한다(spec Edge Cases)
+  - 큰 "게시하기" 단추는 두지 않는다
+- 본문 열(`<main id="main">`): 바탕 `bg-background`, 폭 `w-full max-w-(--feed-max-width)`, 좌우 `border-x border-border`(1024px 이상), `flex flex-col min-h-svh`
+  - 머리 줄 48px, `sticky top-0 z-10 bg-background border-b`. 제목은 화면 h1(`text-title-sm`). 2단계 메뉴가 있으면 머리 줄 아래 줄에 X식 같은 폭 탭(고른 탭 `signal-strong` 밑줄)
   - 머리 줄은 불투명이다. 흐림(`backdrop-blur`)을 쓰지 않는다
-- 곁줄(`<aside aria-label>` "추천"): 폭 `w-(--aside-width)`, `sticky top-0 h-svh overflow-y-auto py-3 px-4 gap-4`
-  - 맨 위 검색 칸(검색 기능이 생기면). 그 아래 기능 묶음들, 맨 아래 이용약관·개인정보처리방침 줄(`text-xs text-muted-foreground`, 개인정보처리방침 굵게)
+  - 맨 아래 푸터 줄(6.7절). 본문 내용 칸이 `flex-1`이라 짧으면 푸터 줄이 화면 맨 아래에 붙는다
+- 곁줄(`<aside aria-label>` "추천", 1280px 이상만): 폭 `w-(--aside-width) shrink-0`, `sticky top-0 h-svh overflow-y-auto py-3 gap-4`
+  - 맨 위 검색 칸(검색 기능이 생기면). 그 아래 기능 묶음들. 푸터 줄은 두지 않는다(본문 열 맨 아래에 있다)
   - 묶음: `rounded-xl border bg-card`, 제목 `text-title-sm px-4 pt-3 pb-2`, 줄 `px-4 py-2.5 hover:bg-accent`(최대 5줄), 아래 "더 보기" `text-sm text-signal-strong px-4 py-3`
-- 넓은 화면(`--wide-max-width`)을 쓰는 화면(프로필, 탐색, 모집)은 본문 열과 곁줄 자리를 함께 쓰고 곁줄을 두지 않는다
+- 넓은 화면(`--wide-max-width`)을 쓰는 화면(프로필, 탐색, 모집)은 본문 열과 곁줄 자리를 합친 폭을 남은 공간 가운데에 두고 곁줄을 두지 않는다
 
-1024~1279px: 곁줄이 없다. 본문 열은 남는 폭 가운데. 푸터 줄은 본문 맨 아래.
+1024~1279px: 곁줄이 없다. 메뉴 띠는 그대로(아이콘과 이름), 본문 열은 남은 공간 가운데.
 
 768~1023px
 
 ```text
-┌──────┬──────────────────────────────────────┐
-│ RAIL │ [≡] 홈             [추천|팔로잉]  48 │  ← [≡] 패널 열기 (aria-expanded)
-│      │──────────────────────────────────────│
-│ [m]  │ 본문 열 (가운데, 최대 600px)         │
-│ [⌂]  │                                      │
-│ [◎]  │    ┌ PANEL 겹침 240px ┐              │
-│ ...  │    │ (열면 본문 위,    │              │
-│      │    │  바깥 어둡게)     │              │
-└──────┴────┴──────────────────┴──────────────┘
+┌──────┬──────────────────────────────────────────┐
+│ NAV  │        ┌──────────────────────────┐       │
+│ 72px │        │ 홈       [추천|팔로잉] 48 │       │
+│  m   │        │──────────────────────────│       │
+│  ⌂   │        │ 본문 열 (가운데, 최대 600) │       │
+│  ◎   │        │                          │       │
+│  ⚑   │        │                          │       │
+│  ◉3  │        │                          │       │
+│  ... │        │                          │       │
+│ ──── │        │                          │       │
+│ [C]  │  ← 크루 아바타만 (이름은 툴팁)     │       │
+│ [C]  │        │                          │       │
+│ (av) │  ← 프로필 줄은 아바타만            │       │
+└──────┴────────┴──────────────────────────┴───────┘
 ```
 
-- 패널은 Sheet(왼쪽, 레일 오른쪽에서 나옴)로 연다. 바깥 누름·Esc로 닫고 포커스를 [≡]로 돌린다. 계정 줄은 패널 안에 있다
+- 메뉴 띠 폭 `w-(--nav-width-compact)`, 항목은 48px 정사각 `rounded-full` 아이콘 단추, 이름은 오른쪽 툴팁과 `aria-label`. 크루 제목 대신 `h-px w-8 bg-border` 구분선. 겹쳐 여는 패널은 없다
 
 767px 이하
 
 ```text
 ┌──────────────────────────────┐
-│ [m]   홈             [벨]  48│  ← 머리 줄 (sticky, 불투명)
+│ (av)   홈              [m] 48│  ← 머리 줄 (sticky, 불투명). 왼쪽 아바타 = 프로필 메뉴
 │──────────────────────────────│
 │ 본문 열 (가득, 좌우 여백 없음)│
 │ ┌──┐ 닉네임 #0421 · 3분 전   │
 │ └──┘ 본문 ...                │
 │──────────────────────────────│
-│                              │
+│ 소개 · 이용약관 · 개인정보…   │  ← 푸터 줄 (본문 맨 아래, 줄바꿈 허용)
 │──────────────────────────────│
-│ [⌂]  [◎]  [⚑]  [✉]  [⋯]   56│  ← 아래 탭 줄: 레일 앞 넷 + 더보기
+│ [⌂]  [◎]  [⚑]  [◉3] [⋯]   56│  ← 아래 탭 줄: 고정 메뉴 앞 넷 + 더보기
 └──────────────────────────────┘
-  더보기 → 왼쪽 서랍: [레일 | 패널] + 맨 아래 계정 줄
+  더보기 → 왼쪽 서랍: 메뉴 띠 전체(표지, 고정 메뉴, 크루 목록, 프로필 줄)
 ```
 
-- 아래 탭 줄: `fixed bottom-0 h-(--tabbar-height) pb-[env(safe-area-inset-bottom)] border-t bg-background`, 칸마다 아이콘 24px + `text-xs` 글자, 고름은 `text-foreground` + 위쪽 2px `bg-signal-strong`, 안 고름은 `text-muted-foreground`. `<nav aria-label>` 안의 링크들이다
-- 본문 아래 여백은 탭 줄 높이만큼 둔다(마지막 항목이 가려지지 않게)
-- 서랍은 지금 셸의 Sheet 방식을 쓴다. 서랍 안은 넓은 화면의 레일+패널과 같은 구성이다
+- 아래 탭 줄: `fixed bottom-0 h-(--tabbar-height) pb-[env(safe-area-inset-bottom)] border-t bg-background`, 칸마다 아이콘 24px + `text-xs` 글자, 고름은 `text-foreground` + 위쪽 2px `bg-signal-strong`, 안 고름은 `text-muted-foreground`. `<nav aria-label>` "아래 메뉴" 안의 링크들이다
+- 본문 아래 여백은 탭 줄 높이만큼 둔다(마지막 항목과 푸터 줄이 가려지지 않게)
+- 서랍은 지금 셸의 Sheet 방식(왼쪽)을 쓴다. 안은 1024px 이상의 메뉴 띠와 같은 구성이고 폭은 `--nav-width`다
 - 토스트는 탭 줄 위에 뜬다
 
 ### 6.3 프로필 (인스타그램식)
@@ -479,6 +490,60 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 - 단추: 연결은 `outline`, 해제는 `ghost`(누르면 `ConfirmDialog`로 한 번 묻는다. 되돌릴 수 있으므로 위험 색은 쓰지 않는다)
 - 해제할 수 없는 줄은 해제 단추를 그대로 두고, 줄 아래 `text-meta text-muted-foreground`로 이유를 미리 보인다. 눌렀을 때의 안내는 `010` US5-AC6대로다
 
+### 6.6 랜딩 (로그인 전 첫 화면, X식)
+
+로그인하지 않은 사람이 `/`를 열면 보인다(spec FR-025). 사용자 셸 밖이고 메뉴 띠가 없다. 로그인 화면(6.4)과 같은 두 판 틀을 쓴다.
+
+1024px 이상
+
+```text
+┌─────────────────────────────────┬────────────────────────────────────┐
+│ bg-rail                         │ bg-background                      │
+│                                 │                                    │
+│                                 │  같이 할 사람,                (h1)  │ text-display
+│            moa                  │  지금 모여요                        │
+│      (text-hero, 가운데)         │                                    │
+│                                 │  오늘 시작하세요          (h2)      │ text-xl
+│                                 │  ┌──────────────────────────┐      │
+│                                 │  │[D]   Discord로 계속하기   │      │ bg-discord
+│                                 │  └──────────────────────────┘      │
+│                                 │  ┌──────────────────────────┐      │
+│                                 │  │[G]   Google로 계속하기    │      │ bg-google
+│                                 │  └──────────────────────────┘      │
+│                                 │  ──────── 또는 ────────             │
+│                                 │  [       계정 만들기        ]       │ signal (019)
+│                                 │                                    │
+│                                 │  이미 계정이 있나요?                │ text-title-sm
+│                                 │  [         로그인           ]       │ outline
+├─────────────────────────────────┴────────────────────────────────────┤
+│ 소개 · 이용약관 · 개인정보처리방침 · 고객센터 · 공지사항 · © 2026 moa  │ 푸터 줄 (6.7)
+└──────────────────────────────────────────────────────────────────────┘
+      1fr                               단추 열 폭 18.75rem(300px)
+```
+
+- 틀: `grid min-h-svh grid-rows-[1fr_auto]`, 위 칸은 `lg:grid-cols-2`. 오른쪽 판은 세로 가운데, 단추 열은 `w-full max-w-[18.75rem]`(배치 상수 `--landing-column`으로 둔다) 왼쪽 정렬
+- 왼쪽 판: 단색 `bg-rail`에 moa 워드마크(`text-hero`) 하나만 가운데. 그림·사진·그라디언트·움직임·떠다니는 카드 없음(13장)
+- 제목 문구는 예시다. 실제 문구는 문구 파일(`landing.*`)에 두고 해요체·느낌표 없음을 지킨다(9장)
+- 단추 다섯: 소셜 둘은 6.4 소셜 단추 규칙 그대로. "계정 만들기"는 이 화면의 시그널 단추 하나(`variant="signal"`, 폭 가득, 40px). "로그인"은 `outline` 폭 가득. 계정 만들기 화면(`019`)이 없으면 그 단추와 "또는" 구분선을 두지 않는다
+- 1023px 이하: 왼쪽 판 없음. 맨 위에 워드마크(`font-display text-display`)를 왼쪽에 두고, h1은 `text-xl`로 줄이고, 그 아래 같은 차례가 한 열(`px-(--page-padding)`, 단추 폭 가득). 푸터 줄은 맨 아래에서 줄바꿈된다
+- 메타: 제목 "moa", 설명과 대표 그림(`opengraph-image`)을 준다. 검색 엔진에 올린다(10장)
+- 로그인한 회원이 열면 서버에서 세션을 보고 홈을 그린다. 랜딩이 잠깐 보였다가 바뀌는 깜빡임이 없어야 한다(MUST)
+
+### 6.7 푸터 줄
+
+랜딩, 로그인·가입 화면, 문서 화면(소개, 이용약관, 개인정보처리방침), 사용자 셸 본문 열 맨 아래에 같은 컴포넌트를 둔다(spec FR-024, `012` FR-004). 관리 셸에는 없다.
+
+```text
+소개 · 이용약관 · 개인정보처리방침 · 고객센터 · 공지사항 · © 2026 moa
+```
+
+- `<footer>` 안의 `<nav aria-label>` "사이트 정보", 링크는 `<ul>` 목록. `flex flex-wrap gap-x-3 gap-y-1 px-4 py-3 text-xs text-muted-foreground`, 링크 사이 가운뎃점은 꾸밈(`aria-hidden`)
+- "개인정보처리방침"만 `font-bold text-foreground`(`012` FR-004). 올림·포커스는 밑줄
+- 저작권 줄은 링크가 아닌 글자. 해는 빌드한 해가 아니라 지금 해를 쓴다
+- 사용자 셸에서는 본문 열 맨 아래 `border-t`. 랜딩에서는 화면 맨 아래 가득, `border-t`, 가운데 정렬
+- 가입 화면에서는 새 탭으로 연다(`012` FR-005)
+- 지금 `components/legal/legal-footer.tsx`를 넓혀 쓴다(새로 만들지 않는다)
+
 ## 7. 컴포넌트 규칙
 
 기준 컴포넌트는 `components/ui`(키트 골격)와 `components/kit`이다. 같은 일을 하는 것을 새로 만들지 않는다(MUST NOT). 모자라면 그 컴포넌트에 종류(variant)를 더한다.
@@ -531,9 +596,9 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 - 위: 게임 이름(`text-meta text-muted-foreground`) + 상태 배지, 가운데: 제목 `text-title-sm line-clamp-2`, 아래: 인원 `font-display` "3/5" + 빈 포지션 칩 + 방장 아바타 24px
 - 카드 전체가 링크(늘린 덮개 방식)
 
-### 패널·메뉴 목록
+### 메뉴 띠·메뉴 목록
 
-- 6.2절의 패널 줄 규칙. 메뉴는 `DropdownMenu`, 오른쪽 누름 메뉴는 `ContextMenu`, 명령 찾기는 `Command`
+- 6.2절의 메뉴 띠 항목 규칙. 메뉴는 `DropdownMenu`, 오른쪽 누름 메뉴는 `ContextMenu`, 명령 찾기는 `Command`
 
 ### 창·서랍·시트
 
@@ -562,9 +627,8 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 | 크기 | 쓰는 곳 |
 |---|---|
 | 24px | 카드 안 작은 사람, 겹친 멤버 |
-| 32px | 계정 줄, 패널 줄, 곁줄 줄 |
+| 32px | 크루 목록 아바타, 곁줄 줄 |
 | 40px | 피드 항목, 채팅 |
-| 48px | 레일 모임 아이콘 |
 | 80px / 128px | 프로필 머리 (좁은 / 넓은) |
 
 - 사람은 `rounded-full`, 모임(파티·크루)은 `rounded-group`(MUST). 모양으로 사람과 모임을 구별한다
@@ -639,7 +703,7 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 ## 11. 아이콘
 
 - lucide(`lucide-react`)만 쓴다(MUST). 메뉴 아이콘은 `components/menu/icons.ts` 목록에서 고르고, 없으면 거기에 더한다
-- 크기: 줄 안·단추 16px, 패널 줄 18px, 피드 행동 18px, 레일 22px, 아래 탭 줄 24px, 빈 결과 32px. `strokeWidth`는 기본(2)을 쓰고 레일·탭 줄처럼 큰 곳만 1.75
+- 크기: 줄 안·단추 16px, 피드 행동 18px, 메뉴 띠 24px, 아래 탭 줄 24px, 빈 결과 32px. `strokeWidth`는 기본(2)을 쓰고 메뉴 띠·탭 줄처럼 큰 곳만 1.75(고른 메뉴 띠 항목은 2.5)
 - 색은 글자를 따른다(`currentColor`). 아이콘에만 다른 색을 칠하지 않는다(의미 색 아이콘은 예외)
 - 아이콘만 있는 단추는 `aria-label`(문구 파일) + `Tooltip`. 글자 옆 아이콘은 `aria-hidden`(lucide 기본)
 - 쓰지 않는 아이콘: `Sparkles`, `Wand`·`WandSparkles`, `Bot`, `Stars`, `BrainCircuit`, `Rocket`(꾸밈용), `PartyPopper`. 기능이 실제로 그 뜻일 때만 예외로 리뷰에서 묻는다
@@ -647,7 +711,7 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 
 ## 12. 접근성
 
-- 영역: 레일·패널·아래 탭 줄 `<nav aria-label>`, 본문 `<main id="main">`, 곁줄 `<aside aria-label>`, 머리 줄 `<header>`. 레일과 패널의 이름은 다르게
+- 영역: 메뉴 띠·아래 탭 줄·푸터 줄 `<nav aria-label>`(이름은 "주 메뉴", "아래 메뉴", "사이트 정보"로 다르게), 본문 `<main id="main">`, 곁줄 `<aside aria-label>`, 머리 줄 `<header>`, 푸터 `<footer>`
 - 화면마다 `<h1>` 하나(본문 열 머리 줄 제목). 그 아래 제목 순서를 건너뛰지 않는다. 곁줄 묶음 제목은 `<h2>`
 - 첫 Tab에 "본문으로 건너뛰기"(`sr-only focus:not-sr-only`, `#main`으로)
 - 포커스: 사용자 화면에서는 `focus-visible:ring-3 ring-ring/50`(지금 단추 방식)보다 또렷하게 `focus-visible:ring-2 ring-ring ring-offset-2 ring-offset-background`를 기준으로 한다(관리 셸은 지금 그대로). `outline-none`만 두고 대체 표시를 빼지 않는다(MUST NOT)
@@ -690,7 +754,8 @@ AI가 만든 듯한 흔한 화면을 만드는 것들이다. 아래는 하지 �
 - `app/layout-tokens.css`: 6.1절 배치 상수(관리 셸이 쓰는 이름은 범위 안에서만 덮는다), 5절 움직임 토큰
 - `app/layout.tsx`: 2절 글꼴 세 벌을 더 받는다. Geist는 관리 셸용으로 남긴다. 한글 글꼴은 관리 화면에서도 내려받지 않게(preload 없음, 범위 안에서만 쓰임) 한다
 - `components/ui/button.tsx`: `signal` 종류를 더한다(관리 화면은 쓰지 않으므로 관리 셸에 영향이 없다). 키트로 옮길 것으로 주석을 단다(지금 moa 주석 방식). 기존 종류의 클래스는 바꾸지 않는다
-- 사용자 셸: `components/shell/user-shell.tsx`가 지금 `SidebarShell`을 쓴다. 레일·패널·곁줄·아래 탭 줄을 가진 사용자 셸을 따로 만들고 관리 셸은 `SidebarShell`을 그대로 쓴다. 계정 줄(`account-bar.tsx`)은 그대로 패널 맨 아래에 둔다
+- 사용자 셸: `components/shell/user-shell.tsx`가 지금 `SidebarShell`을 쓴다. 메뉴 띠·곁줄·아래 탭 줄을 가진 사용자 셸을 따로 만들고 관리 셸은 `SidebarShell`을 그대로 쓴다. 사용자 셸은 계정 줄(`account-bar.tsx`) 대신 프로필 줄을 쓰고, 관리 셸의 계정 줄은 그대로다
+- 랜딩: 지금 홈은 `(user)/(signed-in)/page.tsx`라 로그인하지 않으면 로그인으로 보낸다. `/`에서 세션을 보고 랜딩과 홈 중 하나를 그리는 방법(라우트 묶음을 옮길지, 한 페이지에서 나눌지)을 plan에서 정한다
 - `(public)/layout.tsx`, 로그인 화면: 6.4절 배치. 카드 걷어 내기, 소셜 단추를 폼 위로, Discord 단추 추가(동작은 `010`)
 - 포커스 표시: 지금 `components/ui`의 `focus-visible:ring-3 ring-ring/50`은 반투명이라 밝게에서 3:1에 모자랄 수 있다. 컴포넌트 클래스를 고치면 관리 셸도 바뀌므로, 사용자 화면 범위 안에서만 12절 기준(`ring-2 ring-ring ring-offset-2`)이 되게 한다(범위 선택자 CSS 등, 방법은 plan)
 - 검사(`scripts/`): `check-colors.mjs`에 13절 ◆ 항목을 더하거나 `check-style.mjs`를 새로 둔다. `components/ui`는 그림자 검사에서 뺀다. 관리 화면 코드(`app/(admin)`, 관리 전용 컴포넌트)는 지금 모양을 두므로 빼도 된다. `check-i18n.mjs`에 이모지 검사(`\p{Extended_Pictographic}`)를 더한다
@@ -728,8 +793,10 @@ AI가 만든 듯한 흔한 화면을 만드는 것들이다. 아래는 하지 �
 - 덩어리는 1px 선(border-b, divide-y)과 바탕 단계(rail < sidebar < background < card < popover)로 나눈다.
 
 배치
-- 사용자 화면은 사용자 셸 안: 레일 72px | 패널 240px | 본문 열(max-w-(--feed-max-width)) | 곁줄 320px.
-  1280 이상 넷, 1024~1279 곁줄 없음, 768~1023 레일+본문(패널은 겹쳐 열기), 767 이하 머리 줄+아래 탭 줄+서랍.
+- 사용자 화면은 사용자 셸 안: 메뉴 띠 260px(bg-sidebar) | 남은 공간 가운데에 본문 열(max-w-(--feed-max-width)) + 곁줄 320px.
+  본문 열을 넓혀 여백을 채우지 마라. 1280 이상 셋, 1024~1279 곁줄 없음, 768~1023 메뉴 띠 아이콘만 72px, 767 이하 머리 줄+아래 탭 줄+서랍.
+- 메뉴 띠: 표지 → 고정 메뉴(스크롤 안 됨) → 크루 목록(이 칸만 스크롤) → 프로필 줄(위에 선 금지). 2단계 메뉴는 본문 머리 줄 탭.
+- 푸터 줄은 본문 열 맨 아래(곁줄에 두지 마라). 랜딩·로그인·문서 화면도 같은 컴포넌트.
 - 프로필·탐색·모집 격자는 max-w-(--wide-max-width), 곁줄 없음. 격자는 grid-cols-3 gap-0.5, 칸 aspect-[3/4].
 - 본문 열 머리 줄: h-(--header-height) sticky top-0 bg-background border-b, 제목이 h1. 흐림 금지.
 - 피드 항목: article, border-b, px-4 py-3, 아바타 40px 원, 카드로 감싸지 마라.
@@ -747,7 +814,7 @@ AI가 만든 듯한 흔한 화면을 만드는 것들이다. 아래는 하지 �
   로고는 public/brands/의 공식 파일을 그대로. 제공자 이름은 영문.
 
 접근성
-- nav(레일·패널·탭 줄, 이름 다르게), main#main, aside, header. 화면마다 h1 하나. 첫 Tab에 "본문으로 건너뛰기".
+- nav(메뉴 띠·탭 줄·푸터, 이름 다르게), main#main, aside, header, footer. 화면마다 h1 하나. 첫 Tab에 "본문으로 건너뛰기".
 - 이동은 Link, 동작은 button. div onClick, div role="button" 금지.
 - 포커스 표시를 지우지 마라. 아이콘만 있는 단추는 aria-label + Tooltip.
 - 토글 aria-pressed, 펼침 aria-expanded, 현재 메뉴 aria-current="page". 색만으로 상태를 말하지 마라.
