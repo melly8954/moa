@@ -202,7 +202,7 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 - 시그널을 밝게 모드에서 글자로 쓰지 않는다(`#C6F135`는 흰 바탕과 1.31:1). 글자·선은 늘 `signal-strong`이다
 - 빨강(`destructive`)은 오류와 지우기·나가기·끊기에만 쓴다. 안 읽은 수, 알림 점, 좋아요에 빨강을 쓰지 않는다(시그널을 쓴다)
 - 링크: 본문 안 링크는 `text-signal-strong underline underline-offset-2`. 메뉴·목록처럼 링크인 것이 뻔한 곳은 밑줄 없이 `hover:underline`
-- 선택됨: 탭은 `signal-strong` 밑줄 3px, 메뉴 띠 항목은 `font-bold` + 채운 아이콘(바탕색을 바꾸지 않는다, X처럼), 아래 탭 줄은 위쪽 2px `bg-signal-strong`
+- 선택됨: 탭은 `signal-strong` 밑줄 3px, 메뉴 띠 항목은 `font-bold` + 채운 아이콘(바탕색으로 고름을 나타내지 않는다), 아래 탭 줄은 위쪽 2px `bg-signal-strong`
 - 투명도 섞기는 테마 변수에만 한다(`bg-signal/15`, `bg-destructive/10`). 팔레트 색에 섞지 않는다
 
 ## 5. 간격·모서리·그림자·움직임
@@ -277,9 +277,9 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 
 관리 셸은 이 배치를 쓰지 않고 지금 사이드바 한 겹과 그 상수(`--rail-width`, `--panel-width`)를 그대로 쓴다(spec FR-022).
 
-### 6.2 메인 셸 (사용자 셸, X식 메뉴 띠 + 가운데 본문)
+### 6.2 메인 셸 (사용자 셸, 한 줄 메뉴 띠 + 가운데 본문)
 
-2026-12-04에 디스코드식 두 겹(레일·패널)을 X식 한 줄 메뉴 띠로 바꿨다. 디스코드 맛은 메뉴 띠의 크루 목록(서버 자리)과 모임 아바타 모양에 남긴다.
+2026-12-04에 아이콘 띠와 세부 목록 띠를 나란히 두던 두 겹(레일·패널)을, 아이콘과 이름이 한 줄씩 세로로 쌓이는 메뉴 띠 하나로 바꿨다. 디스코드 맛은 메뉴 띠의 크루 목록(서버 자리)과 모임 아바타 모양에 남긴다.
 
 1280px 이상
 
@@ -320,7 +320,7 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
   - 높이가 모자라 크루 칸이 0이 되면 메뉴 띠 전체를 `overflow-y-auto`로 바꿔 한 덩어리로 스크롤한다(spec Edge Cases)
   - 큰 "게시하기" 단추는 두지 않는다
 - 본문 열(`<main id="main">`): 바탕 `bg-background`, 폭 `w-full max-w-(--feed-max-width)`, 좌우 `border-x border-border`(1024px 이상), `flex flex-col min-h-svh`
-  - 머리 줄 48px, `sticky top-0 z-10 bg-background border-b`. 제목은 화면 h1(`text-title-sm`). 2단계 메뉴가 있으면 머리 줄 아래 줄에 X식 같은 폭 탭(고른 탭 `signal-strong` 밑줄)
+  - 머리 줄 48px, `sticky top-0 z-10 bg-background border-b`. 제목은 화면 h1(`text-title-sm`). 2단계 메뉴가 있으면 머리 줄 아래 줄에 같은 폭으로 나뉜 탭(고른 탭 `signal-strong` 밑줄)
   - 머리 줄은 불투명이다. 흐림(`backdrop-blur`)을 쓰지 않는다
   - 맨 아래 푸터 줄(6.7절). 본문 내용 칸이 `flex-1`이라 짧으면 푸터 줄이 화면 맨 아래에 붙는다
 - 곁줄(`<aside aria-label>` "추천", 1280px 이상만): 폭 `w-(--aside-width) shrink-0`, `sticky top-0 h-svh overflow-y-auto py-3 gap-4`
@@ -492,7 +492,7 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 - 단추: 연결은 `outline`, 해제는 `ghost`(누르면 `ConfirmDialog`로 한 번 묻는다. 되돌릴 수 있으므로 위험 색은 쓰지 않는다)
 - 해제할 수 없는 줄은 해제 단추를 그대로 두고, 줄 아래 `text-meta text-muted-foreground`로 이유를 미리 보인다. 눌렀을 때의 안내는 `010` US5-AC6대로다
 
-### 6.6 랜딩 (로그인 전 첫 화면, X식)
+### 6.6 랜딩 (로그인 전 첫 화면, 두 판)
 
 로그인하지 않은 사람이 `/`를 열면 보인다(spec FR-025). 사용자 셸 밖이고 메뉴 띠가 없다. 로그인 화면(6.4)과 같은 두 판 틀을 쓴다.
 
@@ -583,7 +583,7 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 - 선택 칸 이름 끝에 "(선택)". 필수 칸에 별표를 쓰지 않는다
 - 글자 수 제한이 있으면 칸 오른쪽 아래 `text-meta text-muted-foreground tabular-nums` "12/100"
 
-### 피드 항목 (X식)
+### 피드 항목 (선으로 나뉜 글 줄)
 
 ```text
 ┌──┐ 닉네임 #0421 · 3분 전                          [⋯]
@@ -647,7 +647,7 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 
 ### 탭
 
-- 본문 머리 줄 탭(X식): 같은 폭, 높이 48px, 고름 `font-bold text-foreground` + 글자 폭만큼 아래 3px `bg-signal-strong rounded-full`
+- 본문 머리 줄 탭: 같은 폭, 높이 48px, 고름 `font-bold text-foreground` + 글자 폭만큼 아래 3px `bg-signal-strong rounded-full`
 - 프로필 탭(인스타그램식): 6.3절
 - 탭 값은 주소에 둔다(10절). `Tabs` 컴포넌트를 쓴다
 
