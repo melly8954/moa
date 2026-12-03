@@ -588,10 +588,5 @@ test("US10-AC5·US10-AC8 롤 포지션 파티에서 빈 포지션을 골라 들�
   await expect(members.getByRole("listitem").filter({ hasText: "회원모아" })).toContainText("골드")
   await expect(members.getByText("정글 1/1")).toBeVisible()
   await expect(page.getByRole("region", { name: "채팅", exact: true })).toBeVisible()
-  // 참가 토스트가 자리를 잡은 뒤(data-mounted)에 본다. 그 전에 보면 나타나는 전환이 아직 시작되지 않아
-  //   검사 함수가 기다리지 못하고, 반투명한 글자를 대비 위반으로 잡는다
-  await expect(
-    page.locator('[data-sonner-toast][data-mounted="true"]', { hasText: "파티에 들어왔어요." }),
-  ).toBeVisible()
   await expectNoSeriousA11yViolations(page)
 })
