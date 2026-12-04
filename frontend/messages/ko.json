@@ -1189,7 +1189,15 @@
       "chooseGameFirst": "게임을 먼저 골라 주세요",
       "empty": "아직 모집 중인 파티가 없어요. 첫 파티를 만들어 보세요.",
       "emptyFiltered": "조건에 맞는 파티가 없어요. 거르기를 바꾸거나 파티를 만들어 보세요.",
-      "more": "더 보기"
+      "more": "더 보기",
+      "columns": {
+        "game": "게임",
+        "title": "제목",
+        "condition": "조건",
+        "policy": "방식",
+        "members": "인원",
+        "host": "방장"
+      }
     },
     "policy": {
       "OPEN": "공개",
