@@ -14,6 +14,8 @@ moa는 "게임 대기실의 전광판"이다. 어두운 흑연색 바탕 위에 
 
 - 촘촘하다: 한 화면에 많이 보인다. 여백으로 고급스러움을 내지 않는다. 줄 높이 32~40px의 목록이 기본이다
 - 선으로 나눈다: 덩어리는 1px 선과 바탕색 단계로 나눈다. 그림자와 둥근 카드로 띄우지 않는다
+- 각지다: 모서리는 0~2px이다. 요즘 흔한 동글동글한 화면 대신 단말기 화면처럼 반듯한 칸으로 나눈다. 둥근 것은 사람 아바타와 상태 점뿐이다 (2026-12-05 사용자 결정)
+- 고정폭이 말한다: 수, 시각, 태그, 코드처럼 영문·숫자인 값은 고정폭 글꼴로 둔다. 도스창 맛은 여기까지다. 도트(픽셀) 글꼴, `>`·`[ ]` 같은 꾸밈 기호, 깜빡이는 커서는 쓰지 않는다 (2026-12-05 사용자 결정)
 - 강조는 하나다: 시그널(라임)은 한 영역에 하나. 나머지는 흑백이다
 - 숫자가 말한다: 팔로워, 인원, 티어, 조회수 같은 수는 표시 글꼴로 눈에 띄게 둔다
 - 꾸밈이 없다: 그라디언트, 유리 효과, 일러스트, 이모지, 반짝이 아이콘이 없다
@@ -26,22 +28,23 @@ moa는 "게임 대기실의 전광판"이다. 어두운 흑연색 바탕 위에 
 |---|---|---|---|---|
 | `--font-sans` (`font-sans`), `--font-heading` (`font-heading`) | IBM Plex Sans KR | 400, 500, 700 | 본문, 제목, 단추, 입력, 메뉴. 한글이 들어가는 모든 곳 | `"Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif` |
 | `--font-display` (`font-display`, 새 토큰) | Chakra Petch | 600, 700 | 워드마크 `moa`, 프로필 수 줄의 숫자, 티어·점수처럼 크게 보이는 수, 로그인 화면의 큰 영문 표어. 영문·숫자만 | `var(--font-sans)` |
-| `--font-mono` (`font-mono`) | IBM Plex Mono | 400, 500 | 닉네임 태그 `#0421`, 초대 코드, 문의 번호, 코드 블록 | `ui-monospace, "SF Mono", Menlo, monospace` |
+| `--font-mono` (`font-mono`) | IBM Plex Mono | 400, 500 | 영문·숫자 값: 닉네임 태그 `#0421`, 수(안 읽은 수, 좋아요·댓글·조회수, 인원), 숫자만인 시각·날짜(`14:32`, `2026.12.05`), 글자 수 `12/100`, 초대 코드, 문의 번호, 코드 블록. 한글 글자가 없으므로 한글이 섞인 글(`3분 전`)에는 쓰지 않는다 | `ui-monospace, "SF Mono", Menlo, monospace` |
 
 고른 이유:
 
 - IBM Plex Sans KR: Pretendard·Noto Sans KR보다 획 끝이 각지고 공학적인 인상이라 "흔한 한국 서비스 글꼴" 느낌이 덜하다. 한글 자형을 따로 설계한 글꼴이라 15px 촘촘한 본문에서도 또렷하고, 같은 집안의 Plex Mono와 숫자·영문 모양이 맞는다
 - Chakra Petch: 모서리를 깎은 사각 글자라 e스포츠 점수판·HUD 느낌을 준다. 흔한 "게임 글꼴"처럼 장식이 과하지 않아 숫자와 짧은 영문에만 쓰면 성격이 산다. 한글 글자가 없으므로 한글 문장에 쓰지 않는다(MUST NOT)
-- IBM Plex Mono: 태그·코드처럼 한 글자씩 읽어야 하는 값을 본문과 구별한다
+- IBM Plex Mono: 태그·코드처럼 한 글자씩 읽어야 하는 값을 본문과 구별한다. 수와 시각도 고정폭으로 두어 각진 화면에 단말기 느낌을 살짝 더한다(2026-12-05). 글자 폭이 같아 수가 바뀌어도 옆 글자가 흔들리지 않는다
 
 규칙:
 
 - 화면 코드에 글꼴 이름을 적지 않는다(MUST NOT). `font-sans`, `font-heading`, `font-display`, `font-mono` 클래스만 쓴다
 - 굵기는 표의 것만 쓴다. Plex Sans KR은 `font-normal`(400), `font-medium`(500), `font-bold`(700). `font-semibold`(600)는 쓰지 않는다(받지 않는 굵기라 브라우저가 흉내 낸다)
-- 바뀌는 수(실시간 인원, 안 읽은 수)는 `font-sans tabular-nums`로 쓴다. Chakra Petch는 큰 고정 수(프로필 수 줄)에만 쓴다
+- 수(실시간 인원, 안 읽은 수, 좋아요·조회수)는 `font-mono`로 쓴다. 한글 단위가 붙는 줄임 수(`1.2만`)는 `font-sans tabular-nums`다. Chakra Petch는 큰 고정 수(프로필 수 줄, 카드의 인원)에만 쓴다
+- IBM Plex Mono는 400·500만 받는다. 고정폭 글자에 `font-bold`를 쓰지 않고 `font-medium`까지 쓴다
 - 한글 글꼴은 preload하지 않고 `display: "swap"`으로 기기 글꼴부터 보인다. 영문 표시 글꼴(Chakra Petch)만 preload한다
 
-`app/layout.tsx`에서 세 벌을 더 받는다. 관리 셸이 쓰는 지금의 Geist 두 벌은 그대로 둔다 (구현 메모. 정확한 옵션, 특히 한글 글꼴의 `subsets`·`preload`는 plan에서 `node_modules/next/dist/docs/`로 확인한다):
+`app/layout.tsx`에서 세 벌을 더 받는다. 관리 셸이 쓰는 지금의 Geist 두 벌은 그대로 둔다. 옵션은 plan research.md R4에서 Next 문서로 확인했다(`subsets`는 preload 범위만 정하고, IBM Plex Sans KR에는 한글 subset 값이 없어 `preload: false`로 쓰이는 조각만 받는다):
 
 ```tsx
 import { Chakra_Petch, IBM_Plex_Mono, IBM_Plex_Sans_KR } from "next/font/google"
@@ -84,12 +87,12 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 
 ```css
 /* moa 020: 사용자 화면 범위. 관리 셸은 위의 :root·.dark 값 그대로 */
-[data-ui="moa"] { /* 밝게 값 */ }
-[data-ui="moa"].dark, .dark [data-ui="moa"] { /* 어둡게 값 */ }
+:root:has([data-ui="moa"]) { /* 밝게 값 */ }
+:root.dark:has([data-ui="moa"]) { /* 어둡게 값 */ }
 ```
 
-- 범위 표시(`data-ui="moa"`, 이름은 plan에서 확정)는 문서 뿌리(`<html>`)에 붙이는 것을 기본으로 한다. 창·메뉴·토스트는 `body` 바로 아래로 떠서 그려지므로, 셸 안쪽 요소에만 붙이면 떠 있는 층이 관리 셸 값으로 보인다
-- 어느 화면이 범위 안인지는 "관리 셸이 그리는가"로 정한다. `/admin/...`은 밖, 그 밖의 사용자 셸·공개 화면은 안, 계정 화면은 회원이면 안·관리자 계정이면 밖이다. 첫 그림부터 맞게 붙이는 방법(주소로 서버에서 정하기, 계정 화면은 역할로 정하기 등)은 plan에서 정한다
+- 범위 표시는 사용자 화면의 레이아웃이 그리는 `<div data-ui="moa" class="contents">` 요소다. 값은 `:root:has(...)`로 문서 뿌리(`<html>`)에 두므로, `body` 바로 아래로 떠서 그려지는 창·메뉴·토스트도 같은 값을 쓴다. 셸 안쪽 요소에만 값을 두면 떠 있는 층이 관리 셸 값으로 보인다 (plan research.md R1)
+- 어느 화면이 범위 안인지는 "관리 셸이 그리는가"로 정한다. `/admin/...`은 밖, 그 밖의 사용자 셸·공개 화면은 안, 계정 화면은 회원이면 안·관리자 계정이면 밖이다. 묶음별 목록은 `contracts/areas-and-routes.md`
 - 새 토큰(시그널, 레일 등)은 범위 밖에도 있어야 클래스가 깨지지 않으므로 `:root`에도 같은 값을 두되, 관리 화면 코드는 쓰지 않는다
 
 기본 화면 모드는 어둡게다(spec FR-026, 2026-12-04). 어둡게 값을 먼저 정하고 밝게를 맞춘다. 어둡게는 순수 검정을 쓰지 않는 중립 흑연색이고, 면의 밝기는 다음 차례다(어두운 것부터): `rail`(로그인·랜딩 판) `#0D0D0F` → `sidebar`(메뉴 띠) `#151518` → `background`(본문) `#1A1A1E` → `card` `#202025` → `popover`(떠 있는 층) `#24242A` → `muted` `#26262C` → `accent`(올림) `#2C2C33`. 높이 있는 층일수록 밝아서 그림자 없이 층이 보인다. 글자는 순수 흰색이 아닌 `#ECECEF`로 눈부심을 줄인다.
@@ -155,7 +158,7 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 | `google` (새) / `google-foreground` (새) / `google-border` (새) | `#FFFFFF` / `#1F1F1F` / `#747775` | `#131314` / `#E3E3E3` / `#8E918F` | Google Identity 로그인 단추 Light·Dark 테마 |
 
 - 지금 `.dark`의 `--sidebar-primary: oklch(0.488 0.243 264.376)`(보라빛 파랑)은 사용자 화면 범위에서 위 값으로 덮는다. 관리 셸 값은 건드리지 않는다
-- `--radius`는 사용자 화면 범위에서만 5절 값으로 덮는다
+- `--radius`는 사용자 화면 범위에서만 5절 값(2px)으로 덮는다
 
 ### 4.2 대비 (계산값, WCAG 2.x 상대 휘도)
 
@@ -221,19 +224,17 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 
 ### 모서리
 
-사용자 화면 범위에서 `--radius`를 `0.375rem`(6px)으로 덮는다. 지금 `globals.css`의 배율이 그대로 따라 바뀐다. 관리 셸은 지금 `0.625rem` 그대로다.
+각진 화면이다(1장, 2026-12-05). 사용자 화면 범위에서 `--radius`를 `0.125rem`(2px)으로 덮는다. 지금 `globals.css`의 배율이 그대로 따라 바뀌어 `rounded-sm`~`rounded-lg`는 1~2px, `components/ui` 안의 `rounded-xl`·`rounded-2xl`(창, 카드 기본값)도 3~4px 안팎이 된다. 관리 셸은 지금 `0.625rem` 그대로다.
 
 | 클래스 | 값 | 쓰는 곳 |
 |---|---|---|
-| `rounded-none` | 0 | 피드 항목, 본문 열 머리, 띠 |
-| `rounded-md` | 약 5px | 배지(사각), 작은 단추 |
-| `rounded-lg` | 6px | 단추, 입력칸, 메뉴 항목 |
-| `rounded-xl` | 약 8px | 카드, 곁줄 묶음, 피드 안 미디어 |
-| `rounded-2xl` | 약 11px | 창, 서랍 윗모서리 |
-| `rounded-group` (새, `--radius-group: 30%`) | 30% | 모임(파티·크루) 아바타 |
-| `rounded-full` | 원 | 사람 아바타, 수 배지, 상태 점 |
+| `rounded-none` | 0 | 피드 항목, 본문 열 머리, 띠, 탭 밑줄, 격자 칸 |
+| `rounded-sm` | 약 1px | 수 배지, 상태 배지, 칩 |
+| `rounded-lg` | 2px | 단추, 입력칸, 메뉴 항목, 카드, 곁줄 묶음, 피드 안 미디어, 모임(파티·크루) 아바타 |
+| `rounded-full` | 원 | 사람 아바타, 상태 점만 |
 
-`rounded-3xl`, `rounded-4xl`은 쓰지 않는다(MUST NOT).
+- 화면 코드는 위 넷만 쓴다. `rounded-md`, `rounded-xl` 이상은 쓰지 않는다(MUST NOT). 창·서랍·메뉴처럼 `components/ui`가 정한 모서리는 그대로 둔다(값이 함께 작아진다)
+- 사람은 원, 모임은 각진 사각형이라 모양으로 둘을 구별한다(7장 아바타)
 
 ### 그림자
 
@@ -261,7 +262,7 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 
 폭 기준은 Tailwind 기본값을 쓴다: `md` 768px, `lg` 1024px, `xl` 1280px. 좁은 화면 기준(767px 이하)은 지금 `use-mobile.ts`(768 미만)와 같다.
 
-`layout-tokens.css`에 더한다. 지금 값을 바꾸는 줄(머리 줄 높이)은 관리 셸이 쓰므로 사용자 화면 범위 아래에서만 덮거나, 사용자 셸 전용 이름으로 새로 둔다(plan에서 관리 셸이 쓰는 상수를 확인한다).
+`layout-tokens.css`에 더한다. 머리 줄 높이(`--header-height`)는 관리 셸(사이드바 셸 좁은 화면 머리 줄)과 문서 화면 머리 줄이 쓰므로 사용자 화면 범위(`:root:has([data-ui="moa"])`) 안에서만 덮는다. 나머지는 새 이름이다 (research.md R5).
 
 | 상수 | 값 | 지금 값 | 쓰는 곳 |
 |---|---|---|---|
@@ -273,6 +274,7 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 | `--wide-max-width` (새) | `58.5rem` (936px) | - | 프로필, 탐색 격자, 모집 카드 격자 (본문 열 + 곁줄 자리) |
 | `--header-height` | `3rem` (48px) | 3.5rem | 본문 열 머리 줄, 좁은 화면 머리 줄 |
 | `--tabbar-height` (새) | `3.5rem` (56px) | - | 좁은 화면 아래 탭 줄 (기기 아래 안전 여백은 더한다) |
+| `--landing-column` (새) | `18.75rem` (300px) | - | 랜딩·로그인 단추 열 (6.4, 6.6) |
 | `--page-padding` | `1rem` | 1rem | 그대로 |
 
 관리 셸은 이 배치를 쓰지 않고 지금 사이드바 한 겹과 그 상수(`--rail-width`, `--panel-width`)를 그대로 쓴다(spec FR-022).
@@ -313,10 +315,10 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 - 셸 틀: `flex min-h-svh`. 메뉴 띠는 `sticky top-0 h-svh shrink-0`, 나머지는 `flex-1 flex justify-center`이고 그 안에 본문 열과 곁줄을 `gap-(--content-gap)`로 나란히 둔다. 넓어지면 양쪽 여백만 는다(본문 열을 늘리지 않는다)
 - 메뉴 띠(`<nav aria-label>` "주 메뉴"): 폭 `w-(--nav-width)`, 바탕 `bg-sidebar`, 오른쪽 `border-r border-sidebar-border`, 안쪽 `px-3 py-2`, `flex flex-col`
   - 위: moa 표지 줄 48px(`font-display` 워드마크, `text-xl`) → 홈 `/`. `shrink-0`
-  - 고정 메뉴(`shrink-0`, 스크롤 안 됨): 항목은 링크, 높이 48px, `rounded-full px-3 gap-4`, 아이콘 24px + `text-base` 이름(고르지 않은 항목은 굵기 400). 올림 `hover:bg-sidebar-accent`. 고름은 `font-bold` + 채운 아이콘(lucide에 채운 꼴이 없으면 `strokeWidth` 2.5)과 `aria-current="page"`. 바탕색으로 고름을 나타내지 않는다
+  - 고정 메뉴(`shrink-0`, 스크롤 안 됨): 항목은 링크, 높이 48px, `rounded-lg px-3 gap-4`, 아이콘 24px + `text-base` 이름(고르지 않은 항목은 굵기 400). 올림 `hover:bg-sidebar-accent`. 고름은 `font-bold` + 채운 아이콘(lucide에 채운 꼴이 없으면 `strokeWidth` 2.5)과 `aria-current="page"`. 바탕색으로 고름을 나타내지 않는다
   - 알림 항목: 아이콘 오른쪽 위에 안 읽은 수 배지(`bg-signal text-signal-foreground text-xs`, 99 넘으면 "99+"). 화면 읽기 도구에는 "알림, 안 읽음 3개"
-  - 크루 목록(`flex-1 min-h-0 overflow-y-auto`, 스크롤 막대는 올렸을 때만): 위 여백 `mt-4`, 제목 `text-meta font-medium text-muted-foreground px-3 pb-1`("크루"). 줄은 높이 40px, 모임 아바타 32px `rounded-group` + `text-sm` 이름 + 안 읽음 점(크루 스펙이 정하면). 크루가 없으면 "크루 찾기" 링크 한 줄. 크루 기능 전에는 칸을 두지 않는다
-  - 프로필 줄(맨 아래, `shrink-0`): 높이 64px, `rounded-full px-3 gap-3 hover:bg-sidebar-accent`, 아바타 40px 원 + 두 줄(닉네임 `text-sm font-bold`, 태그 `text-meta text-muted-foreground`) + 오른쪽 `Ellipsis` 16px. 위에 선(`border-t`)·바탕 차이를 두지 않는다(MUST NOT). 줄 전체가 `DropdownMenu` 단추(`aria-haspopup`), 메뉴는 위쪽으로 연다: 내 프로필, 설정, 구분선, 로그아웃
+  - 크루 목록(`flex-1 min-h-0 overflow-y-auto`, 스크롤 막대는 올렸을 때만): 위 여백 `mt-4`, 제목 `text-meta font-medium text-muted-foreground px-3 pb-1`("크루"). 줄은 높이 40px, 모임 아바타 32px `rounded-lg` + `text-sm` 이름 + 안 읽음 점(크루 스펙이 정하면). 크루가 없으면 "크루 찾기" 링크 한 줄. 크루 기능 전에는 칸을 두지 않는다
+  - 프로필 줄(맨 아래, `shrink-0`): 높이 64px, `rounded-lg px-3 gap-3 hover:bg-sidebar-accent`, 아바타 40px 원 + 두 줄(닉네임 `text-sm font-bold`, 태그 `text-meta text-muted-foreground`) + 오른쪽 `Ellipsis` 16px. 위에 선(`border-t`)·바탕 차이를 두지 않는다(MUST NOT). 줄 전체가 `DropdownMenu` 단추(`aria-haspopup`), 메뉴는 위쪽으로 연다: 내 프로필, 설정, 구분선, 로그아웃
   - 높이가 모자라 크루 칸이 0이 되면 메뉴 띠 전체를 `overflow-y-auto`로 바꿔 한 덩어리로 스크롤한다(spec Edge Cases)
   - 큰 "게시하기" 단추는 두지 않는다
 - 본문 열(`<main id="main">`): 바탕 `bg-background`, 폭 `w-full max-w-(--feed-max-width)`, 좌우 `border-x border-border`(1024px 이상), `flex flex-col min-h-svh`
@@ -325,7 +327,7 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
   - 맨 아래 푸터 줄(6.7절). 본문 내용 칸이 `flex-1`이라 짧으면 푸터 줄이 화면 맨 아래에 붙는다
 - 곁줄(`<aside aria-label>` "추천", 1280px 이상만): 폭 `w-(--aside-width) shrink-0`, `sticky top-0 h-svh overflow-y-auto py-3 gap-4`
   - 맨 위 검색 칸(검색 기능이 생기면). 그 아래 기능 묶음들. 푸터 줄은 두지 않는다(본문 열 맨 아래에 있다)
-  - 묶음: `rounded-xl border bg-card`, 제목 `text-title-sm px-4 pt-3 pb-2`, 줄 `px-4 py-2.5 hover:bg-accent`(최대 5줄), 아래 "더 보기" `text-sm text-signal-strong px-4 py-3`
+  - 묶음: `rounded-lg border bg-card`, 제목 `text-title-sm px-4 pt-3 pb-2`, 줄 `px-4 py-2.5 hover:bg-accent`(최대 5줄), 아래 "더 보기" `text-sm text-signal-strong px-4 py-3`
 - 넓은 화면(`--wide-max-width`)을 쓰는 화면(프로필, 탐색, 모집)은 본문 열과 곁줄 자리를 합친 폭을 남은 공간 가운데에 두고 곁줄을 두지 않는다
 
 1024~1279px: 곁줄이 없다. 메뉴 띠는 그대로(아이콘과 이름), 본문 열은 남은 공간 가운데.
@@ -349,7 +351,7 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 └──────┴────────┴──────────────────────────┴───────┘
 ```
 
-- 메뉴 띠 폭 `w-(--nav-width-compact)`, 항목은 48px 정사각 `rounded-full` 아이콘 단추, 이름은 오른쪽 툴팁과 `aria-label`. 크루 제목 대신 `h-px w-8 bg-border` 구분선. 겹쳐 여는 패널은 없다
+- 메뉴 띠 폭 `w-(--nav-width-compact)`, 항목은 48px 정사각 `rounded-lg` 아이콘 단추, 이름은 오른쪽 툴팁과 `aria-label`. 크루 제목 대신 `h-px w-8 bg-border` 구분선. 겹쳐 여는 패널은 없다
 
 767px 이하
 
@@ -404,7 +406,7 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 - 이름 줄: 닉네임 `text-2xl font-bold`, 태그 `font-mono text-meta text-muted-foreground`, 비공개면 lucide `Lock` 16px + 화면 읽기 글자
 - 수 줄: 숫자 `font-display text-display`, 이름 `text-meta text-muted-foreground`. 셋 다 링크(볼 수 없으면 링크가 아닌 글자, `014` FR-018)
 - 관계 단추: `014` "화면"의 표대로. 주 행동 하나(친구 추가 또는 팔로우)만 `primary`, 나머지 `secondary`. 시그널은 쓰지 않는다(프로필에서 가장 중요한 행동이 사람마다 다르다)
-- 009 공개 항목: 테두리 칩(`rounded-md border px-2 py-0.5 text-meta`)
+- 009 공개 항목: 테두리 칩(`rounded-sm border px-2 py-0.5 text-meta`)
 - 탭: `role="tablist"`, 탭 값은 주소 검색 값(`?tab=shortform`). 고른 탭 `aria-selected="true"`, 아래 3px `bg-signal-strong`(본문 머리 줄 탭과 같은 밑줄), 글자 `text-foreground font-medium`. 안 고른 탭 `text-muted-foreground`
 - 격자: `grid grid-cols-3 gap-0.5`, 칸 `aspect-[3/4] overflow-hidden bg-muted`, 모서리 없음. 칸은 링크(세로 뷰어 주소)이고 이름은 "올린 사람의 숏폼, 조회수 N"
 - 조회수 깔기: 그림 위 아래쪽 1/3에 `bg-black/40`은 색 검사에 걸리므로 새 토큰 `--scrim: oklch(0 0 0 / 0.6)`(두 모드 같음. 흰 그림 위에서도 흰 글자가 4.5:1을 넘는 진하기)를 더해 `bg-scrim`으로 쓴다. 글자는 `text-scrim-foreground`(`#FFFFFF`)
@@ -467,7 +469,7 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 소셜 단추 규칙 (MUST)
 
 - 순서: Discord, Google. 설정된 제공자만 보인다(`010` FR-001). 하나만 있으면 그 하나만, 빈자리 없음
-- 모양: 높이 40px(`h-10`), 폭 가득, `rounded-lg`, 로고 20px을 왼쪽 12px 자리에, 글자 `text-sm font-medium` 가운데. 두 단추의 로고 자리·글자 자리가 같다. 제공자 지침이 로고 크기·여백·모서리를 다르게 정하면 지침이 먼저이고, 두 단추를 그 값에 함께 맞춘다(plan에서 두 지침 원문을 확인한다)
+- 모양: 높이 40px(`h-10`), 폭 가득, `rounded-lg`(2px), 로고 20px을 왼쪽 12px 자리에, 글자 `text-sm font-medium` 가운데. 두 단추의 로고 자리·글자 자리가 같다. 제공자 지침이 로고 크기·여백·모서리를 다르게 정하면 지침이 먼저이고, 두 단추를 그 값에 함께 맞춘다(구현할 때 두 지침 원문을 확인한다, research.md R14)
 - Discord: `bg-discord text-discord-foreground`, 흰 Discord 로고(Clyde). 올림 `hover:bg-discord/90`
 - Google: `bg-google text-google-foreground border border-google-border`, 여러 색 "G" 로고. 밝게·어둡게는 Google의 Light·Dark 단추를 따른다
 - 로고는 제공자가 낸 공식 SVG를 `public/brands/discord.svg`, `public/brands/google.svg`로 두고 `<img alt="">`(글자가 이름을 말하므로 꾸밈)로 쓴다. 색을 바꾸거나 다시 그리거나 lucide 아이콘으로 대신하지 않는다. 화면 코드에 SVG의 색 값을 적으면 색 검사에 걸리므로 파일로 둔다
@@ -486,7 +488,7 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 └────────────────────────────────────────────────────────────┘
 ```
 
-- 줄: `flex items-center gap-3 px-4 py-3`, 줄 사이 `divide-y`, 바깥 `rounded-xl border`
+- 줄: `flex items-center gap-3 px-4 py-3`, 줄 사이 `divide-y`, 바깥 `rounded-lg border`
 - 로고 20px(로그인 단추와 같은 파일), 제공자 이름 `text-sm font-medium`
 - 연결됨: `size-2 rounded-full bg-success` 점 + `text-meta text-success-strong` "연결됨". 연결 안 됨: `text-meta text-muted-foreground` "연결 안 됨"
 - 단추: 연결은 `outline`, 해제는 `ghost`(누르면 `ConfirmDialog`로 한 번 묻는다. 되돌릴 수 있으므로 위험 색은 쓰지 않는다)
@@ -523,7 +525,7 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
       1fr                               단추 열 폭 18.75rem(300px)
 ```
 
-- 틀: `grid min-h-svh grid-rows-[1fr_auto]`, 위 칸은 `lg:grid-cols-2`. 오른쪽 판은 세로 가운데, 단추 열은 `w-full max-w-[18.75rem]`(배치 상수 `--landing-column`으로 둔다) 왼쪽 정렬
+- 틀: `grid min-h-svh grid-rows-[1fr_auto]`, 위 칸은 `lg:grid-cols-2`. 오른쪽 판은 세로 가운데, 단추 열은 `w-full max-w-(--landing-column)`(18.75rem) 왼쪽 정렬
 - 왼쪽 판: 단색 `bg-rail`에 moa 워드마크(`text-hero`) 하나만 가운데. 그림·사진·그라디언트·움직임·떠다니는 카드 없음(13장)
 - 제목 문구는 예시다. 실제 문구는 문구 파일(`landing.*`)에 두고 해요체·느낌표 없음을 지킨다(9장)
 - 단추 다섯: 소셜 둘은 6.4 소셜 단추 규칙 그대로. "계정 만들기"는 이 화면의 시그널 단추 하나(`variant="signal"`, 폭 가득, 40px). "로그인"은 `outline` 폭 가득. 계정 만들기 화면(`019`)이 없으면 그 단추와 "또는" 구분선을 두지 않는다
@@ -581,7 +583,7 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 - 테두리 `border-input`, 높이 32px(폼은 36px SHOULD), `rounded-lg`, 바탕 `bg-background`(어둡게 `bg-card`)
 - 오류: 칸에 `aria-invalid`, 칸 아래 `FieldError`(`text-destructive-strong`, `id`를 `aria-describedby`로 잇는다)
 - 선택 칸 이름 끝에 "(선택)". 필수 칸에 별표를 쓰지 않는다
-- 글자 수 제한이 있으면 칸 오른쪽 아래 `text-meta text-muted-foreground tabular-nums` "12/100"
+- 글자 수 제한이 있으면 칸 오른쪽 아래 `font-mono text-meta text-muted-foreground` "12/100"
 
 ### 피드 항목 (선으로 나뉜 글 줄)
 
@@ -589,9 +591,9 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 ┌──┐ 닉네임 #0421 · 3분 전                          [⋯]
 │av│ 본문 text-body, 4줄 넘으면 "더 보기"
 └──┘ ┌──────────────────────────────┐
-     │ 미디어 rounded-xl border      │ 최대 높이 32rem, 비율 유지
+     │ 미디어 rounded-lg border      │ 최대 높이 32rem, 비율 유지
      └──────────────────────────────┘
-     [○ 12]   [♡ 340]   [↗]                         ← ghost 아이콘 단추, 18px, 수 text-meta tabular-nums
+     [○ 12]   [♡ 340]   [↗]                         ← ghost 아이콘 단추, 18px, 수 font-mono text-meta
 ```
 
 - `<article aria-labelledby>`, 줄 사이 `border-b`, 안쪽 `px-4 py-3`, `grid grid-cols-[2.5rem_1fr] gap-3`. 카드·그림자·둥근 상자로 감싸지 않는다
@@ -602,7 +604,7 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 
 ### 모집 카드·격자 카드
 
-- `rounded-xl border bg-card p-4`, 그림자 없음. 올림 `hover:border-input`
+- `rounded-lg border bg-card p-4`, 그림자 없음. 올림 `hover:border-input`
 - 위: 게임 이름(`text-meta text-muted-foreground`) + 상태 배지, 가운데: 제목 `text-title-sm line-clamp-2`, 아래: 인원 `font-display` "3/5" + 빈 포지션 칩 + 방장 아바타 24px
 - 카드 전체가 링크(늘린 덮개 방식)
 
@@ -627,9 +629,9 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 
 | 종류 | 모양 |
 |---|---|
-| 수 배지 (안 읽음) | `min-w-5 h-5 rounded-full bg-signal text-signal-foreground text-xs font-bold tabular-nums px-1.5`. 100 이상은 "99+" |
-| 상태 배지 | `rounded-md px-1.5 py-0.5 text-xs font-medium bg-<의미>/10 text-<의미>-strong` + 앞에 점이나 아이콘. 글자로 상태를 말한다 |
-| 칩 (게임·포지션·티어) | `rounded-md border px-2 py-0.5 text-meta`. 고를 수 있으면 `Toggle`, 고르면 `bg-primary text-primary-foreground` |
+| 수 배지 (안 읽음) | `min-w-5 h-5 rounded-sm bg-signal text-signal-foreground font-mono text-xs font-medium px-1`. 100 이상은 "99+" |
+| 상태 배지 | `rounded-sm px-1.5 py-0.5 text-xs font-medium bg-<의미>/10 text-<의미>-strong` + 앞에 점이나 아이콘. 글자로 상태를 말한다 |
+| 칩 (게임·포지션·티어) | `rounded-sm border px-2 py-0.5 text-meta`. 고를 수 있으면 `Toggle`, 고르면 `bg-primary text-primary-foreground` |
 | 라이브·새것 | `bg-signal text-signal-foreground text-xs font-bold` 영문 대문자 "LIVE", "NEW"는 쓰지 않고 한글 "진행 중", "새 글"로 쓴다 |
 
 ### 아바타
@@ -641,13 +643,13 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 | 40px | 피드 항목, 채팅 |
 | 80px / 128px | 프로필 머리 (좁은 / 넓은) |
 
-- 사람은 `rounded-full`, 모임(파티·크루)은 `rounded-group`(MUST). 모양으로 사람과 모임을 구별한다
+- 사람은 `rounded-full`(원), 모임(파티·크루)은 `rounded-lg`(각진 사각형)다(MUST). 모양으로 사람과 모임을 구별한다
 - 그림은 `avatar-image.tsx`(기본 아바타 키 → `/avatars/<키>.svg`)를 쓴다. `alt`는 닉네임, 옆에 닉네임 글자가 있으면 `alt=""`
 - 테두리·빛나는 고리·그라디언트 고리를 두르지 않는다
 
 ### 탭
 
-- 본문 머리 줄 탭: 같은 폭, 높이 48px, 고름 `font-bold text-foreground` + 글자 폭만큼 아래 3px `bg-signal-strong rounded-full`
+- 본문 머리 줄 탭: 같은 폭, 높이 48px, 고름 `font-bold text-foreground` + 글자 폭만큼 아래 3px `bg-signal-strong`(모서리 없음)
 - 프로필 탭(인스타그램식): 6.3절
 - 탭 값은 주소에 둔다(10절). `Tabs` 컴포넌트를 쓴다
 
@@ -744,7 +746,9 @@ AI가 만든 듯한 흔한 화면을 만드는 것들이다. 아래는 하지 �
 - ◆ 이모지: 문구 파일과 화면 코드의 이모지(제목·단추·빈 결과·토스트 어디든)
 - ◆ 정해진 세 벌 밖의 글꼴 이름(`Inter`, `Pretendard`, `Geist`, `Poppins` 등)
 - 보라·파랑 위주의 색, 보라→분홍·파랑→보라 섞임. moa의 강조는 라임 하나다
-- 모서리가 큰(16px 넘는) 둥근 카드에 흐린 그림자를 두고 넉넉한 여백으로 띄운 "카드 더미" 화면
+- ◆ 화면 코드의 `rounded-md`, `rounded-xl` 이상(5장 모서리 표 밖). 동글동글한 알약 단추·둥근 카드
+- 둥근 카드에 흐린 그림자를 두고 넉넉한 여백으로 띄운 "카드 더미" 화면
+- 도스창 흉내를 넘는 꾸밈: 도트(픽셀) 글꼴, `>`·`[ ]`·`_` 꾸밈 기호, 깜빡이는 커서, 주사선(스캔라인) 무늬 (2026-12-05)
 - 반짝이(`Sparkles`) 같은 마법 아이콘, 로봇 아이콘, 꾸밈용 3D 그림·일러스트, 흐릿한 빛 덩어리 배경
 - 가운데 큰 제목 + 작은 설명 + 단추 둘의 "랜딩 페이지 히어로"를 앱 화면에 두는 것
 - 모든 덩어리를 같은 카드 틀로 찍어 낸 화면(목록은 줄, 덩어리는 선으로 나눈다)
@@ -759,19 +763,19 @@ AI가 만든 듯한 흔한 화면을 만드는 것들이다. 아래는 하지 �
 토큰 방식(테마 파일 한 개)은 그대로이고, 값과 토큰을 더한다. 새로 필요한 것은 사용자 화면 범위 하나다(spec FR-022). 관리 셸 화면은 아무것도 바뀌지 않아야 하고, 바뀌지 않았는지는 변경 전후 관리 화면 비교(spec SC-008)로 본다. 이 절은 무엇을 바꾸는지만 적는다.
 
 - `app/theme.css`: 지금 `:root`·`.dark`는 관리 셸용으로 그대로 두고, 4.1절의 사용자 화면 범위 선택자 아래에 4절 값을 적는다. 새 토큰(`signal`, `signal-foreground`, `signal-strong`, `rail`, `rail-foreground`, `success-strong`, `warning`, `warning-strong`, `info`, `info-strong`, `scrim`, `scrim-foreground`, `discord`, `discord-foreground`, `google`, `google-foreground`, `google-border`)을 더한다. 파일 머리 주석에 "관리 셸은 shadcn/ui neutral 기본값, 사용자 화면은 moa 테마(020)"를 적는다
-- 범위 표시를 붙이는 곳: 문서 뿌리(`app/layout.tsx`의 `<html>`)에 붙여 떠 있는 층까지 덮는다. 어느 화면에 붙일지 정하는 방법은 4.1절, 정확한 구현은 plan
-- `app/globals.css` `@theme inline`: 새 색 토큰의 `--color-*`, `--font-display`, `--font-mono`를 새 변수로, `--radius-group`, 글자 크기 `--text-meta`·`--text-body`·`--text-title-sm`·`--text-display`·`--text-hero`(각 `--line-height`와 함께)
+- 범위 표시를 붙이는 곳: 사용자 영역의 `ThemeArea`(`providers/theme-area.tsx`)가 표시 요소를 그린다. 값은 `:root:has(...)`로 문서 뿌리에 둔다(4.1절, research.md R1)
+- `app/globals.css` `@theme inline`: 새 색 토큰의 `--color-*`, `--font-display`, `--font-mono`를 새 변수로, 글자 크기 `--text-meta`·`--text-body`·`--text-title-sm`·`--text-display`·`--text-hero`(각 `--line-height`와 함께)
 - `app/layout-tokens.css`: 6.1절 배치 상수(관리 셸이 쓰는 이름은 범위 안에서만 덮는다), 5절 움직임 토큰
 - `app/layout.tsx`: 2절 글꼴 세 벌을 더 받는다. Geist는 관리 셸용으로 남긴다. 한글 글꼴은 관리 화면에서도 내려받지 않게(preload 없음, 범위 안에서만 쓰임) 한다
 - `components/ui/button.tsx`: `signal` 종류를 더한다(관리 화면은 쓰지 않으므로 관리 셸에 영향이 없다). 키트로 옮길 것으로 주석을 단다(지금 moa 주석 방식). 기존 종류의 클래스는 바꾸지 않는다
-- 화면 모드: 지금 `providers/app-providers.tsx`의 `ThemeProvider`가 앱 전체에 `defaultTheme="system"` 하나다. 사용자 화면은 기본 어둡게, 관리 셸은 지금(기기 설정) 그대로 두고 서로의 고른 값을 덮어쓰지 않게 하는 방법(셸마다 저장 이름·기본값을 나누기 등)과, 첫 그림 깜빡임이 없는지를 plan에서 정한다. 설정 화면의 화면 모드 칸(6.8절)을 더하고, 사용자 셸에서는 `theme-menu.tsx`를 쓰지 않는다
+- 화면 모드: `ThemeProvider`를 루트에서 빼고 영역마다 둔다. 사용자 화면은 저장 이름 `moa-theme`·기본 어둡게, 관리 셸은 지금 이름 `theme`·기기 설정 그대로다(research.md R2). 설정 화면의 화면 모드 칸(6.8절)을 더하고, 사용자 셸에서는 `theme-menu.tsx`를 쓰지 않는다
 - 사용자 셸: `components/shell/user-shell.tsx`가 지금 `SidebarShell`을 쓴다. 메뉴 띠·곁줄·아래 탭 줄을 가진 사용자 셸을 따로 만들고 관리 셸은 `SidebarShell`을 그대로 쓴다. 사용자 셸은 계정 줄(`account-bar.tsx`) 대신 프로필 줄을 쓰고, 관리 셸의 계정 줄은 그대로다
-- 랜딩: 지금 홈은 `(user)/(signed-in)/page.tsx`라 로그인하지 않으면 로그인으로 보낸다. `/`에서 세션을 보고 랜딩과 홈 중 하나를 그리는 방법(라우트 묶음을 옮길지, 한 페이지에서 나눌지)을 plan에서 정한다
+- 랜딩: `/`는 `(home)` 묶음의 서버 페이지가 세션 표시 쿠키 `moa_session`으로 랜딩·홈·`/admin`을 고른다. 홈 내용은 `(user)/(signed-in)/page.tsx`에서 옮긴다(research.md R3)
 - `(public)/layout.tsx`, 로그인 화면: 6.4절 배치. 카드 걷어 내기, 소셜 단추를 폼 위로, Discord 단추 추가(동작은 `010`)
-- 포커스 표시: 지금 `components/ui`의 `focus-visible:ring-3 ring-ring/50`은 반투명이라 밝게에서 3:1에 모자랄 수 있다. 컴포넌트 클래스를 고치면 관리 셸도 바뀌므로, 사용자 화면 범위 안에서만 12절 기준(`ring-2 ring-ring ring-offset-2`)이 되게 한다(범위 선택자 CSS 등, 방법은 plan)
+- 포커스 표시: 지금 `components/ui`의 `focus-visible:ring-3 ring-ring/50`은 반투명이라 밝게에서 3:1에 모자랄 수 있다. 컴포넌트 클래스는 고치지 않고, `globals.css`에 범위 규칙 `:root:has([data-ui="moa"]) :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px }`를 둔다(research.md R11)
 - 검사(`scripts/`): `check-colors.mjs`에 13절 ◆ 항목을 더하거나 `check-style.mjs`를 새로 둔다. `components/ui`는 그림자 검사에서 뺀다. 관리 화면 코드(`app/(admin)`, 관리 전용 컴포넌트)는 지금 모양을 두므로 빼도 된다. `check-i18n.mjs`에 이모지 검사(`\p{Extended_Pictographic}`)를 더한다
 - `public/brands/`: 제공자 공식 로고 파일
-- 견본 파일(spec FR-021): 셸, 프로필, 로그인, 피드 항목, 상태 다섯. 어디에 둘지(예: `(dev)` 화면)는 plan에서 정한다
+- 견본 파일(spec FR-021): 셸·상태 견본을 `(sample)/dev/ui`에 둔다. 프로필·피드 항목 견본은 그 기능이 생길 때 더한다(research.md R16)
 
 ## 15. AI 도구에게 주는 규칙
 
@@ -795,11 +799,13 @@ AI가 만든 듯한 흔한 화면을 만드는 것들이다. 아래는 하지 �
 - 굵기는 font-normal, font-medium, font-bold만. font-semibold 금지.
 - 크기는 text-xs, text-meta, text-sm, text-body, text-base, text-title-sm, text-xl, text-2xl, text-display만.
   12px보다 작게 쓰지 마라. 피드 글은 text-body.
-- 한글 제목·단추는 break-keep, 닉네임·주소는 wrap-anywhere. 바뀌는 수는 tabular-nums. 큰 수는 1.2만 꼴.
+- 한글 제목·단추는 break-keep, 닉네임·주소는 wrap-anywhere. 수·숫자 시각·태그·코드는 font-mono(font-bold 금지, font-medium까지).
+  큰 수는 1.2만 꼴(font-sans tabular-nums).
 
 모양
-- 모서리: 단추·입력 rounded-lg, 카드 rounded-xl, 창 rounded-2xl, 사람 아바타 rounded-full, 모임 아바타 rounded-group.
-  rounded-3xl 이상 금지. 피드 항목은 모서리 없음.
+- 각진 화면이다. 모서리는 rounded-none, rounded-sm(배지·칩), rounded-lg(단추·입력·카드·메뉴 항목·모임 아바타), rounded-full(사람 아바타·상태 점)만.
+  rounded-md, rounded-xl 이상 금지. 알약 모양 단추 금지. 피드 항목·탭 밑줄은 모서리 없음.
+- 도트 글꼴, >·[ ]·_ 같은 꾸밈 기호, 깜빡이는 커서 금지.
 - 그림자 금지(카드, 피드, 단추). 떠 있는 층은 components/ui의 것을 그대로 쓴다. shadow-* 를 화면 코드에 쓰지 마라.
 - 그라디언트, backdrop-blur, glow, 이모지, Sparkles·Wand·Bot 아이콘, 일러스트, 장식 움직임 금지.
 - 덩어리는 1px 선(border-b, divide-y)과 바탕 단계(rail < sidebar < background < card < popover)로 나눈다.
