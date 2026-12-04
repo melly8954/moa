@@ -8,3 +8,6 @@ app:
     secret: test-only-secret-0123456789abcdef0123456789
   audit:
     system-actor-id: 1
+  # moa 019: 테스트는 메일을 보내지 않고 우편함에 쌓는다 (환경 변수로도 바꾸지 않는다)
+  mail:
+    sender: fake

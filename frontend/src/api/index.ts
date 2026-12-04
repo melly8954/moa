@@ -20,6 +20,7 @@ import { withdrawalApi } from "./withdrawal"
 import { faqAdminApi, faqApi } from "./faq"
 import { inquiryAdminApi, inquiryApi } from "./inquiry"
 import { legalApi } from "./legal"
+import { emailSignupApi, passwordResetApi } from "./email-auth"
 // @helpers:imports
 
 // 백엔드 API 창구. 화면은 이것만 부른다 (axios·fetch를 직접 부르지 않는다)
@@ -60,6 +61,8 @@ export const api = {
     inquiry: inquiryApi,
     inquiryAdmin: inquiryAdminApi,
     legal: legalApi,
+    emailSignup: emailSignupApi,
+    passwordReset: passwordResetApi,
     // @helpers:api
   },
 }

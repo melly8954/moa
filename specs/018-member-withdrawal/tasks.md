@@ -137,7 +137,7 @@ description: "회원 탈퇴 (member-withdrawal) 작업 목록"
 - [X] T044 frontend/에서 `npm run gen:api`(사용자가 띄운 local 백엔드)로 F/types/schema.d.ts를 다시 만들고 T022의 손으로 쓴 타입을 바꾼 뒤 `npm run format`, `npm run check`
 - [X] T045 문서: `docs/privacy.md` 보관 기간 표의 "회원 탈퇴 스펙" 칸을 `018`로, specs/013-purge-log contracts·data-model의 값 목록에 `MEMBER`, specs/README.md 018 상태. 013(haily 문서)은 바뀐 줄을 보고한다
 - [X] T046 quickstart.md "수동 확인"을 사람이 직접 한다 — **이번 구현** (2026-11-26, 사용자 확인, 문제 없음): 비밀번호·구글 회원 탈퇴→복구, 틀린 비밀번호는 일반 실패(A006), 유예 중 관리자 목록에서 숨김·복구 뒤 다시 보임, 31일 앞당긴 구글 회원 파기(tb_user 덮기, 딸린 행 0, 파기 이력 MEMBER 1건, 관리자 파기 이력 화면에 "회원"), 파기 뒤 같은 구글 계정은 새 가입 화면, 활동 회원 실시간 연결 정상
-- [ ] T047 plan.md "담당자 알림 목록"을 PR 설명에 적어 각 담당에게 알린다 (사람이 한다)
+- [X] T047 plan.md "담당자 알림 목록"을 PR 설명에 적어 각 담당에게 알린다 (사람이 한다) — **이번 구현**: PR #152 설명에 적어 알림
 
 ---
 
@@ -214,7 +214,7 @@ description: "회원 탈퇴 (member-withdrawal) 작업 목록"
 - [X] T059 `npm run check`
 - [X] T060 **백엔드 테스트 전체**: `.\gradlew.bat build`, `.\gradlew.bat dbTest`를 로컬에서 돌린다 (사용자 지시) — **이번 구현**: build 통과, dbTest 32개 클래스 326개 통과
 - [X] T061 push 전에 **e2e 전체**(`npm run test:e2e`)를 로컬에서 돌린다. [공용] 프론트 파일(`sign-in`, `next-path.ts`, `ko.json`)을 바꿨기 때문이다 — **이번 구현**: 318개 통과, 2개는 폭 조건으로 원래 건너뜀
-- [ ] T062 **첫 실행 확인** (구현 PR 병합 전): 관리자가 지운 지 30일이 넘은 회원 수를 세어 보여주고 사용자 확인을 받는다. 처음 돌 때 되돌릴 수 없이 한꺼번에 파기되기 때문이다 (FR-019). 조회만 한다: `SELECT COUNT(*) FROM tb_user WHERE role = 'USER' AND deleted_at <= NOW(6) - INTERVAL 30 DAY AND id <> 1`(시스템 계정 제외). 로컬 DB에서 세고, 데이터가 있는 다른 환경(개발·운영)이 있으면 사람이 같은 조회를 돌려 수를 알린다. 수를 PR 설명에 적고 haily에게 알린다 — **이번 구현**: 로컬 DB는 0명(관리자가 지운 지 30일 넘은 USER 0, 탈퇴한 지 30일 넘은 회원 0, 2026-11-26). 공용 서버(개발·운영) DB는 사용자가 따로 확인한다
+- [X] T062 **첫 실행 확인** (구현 PR 병합 전): 관리자가 지운 지 30일이 넘은 회원 수를 세어 보여주고 사용자 확인을 받는다. 처음 돌 때 되돌릴 수 없이 한꺼번에 파기되기 때문이다 (FR-019). 조회만 한다: `SELECT COUNT(*) FROM tb_user WHERE role = 'USER' AND deleted_at <= NOW(6) - INTERVAL 30 DAY AND id <> 1`(시스템 계정 제외). 로컬 DB에서 세고, 데이터가 있는 다른 환경(개발·운영)이 있으면 사람이 같은 조회를 돌려 수를 알린다. 수를 PR 설명에 적고 haily에게 알린다 — **이번 구현**: 로컬 DB는 0명(관리자가 지운 지 30일 넘은 USER 0, 탈퇴한 지 30일 넘은 회원 0, 2026-11-26). 공용 서버 DB 없음(개발은 각자 로컬). 나중에 서버로 옮길 때 같은 조회로 확인
 
 ---
 

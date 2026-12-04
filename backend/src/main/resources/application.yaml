@@ -134,3 +134,43 @@ app:
   legal:
     location: ${LEGAL_LOCATION:classpath:legal/}
     zone: ${LEGAL_ZONE:Asia/Seoul}
+---
+# moa: 기본 회원가입·로그인 (specs/019-basic-signup research R5·R6). 이메일 인증 코드 메일과 로그인 실패 잠금
+# 메일 보내기: smtp(Gmail SMTP), fake(보내지 않고 메모리 우편함, local·test 기본), off(보내지 않음, 이메일 가입·재설정 끔)
+# smtp인데 MAIL_FROM·MAIL_USERNAME·MAIL_PASSWORD 중 하나라도 비면 off처럼 동작하고 경고 한 줄을 남긴다
+app:
+  mail:
+    sender: ${MAIL_SENDER:off}
+    from: ${MAIL_FROM:}
+    from-name: ${MAIL_FROM_NAME:moa}
+  email-verification:
+    code-ttl: ${EMAIL_CODE_TTL:10m}
+    resend-interval: ${EMAIL_CODE_RESEND_INTERVAL:60s}
+    hourly-limit: ${EMAIL_CODE_HOURLY_LIMIT:5}
+    max-attempts: ${EMAIL_CODE_MAX_ATTEMPTS:5}
+    # 코드를 맞힌 뒤 가입·재설정을 마칠 수 있는 시간
+    verified-ttl: ${EMAIL_VERIFIED_TTL:30m}
+    # 쓰거나 만료된 지 1일 지난 코드를 지운다. 리프레시 토큰 정리(04:30) 뒤
+    cleanup-cron: ${EMAIL_CODE_CLEANUP_CRON:0 40 4 * * *}
+  login-failure:
+    max-attempts: ${LOGIN_FAILURE_MAX_ATTEMPTS:5}
+    lock-duration: ${LOGIN_FAILURE_LOCK_DURATION:15m}
+    # 마지막 실패 뒤 1일 지난 기록을 지운다
+    cleanup-cron: ${LOGIN_FAILURE_CLEANUP_CRON:0 45 4 * * *}
+spring:
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
+management:
+  health:
+    # 메일 서버 연결을 상태 확인에 넣지 않는다. 메일이 꺼진 환경에서도 health가 DOWN이 되지 않게
+    mail:
+      enabled: false

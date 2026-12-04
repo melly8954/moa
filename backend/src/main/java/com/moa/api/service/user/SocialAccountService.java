@@ -3,9 +3,7 @@ package com.moa.api.service.user;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.Collection;
-import java.util.EnumMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -17,14 +15,10 @@ import com.moa.api.dto.user.SocialSignUpCheck;
 import com.moa.api.dto.user.TermsAgreementDto;
 import com.moa.api.dto.user.UserDto;
 import com.moa.api.entity.user.User;
-import com.moa.api.entity.user.UserProfile;
 import com.moa.api.entity.user.UserSocialAccount;
-import com.moa.api.entity.user.UserTermsAgreement;
 import com.moa.api.repository.reader.user.UserReader;
 import com.moa.api.repository.reader.user.UserSocialAccountReader;
-import com.moa.api.repository.writer.user.UserProfileWriter;
 import com.moa.api.repository.writer.user.UserSocialAccountWriter;
-import com.moa.api.repository.writer.user.UserTermsAgreementWriter;
 import com.moa.api.repository.writer.user.UserWriter;
 import com.moa.common.exception.ErrorCode;
 import com.moa.common.exception.ServiceException;
@@ -32,7 +26,6 @@ import com.moa.common.security.Role;
 import com.moa.common.security.oauth.OAuthIdentity;
 import com.moa.common.security.oauth.OAuthSignup;
 import com.moa.common.security.oauth.SocialProvider;
-import com.moa.common.terms.TermsProperties;
 import com.moa.common.terms.TermsType;
 
 import lombok.RequiredArgsConstructor;
@@ -56,10 +49,8 @@ public class SocialAccountService {
 	private final UserWriter userWriter;
 	private final UserSocialAccountReader userSocialAccountReader;
 	private final UserSocialAccountWriter userSocialAccountWriter;
-	private final UserProfileWriter userProfileWriter;
-	private final UserTermsAgreementWriter userTermsAgreementWriter;
-	private final NicknameTags nicknameTags;
-	private final TermsProperties termsProperties;
+	// moa 019: 약관·프로필은 두 가입이 함께 쓴다 (specs/019-basic-signup research R9)
+	private final MemberSignupSupport memberSignupSupport;
 
 	/** 이 소셜 계정이 연결된 회원 (FR-003). moa 018: 탈퇴(유예 중·파기 대기)한 회원도 나온다 (관리자가 지운 회원은 아니다) */
 	public Optional<SocialLoginUserDto> findLinkedUser(OAuthIdentity identity) {
@@ -82,7 +73,7 @@ public class SocialAccountService {
 	 * 연결된 회원이 없는 소셜 계정으로 가입해도 되는지 (FR-014). 콜백이 결과대로 화면을 고른다.
 	 */
 	public SocialSignUpCheck checkSignUp(OAuthIdentity identity) {
-		String email = normalizeEmail(identity.email());
+		String email = EmailNormalizer.normalize(identity.email());
 		if (email == null || !identity.emailVerified()) {
 			return new SocialSignUpCheck(SocialSignUpCheck.Result.EMAIL_UNVERIFIED, email);
 		}
@@ -114,48 +105,18 @@ public class SocialAccountService {
 	public UserDto signUp(OAuthSignup signup, String rawNickname, List<TermsAgreementDto> agreements,
 		boolean lastAttempt) {
 		String nickname = NicknamePolicy.validate(rawNickname);
-		Map<TermsType, String> agreed = requireCurrentTerms(agreements);
+		Map<TermsType, String> agreed = memberSignupSupport.requireCurrentTerms(agreements);
 		if (userSocialAccountReader.existsByEmail(signup.email())) {
 			throw new ServiceException(ErrorCode.SOCIAL_EMAIL_IN_USE);
 		}
 		LocalDateTime now = LocalDateTime.now();
 
 		User user = userWriter.save(new User(newLoginId(), null, nickname, Role.USER));
-		saveProfile(user.getId(), nickname, lastAttempt);
+		memberSignupSupport.saveProfile(user.getId(), nickname, lastAttempt);
 		saveSocialAccount(new UserSocialAccount(user.getId(), signup.provider(), signup.subject(), signup.email(),
 			signup.name(), now));
-		userTermsAgreementWriter.saveAll(agreed.entrySet().stream()
-			.map(entry -> new UserTermsAgreement(user.getId(), entry.getKey(), entry.getValue(), now))
-			.toList());
+		memberSignupSupport.saveAgreements(user.getId(), agreed, now);
 		return UserDto.from(user);
-	}
-
-	/** 필수 약관 두 종류가 모두 있고 현재 버전과 같아야 한다 (FR-013, research R11) */
-	private Map<TermsType, String> requireCurrentTerms(List<TermsAgreementDto> agreements) {
-		Map<TermsType, String> agreed = new EnumMap<>(TermsType.class);
-		if (agreements != null) {
-			for (TermsAgreementDto agreement : agreements) {
-				parseType(agreement.type()).ifPresent(type -> agreed.put(type, agreement.version()));
-			}
-		}
-		for (TermsType type : TermsType.values()) {
-			if (!termsProperties.versionOf(type).equals(agreed.get(type))) {
-				throw new ServiceException(ErrorCode.TERMS_NOT_AGREED);
-			}
-		}
-		return agreed;
-	}
-
-	private void saveProfile(Long userId, String nickname, boolean lastAttempt) {
-		String key = NicknamePolicy.key(nickname);
-		try {
-			userProfileWriter.save(new UserProfile(userId, key, nicknameTags.assign(key)));
-		} catch (DataIntegrityViolationException ex) {
-			if (lastAttempt && NicknameTags.isTagConflict(ex)) {
-				throw new ServiceException(ErrorCode.NICKNAME_TAGS_EXHAUSTED);
-			}
-			throw ex;
-		}
 	}
 
 	private void saveSocialAccount(UserSocialAccount account) {
@@ -182,15 +143,6 @@ public class SocialAccountService {
 		}
 	}
 
-	private static Optional<TermsType> parseType(String value) {
-		for (TermsType type : TermsType.values()) {
-			if (type.name().equals(value)) {
-				return Optional.of(type);
-			}
-		}
-		return Optional.empty();
-	}
-
 	private static boolean mentions(Throwable ex, String constraint) {
 		for (Throwable cause = ex; cause != null && cause.getCause() != cause; cause = cause.getCause()) {
 			if (cause.getMessage() != null && cause.getMessage().contains(constraint)) {
@@ -198,14 +150,5 @@ public class SocialAccountService {
 			}
 		}
 		return false;
-	}
-
-	/** 앞뒤 공백 제거, 소문자 (research R12). 비면 null */
-	static String normalizeEmail(String email) {
-		if (email == null) {
-			return null;
-		}
-		String normalized = email.strip().toLowerCase(Locale.ROOT);
-		return normalized.isEmpty() ? null : normalized;
 	}
 }
