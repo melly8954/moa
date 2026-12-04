@@ -145,47 +145,47 @@ description: "UI 기반 (ui-foundation) 작업 목록"
 
 **Independent Test**: `/notices`와 `/dev/ui`를 1920·1440·1100·900·375px로 열어 contracts/user-shell.md "폭별 배치" 표대로인지 본다 (quickstart.md 2)
 
-- [ ] T021 [P] [US2] `FE/components/shell/moa/moa-shell.tsx`를 만든다 (contracts/user-shell.md "틀"·"폭별 배치", DS 6.2절)
+- [x] T021 [P] [US2] `FE/components/shell/moa/moa-shell.tsx`를 만든다 (contracts/user-shell.md "틀"·"폭별 배치", DS 6.2절)
   - props `menu: MenuItem[]`, `aside?: AsideModule[]`, `footer?: ReactNode`, `wide?: boolean`, `children`
   - 틀: 메뉴 띠(`md` 이상, `sticky top-0 h-svh`) + 남은 공간. 남은 공간 안에서 본문 열(`w-full max-w-(--feed-max-width)`, `wide`면 `max-w-(--wide-max-width)`)과 곁줄(`xl` 이상이고 `aside`가 있을 때 `w-(--aside-width)`, 사이 `gap-(--content-gap)`)을 `mx-auto`로 가운데에 둔다
   - 본문 열: `<main id="main">`, 맨 아래 `footer`(본문이 짧으면 화면 맨 아래, `min-h-svh flex flex-col` + `mt-auto`)
   - 첫 요소 "본문으로 건너뛰기" 링크(`sr-only focus:not-sr-only`, `shell.skipToMain`, `#main`)
   - 보이고 숨기기는 CSS 폭 클래스만. `useIsMobile`로 배치를 고르지 않는다 (research.md R6)
   - `AsideModule` 타입을 이 파일에서 내보낸다 (data-model.md 6)
-- [ ] T022 [P] [US2] `FE/components/shell/moa/nav-band.tsx`를 만든다 (contracts/user-shell.md "메뉴 띠", DS 6.2절)
+- [x] T022 [P] [US2] `FE/components/shell/moa/nav-band.tsx`를 만든다 (contracts/user-shell.md "메뉴 띠", DS 6.2절)
   - `<nav aria-label={t("shell.nav")}>`, `bg-sidebar`, 폭 `lg` 이상 `w-(--nav-width)`, `md`~`lg` `w-(--nav-width-compact)`
   - 위에서부터 표지(`font-display`, `/`), 고정 메뉴(`shrink-0`), 크루 목록 자리(이번에는 그리지 않음, 주석으로 자리만), 프로필 줄(`shrink-0`, `mt-auto`). 높이가 모자라면 전체 `overflow-y-auto`
   - 항목: 링크, 높이 48px, `rounded-lg px-3 gap-4`, 아이콘 24px + `text-base` 이름. 지금 화면이면 `aria-current="page"`, `font-bold`, 아이콘 `strokeWidth` 2.5. 바탕색으로 고름을 나타내지 않는다. `hover:bg-sidebar-accent`
   - 배지: `item.badge`(공지 새 글 점, 006 그대로), 알림 수(T026)는 DS 7장 수 배지(`rounded-sm bg-signal font-mono text-xs font-medium`), 99 넘으면 `99+`
   - 잠긴 메뉴(`locked`)는 지금 `SidebarShell`과 같게(흐리게 + 자물쇠, 누르면 토스트)
   - `md`~`lg`: 이름 숨김, `aria-label` + `Tooltip`(오른쪽)
-- [ ] T023 [P] [US2] `FE/components/shell/moa/profile-row.tsx`를 만든다 (FR-023, DS 6.2절)
+- [x] T023 [P] [US2] `FE/components/shell/moa/profile-row.tsx`를 만든다 (FR-023, DS 6.2절)
   - 로그인함: 줄 전체가 `DropdownMenu` 단추(`aria-haspopup`), 높이 64px, `rounded-lg px-3 gap-3 hover:bg-sidebar-accent`, 아바타 40px 원(`avatar-image.tsx`) + 닉네임 `text-sm font-bold` + 태그 `font-mono text-meta text-muted-foreground` + `Ellipsis` 16px. 위에 `border-t`·바탕 차이를 두지 않는다(MUST NOT)
   - 메뉴(위로 연다): 내 프로필(`/account/profile`), 설정(`/settings`), 구분선, 로그아웃(`useSignOut`)
   - 로그인 안 함: 로그인 링크 단추(`signInPath(지금 주소)`)
   - `md`~`lg`: 아바타만, `aria-label`
   - 계정 줄의 벨·톱니·로그아웃 단추는 두지 않는다
-- [ ] T024 [P] [US2] `FE/components/shell/moa/body-header.tsx`를 만든다 (contracts/user-shell.md "본문 머리 줄")
+- [x] T024 [P] [US2] `FE/components/shell/moa/body-header.tsx`를 만든다 (contracts/user-shell.md "본문 머리 줄")
   - 지금 1단계 메뉴(`isActive`)의 `children`이 있으면 같은 폭 탭(`<nav>` 안 링크, 높이 48px, 고름 `font-bold text-foreground` + 아래 3px `bg-signal-strong` 모서리 없음 + `aria-current`). 없으면 아무것도 그리지 않는다
   - h1을 두지 않는다
-- [ ] T025 [P] [US2] `FE/components/shell/moa/mobile-nav.tsx`를 만든다: 머리 줄·아래 탭 줄·서랍 (contracts/user-shell.md "767px 이하")
+- [x] T025 [P] [US2] `FE/components/shell/moa/mobile-nav.tsx`를 만든다: 머리 줄·아래 탭 줄·서랍 (contracts/user-shell.md "767px 이하")
   - 머리 줄 `md:hidden h-(--header-height)`: 표지, `screenTitle(menu, pathname)`, 프로필 줄과 같은 메뉴를 여는 아바타(로그인 안 함이면 로그인 단추)
   - 아래 탭 줄 `<nav aria-label={t("shell.tabbar")}>` `md:hidden fixed bottom-0 h-(--tabbar-height) pb-[env(safe-area-inset-bottom)]`: 고정 메뉴 앞 넷 + "더보기". 배지 같음, `aria-current`
   - 서랍: `Sheet side="left"`, 안에 `NavBand`와 같은 내용(표지, 고정 메뉴, 크루 자리, 프로필 줄, 이름 보임). 메뉴를 고르면 닫힌다. 열림 상태만 클라이언트 상태다
   - 본문 열은 탭 줄 높이만큼 아래 여백을 둔다
-- [ ] T026 [US2] `FE/components/shell/use-menu.ts`의 `useUserMenu()`에서 주소가 `/notifications`인 메뉴에 안 읽은 수(`useUnreadCount()`, `components/notification/use-notifications.ts`)를 단다. 0이면 없음. `MenuItem`에 `count?: number`를 더하고(`FE/components/shell/menu.ts`) 기존 `badge`(점)와 나눈다 (research.md R7)
-- [ ] T027 [P] [US2] `FE/components/shell/moa/aside.tsx`를 만든다 (FR-007, research.md R8, DS 6.2절)
+- [x] T026 [US2] `FE/components/shell/use-menu.ts`의 `useUserMenu()`에서 주소가 `/notifications`인 메뉴에 안 읽은 수(`useUnreadCount()`, `components/notification/use-notifications.ts`)를 단다. 0이면 없음. `MenuItem`에 `count?: number`를 더하고(`FE/components/shell/menu.ts`) 기존 `badge`(점)와 나눈다 (research.md R7)
+- [x] T027 [P] [US2] `FE/components/shell/moa/aside.tsx`를 만든다 (FR-007, research.md R8, DS 6.2절)
   - `<aside aria-label={t("shell.aside")}>`, 묶음마다 `rounded-lg border bg-card`, 제목 `text-title-sm px-4 pt-3 pb-2`, 줄 최대 5개 `px-4 py-2.5 hover:bg-accent`, "더 보기" `text-sm text-signal-strong px-4 py-3`
   - 묶음이 없으면 `MoaShell`이 그리지 않는다
-- [ ] T028 [US2] `FE/components/legal/legal-footer.tsx`를 넓힌다 (FR-024, research.md R9, DS 6.7절)
+- [x] T028 [US2] `FE/components/legal/legal-footer.tsx`를 넓힌다 (FR-024, research.md R9, DS 6.7절)
   - 링크 순서: 소개(`/about`), 이용약관, 개인정보처리방침(`font-bold text-foreground`, 지금 `font-semibold`를 바꾼다), 고객센터(`/support`), 공지사항(`/notices`). 끝에 `© {지금 해} moa`(링크 아님)
   - `<footer>` 안 `<nav aria-label={t("legal.footer")}>`, 링크는 `<ul>`, 가운뎃점은 `aria-hidden`, `flex flex-wrap gap-x-3 gap-y-1 px-4 py-3 text-xs text-muted-foreground`, 올림·포커스는 밑줄
   - `newTab`(가입 화면) 동작은 그대로. 인쇄 때 숨김 그대로
   - `/about` 화면은 PR 2(T063)에서 만든다. 그 전까지 없는 주소를 가리키지 않게 `about` 링크는 T063과 함께 켠다(지금은 상수로 끔)
-- [ ] T029 [US2] `FE/components/shell/user-shell.tsx`가 `MoaShell`(+ `NavBand`, `MobileNav`, `BodyHeader`)을 그리게 바꾼다. `menu={useUserMenu()}`, `footer={<LegalFooter />}`, `aside={[]}`. 주석에 "사용자 셸은 020 메뉴 띠 셸, 관리 셸은 SidebarShell 그대로 (FR-005, FR-022)" (T021~T028에 의존)
-- [ ] T030 [P] [US2] `FE/components/shell/user-frame.tsx`를 만든다: `SilentAuth` + `MemberOnly` + `UserShell`. `FE/app/(user)/layout.tsx`가 이것을 쓴다(PR 2의 `/` 홈도 쓴다, research.md R3)
-- [ ] T031 [US2] `frontend/messages/ko.json`에 `shell.nav`("메뉴"), `shell.aside`("추천"), `shell.tabbar`("빠른 메뉴"), `shell.skipToMain`("본문으로 건너뛰기"), `shell.more`("더보기"), `shell.profileMenu.*`(내 프로필, 설정, 로그아웃), `legal.footerLinks.*`(소개, 고객센터, 공지사항), `legal.copyright`를 더한다. 해요체, 느낌표·이모지 없음 (DS 9장)
-- [ ] T032 [US2] `FE/app/(sample)/dev/ui/page.tsx`와 `layout.tsx`를 만든다 (research.md R16, contracts/areas-and-routes.md)
+- [x] T029 [US2] `FE/components/shell/user-shell.tsx`가 `MoaShell`(+ `NavBand`, `MobileNav`, `BodyHeader`)을 그리게 바꾼다. `menu={useUserMenu()}`, `footer={<LegalFooter />}`, `aside={[]}`. 주석에 "사용자 셸은 020 메뉴 띠 셸, 관리 셸은 SidebarShell 그대로 (FR-005, FR-022)" (T021~T028에 의존)
+- [x] T030 [P] [US2] `FE/components/shell/user-frame.tsx`를 만든다: `SilentAuth` + `MemberOnly` + `UserShell`. `FE/app/(user)/layout.tsx`가 이것을 쓴다(PR 2의 `/` 홈도 쓴다, research.md R3)
+- [x] T031 [US2] `frontend/messages/ko.json`에 `shell.nav`("메뉴"), `shell.aside`("추천"), `shell.tabbar`("빠른 메뉴"), `shell.skipToMain`("본문으로 건너뛰기"), `shell.more`("더보기"), `shell.profileMenu.*`(내 프로필, 설정, 로그아웃), `legal.footerLinks.*`(소개, 고객센터, 공지사항), `legal.copyright`를 더한다. 해요체, 느낌표·이모지 없음 (DS 9장)
+- [x] T032 [US2] `FE/app/(sample)/dev/ui/page.tsx`와 `layout.tsx`를 만든다 (research.md R16, contracts/areas-and-routes.md)
   - `layout.tsx`: `ThemeArea area="moa"` + `UserFrame`이 아니라 `MoaShell`을 직접(시험 묶음을 넘기려고). 시험 곁줄 묶음 둘(각 5줄)
   - `page.tsx`: 셸 견본과 상태 견본(T041의 자리 표시·빈 결과·오류). 글자는 `messages/ko.json`의 `sample.*`
   - 검색 엔진에 올리지 않는다(`robots: { index: false }`)
@@ -226,7 +226,7 @@ description: "UI 기반 (ui-foundation) 작업 목록"
 - [ ] T038 [US7] `FE/components/kit/query-state.tsx`, `FE/components/kit/error-view.tsx`, `FE/components/ui/empty.tsx`가 DS 8장(처음은 같은 모양 자리 표시, 다시 불러올 때 있던 내용 유지, 빈 결과 한 줄 + 할 일 하나, 오류는 문구·"다시 시도"·문의 번호 `font-mono`)과 맞는지 비교해 차이를 적는다. `kit`의 기존 모양을 바꾸지 않고, 모자란 것은 사용자 화면 쪽 사용(`loading`·`empty` props)으로 맞춘다
 - [ ] T039 [US7] `FE/app/(user)/notices/page.tsx`(공지 목록)를 T038 결과대로 맞춘다: 목록 줄과 같은 높이의 `Skeleton`, 빈 결과 한 줄, 오류 다시 시도. 이 화면이 US7 AC 테스트 대상이다
 - [ ] T040 [US7] 저장 단추 진행 중 상태(US7-AC4)는 지금 폼(`FE/components/profile/profile-form.tsx`)이 이미 하는지 본다. 하면 그대로, 아니면 `disabled` + 진행 표시를 더한다
-- [ ] T041 [P] [US7] T032 견본 화면의 상태 견본 칸에 자리 표시·빈 결과·오류 세 가지를 둔다
+- [x] T041 [P] [US7] T032 견본 화면의 상태 견본 칸에 자리 표시·빈 결과·오류 세 가지를 둔다
 
 ---
 

@@ -56,7 +56,8 @@ function entries(object, prefix = "") {
   )
 }
 
-const EMOJI = /\p{Extended_Pictographic}/u
+// ©·®·™는 유니코드상 그림 문자 범주지만 글자 기호라 뺀다 (푸터 줄 © moa)
+const EMOJI = /(?![©®™])\p{Extended_Pictographic}/u
 for (const name of readdirSync(MESSAGES).filter((n) => n.endsWith(".json"))) {
   for (const [key, value] of entries(JSON.parse(readFileSync(join(MESSAGES, name), "utf8"))))
     if (typeof value === "string" && EMOJI.test(value))

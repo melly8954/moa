@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl"
 import { api } from "@/api"
 import { menuIcon } from "@/components/menu/icons"
 import { useHasNewNotice } from "@/components/notice/use-new-notice"
+import { useUnreadCount } from "@/components/notification/use-notifications"
 import { STALE_TIME } from "@/lib/query"
 import { useAuthStore } from "@/stores/auth"
 import type { MyMenu } from "@/types/menu"
@@ -51,6 +52,7 @@ export function useAdminMenu(): MenuItem[] {
 export function useUserMenu(): MenuItem[] {
   const tn = useTranslations("notice")
   const hasNewNotice = useHasNewNotice()
+  const unread = useUnreadCount()
   const status = useAuthStore((s) => s.status)
   const menus = useQuery({
     queryKey: [...USER_MENUS_QUERY_KEY, status],
@@ -59,9 +61,13 @@ export function useUserMenu(): MenuItem[] {
     staleTime: STALE_TIME.REFERENCE,
   })
   // moa 006: 주소가 /notices인 메뉴 옆 새 공지 점 (specs/006-notices FR-010, research R12)
-  return fromServer(menus.data ?? []).map((item) =>
-    item.href === NOTICES_PATH && hasNewNotice ? { ...item, badge: tn("newBadge") } : item,
-  )
+  // moa 020: 주소가 /notifications인 메뉴에 안 읽은 수 (specs/020-ui-foundation FR-006, research R7)
+  return fromServer(menus.data ?? []).map((item) => {
+    if (item.href === NOTICES_PATH && hasNewNotice) return { ...item, badge: tn("newBadge") }
+    if (item.href === NOTIFICATIONS_PATH && unread > 0) return { ...item, count: unread }
+    return item
+  })
 }
 
 const NOTICES_PATH = "/notices"
+const NOTIFICATIONS_PATH = "/notifications"

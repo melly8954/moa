@@ -50,7 +50,7 @@ const RULES = [
     instead: "font-sans, font-mono, font-display",
     fontName: true,
   },
-  { pattern: /\p{Extended_Pictographic}/u, what: "이모지", instead: "lucide 아이콘" },
+  { pattern: /(?![©®™])\p{Extended_Pictographic}/u, what: "이모지", instead: "lucide 아이콘" },
 ]
 
 function* files(dir) {
