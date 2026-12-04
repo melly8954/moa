@@ -11,7 +11,7 @@ import java.util.Locale;
  * 010 SocialAccountService.normalizeEmail을 옮겼다. 소셜 이메일·회원 이메일·점유 해시가 모두 이것을 쓴다.
  * <p>
  * 앞뒤 공백 제거(strip) 뒤 소문자(Locale.ROOT). NFC는 하지 않는다: 저장된 소셜 이메일이 NFC 없이 만들어졌고,
- * 점유 표 백필(V15)이 그 값을 그대로 SHA2로 해시한다. 여기를 바꾸면 저장 값·점유 해시를 다시 만들어야 한다.
+ * 점유 표 백필(V16)이 그 값을 그대로 SHA2로 해시한다. 여기를 바꾸면 저장 값·점유 해시를 다시 만들어야 한다.
  */
 public final class EmailNormalizer {
 

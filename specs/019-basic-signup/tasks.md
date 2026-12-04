@@ -45,7 +45,7 @@ description: "기본 회원가입·로그인 (basic-signup) 작업 목록"
   - `tb_login_failure`: `id` PK, `login_key VARCHAR(50) NOT NULL`, `failed_count TINYINT NOT NULL`, `last_failed_at DATETIME(6) NOT NULL`, `locked_until DATETIME(6) NULL COMMENT '임시 잠금 풀리는 시각 (NULL: 안 잠김)'`, `UNIQUE KEY uk_login_failure_login_key (login_key)`, `KEY idx_login_failure_last_failed_at (last_failed_at)`, 테이블 COMMENT `'로그인 실패 기록 (감사 열 없음: 성공하면 삭제, 1일 뒤 삭제)'`
   - [haily, 승인됨] `ALTER TABLE tb_purge_log MODIFY COLUMN target VARCHAR(30) NOT NULL COMMENT '<T002에서 본 값 목록>, EMAIL_VERIFICATION, LOGIN_FAILURE)'`
   - `DEFAULT`·외래 키 없음. 엔진·문자셋·정렬은 V1의 다른 테이블과 같다. 다 쓰면 `bash scripts/check-migration-numbers.sh`
-  - **이번 구현**: `V15__basic_signup.sql`. 카운터 두 칸(TINYINT)은 엔터티에 `@JdbcTypeCode(SqlTypes.TINYINT)`를 달았다(ddl validate). bootRun 확인은 사용자가 한다
+  - **이번 구현**: `V15__basic_signup.sql`로 만들었고, dev에 `V15__party.sql`(008)이 들어와 T063에서 `V16__basic_signup.sql`로 옮겼다. 카운터 두 칸(TINYINT)은 엔터티에 `@JdbcTypeCode(SqlTypes.TINYINT)`를 달았다(ddl validate). bootRun 확인은 사용자가 한다
 - [X] T005 [P] [공용] backend/build.gradle에 `implementation 'org.springframework.boot:spring-boot-starter-mail'` 한 줄 (더하기만)
 - [X] T006 [P] [공용] 설정 (더하기만, research R5 표): backend/src/main/resources/application.yaml에 `app.mail`(`sender`, `from`, `from-name`), `spring.mail`(`host` `${MAIL_HOST:smtp.gmail.com}`, `port` `${MAIL_PORT:587}`, `username`, `password`, `properties.mail.smtp.auth: true`, `starttls.enable: true`, 시간 제한 5초), `app.email-verification`(`code-ttl 10m`, `resend-interval 60s`, `hourly-limit 5`, `max-attempts 5`, `verified-ttl 30m`), `app.login-failure`(`max-attempts 5`, `lock-duration 15m`). **`app.mail.sender` 기본값: application-local.yaml·backend/src/test/resources/application-test.yaml은 `${MAIL_SENDER:fake}`, application-dev.yaml·application-prod.yaml은 `${MAIL_SENDER:off}`** — 새 설정 없이 dev를 받아도 돌아야 한다(꼭 지킬 것). backend/.env.example에 `MAIL_SENDER`, `MAIL_FROM`, `MAIL_FROM_NAME`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`(Gmail 앱 비밀번호, 값 없음), `EMAIL_CODE_*`, `LOGIN_FAILURE_*` 이름과 한 줄 설명
 - [X] T007 [P] B/common/exception/ErrorCode.java에 contracts/auth-api.md "오류 코드" 표의 12개(`A501`~`A504`, `B501`~`B508`, HTTP 상태 그대로)
@@ -74,7 +74,7 @@ description: "기본 회원가입·로그인 (basic-signup) 작업 목록"
 
 **Independent Test**: quickstart 1~4
 
-- [ ] T022 [US1] B/api/application/v1/auth/EmailSignupApplication.java (research R9): `signUp(cookie, command)` — 태그 충돌이면 새 트랜잭션으로 최대 `NicknameTags.MAX_ATTEMPTS`번. 한 트랜잭션에서: 쿠키 읽기(없으면 A502) → `consume`(false면 A502) → `LoginIdPolicy`·`PasswordPolicy`·닉네임 → 아이디 중복(`existsByLoginIdIncludingWithdrawn`, B508) → `User`(USER, bcrypt, `password_change_required` false) 저장 → `EmailClaimService.claim`(중복이면 롤백, B506·B507) → `UserEmail`(verified_at = 행의 verified_at) → `MemberSignupSupport`로 프로필·약관 → 토큰 발급, `LoginAttemptedEvent.succeeded` (FR-001·FR-006·FR-009·FR-010)
+- [ ] T022 [US1] B/api/application/v1/auth/EmailSignupApplication.java (research R9): `signUp(cookie, command)` — 태그 충돌이면 새 트랜잭션으로 최대 `NicknameTags.MAX_ATTEMPTS`번. 한 트랜잭션에서: 쿠키 읽기(없으면 A502) → `consume`(false면 A502) → `LoginIdPolicy`·`PasswordPolicy`·닉네임 → 아이디 중복(`existsByLoginIdIncludingWithdrawn`, B508) → `User`(USER, bcrypt, `password_change_required` false) 저장 → `EmailClaimService.claim`(중복이면 롤백, B506·B507) → `UserEmail`(verified_at = 행의 verified_at. `EmailClaims.claim`이 성공(flush)한 뒤에만 저장한다. `uk_user_email_email` 위반은 원인(cause)을 붙이지 않은 `ServiceException(B506)`으로 바꾼다 — 드라이버 문구에 이메일 원문이 있어 스택으로 로그에 남지 않게, `docs/privacy.md` "파기 방법" 로그 파일) → `MemberSignupSupport`로 프로필·약관 → 토큰 발급, `LoginAttemptedEvent.succeeded` (FR-001·FR-006·FR-009·FR-010)
 - [ ] T023 [US1] B/api/repository/jpa/user/UserRepository(또는 Reader)에 `existsByLoginIdIncludingWithdrawn(loginId)` native(`active_key = 1`인 행, 탈퇴 유예 포함) (research R8)
 - [ ] T024 [US1] B/api/controller/v1/auth/ApiEmailSignupController.java (contracts/auth-api.md "가입"): `GET /sign-up/availability`, `POST /sign-up/email-codes`(202), `POST /sign-up/email-codes/verify`(200 + `email_signup` 쿠키), `POST /sign-up`(201, 010 sign-up과 같은 로그인 응답, 쿠키 지움). 모두 `@PermitAll`. 요청 DTO에 `@Email @Size(max=254)`, `@Pattern("\\d{6}")`
 - [ ] T025 [P] [US1] F/components/auth/email-code-step.tsx: 이메일 → 코드 받기 → 6칸 코드, 남은 시간 10:00, 다시 받기(60초 꺼짐·남은 초), 늘 보이는 스팸함 안내, B501(남은 횟수)·B502·B503·B504·B505 안내. 가입·찾기가 함께 쓴다 (contracts/screens.md)
@@ -143,7 +143,7 @@ description: "기본 회원가입·로그인 (basic-signup) 작업 목록"
 
 - [ ] T042 [US6] B/api/repository/jpa/user/MemberPurgeRepository.java (018, 본인): `deleteUserEmail(userId)`(`delete from tb_user_email where user_id = :userId`), `deleteEmailClaims(userId)`, `deleteEmailVerifications(userId)`(`user_id`로) 세 native 쿼리. B/api/repository/writer/user/MemberPurgeWriter.java·B/api/service/user/MemberPurgeService.java가 지금 지우기 순서 안에서 부른다. 회원 이메일의 해시로 남은 가입 코드 행도 지운다(`email_hash`, 이메일 행을 지우기 전에 해시를 구함) (FR-022, US6-AC4)
 - [ ] T043 [P] [US6] B/api/service/auth/EmailVerificationCleaner.java, B/api/service/auth/LoginFailureCleaner.java: `RefreshTokenCleaner`와 같은 방식(매일 새벽 `@Scheduled`, 여러 서버에서 같은 결과). 인증 코드는 `consumed_at` 또는 `expires_at`이 1일 지난 행, 실패 기록은 `last_failed_at`이 1일 지난 행을 지운다. 지운 건수를 `PurgeLogRecorder`로 `EMAIL_VERIFICATION`·`LOGIN_FAILURE`에 남긴다 (FR-021, research R11)
-- [ ] T044 [US6] 로그 확인: 새로 쓴 로그 줄(메일 발송 실패, 정리기 건수, 설정 경고)에 이메일·코드·비밀번호가 들어가지 않는지 코드로 본다 (FR-020, US6-AC6)
+- [ ] T044 [US6] 로그 확인: 새로 쓴 로그 줄(메일 발송 실패, 정리기 건수, 설정 경고)에 이메일·코드·비밀번호가 들어가지 않는지 코드로 본다 (FR-020, US6-AC6). [공용] backend/src/main/resources/application.yaml `logging.level`에 `org.hibernate.orm.jdbc.error: ERROR`를 더한다(더하기만, 팀 공지): Hibernate 7.4가 유니크 위반 때 드라이버 문구(`Duplicate entry '<값>'`)를 이 로거에 WARN으로 남겨, 코드가 예외를 잡아도 이메일 원문(`uk_user_email_email`)·점유 해시(`uk_email_claim_email_hash`)가 로그에 남기 때문이다(`docs/privacy.md` "파기 방법" 로그 파일). 유니크 위반 때 로그에 이메일·해시가 없는지 확인한다
 
 ---
 
@@ -161,7 +161,7 @@ description: "기본 회원가입·로그인 (basic-signup) 작업 목록"
 **Purpose**: 원칙 II. 모든 AC에 테스트 하나, 이름에 AC 번호. 기능 코드가 다 된 뒤에 쓴다
 
 - [ ] T049 [P] BT/support/MailOutbox.java: 테스트에서 `FakeAuthMailSender` 우편함을 읽고 비우는 도우미. `AcceptanceTest` 사이에 비운다. 시각은 기존 `Clock` 바꾸기 도우미(018 테스트)를 쓴다
-- [ ] T050 [P] BT/api/EmailSignupAcceptanceTest.java (`@Tag("db")`): US1-AC2~AC11, US2-AC1~AC7, US5-AC1·AC2·AC5·AC6 하나씩. `US2-AC3`는 가입·재설정 합산을 본다. 동시 가입(같은 이메일 두 요청, 이메일 가입 + 구글 가입)이 회원 하나만 만드는지 (SC-002)
+- [ ] T050 [P] BT/api/EmailSignupAcceptanceTest.java (`@Tag("db")`): US1-AC2~AC11, US2-AC1~AC7, US5-AC1·AC2·AC5·AC6 하나씩. `US2-AC3`는 가입·재설정 합산을 본다. 동시 가입(같은 이메일 두 요청, 이메일 가입 + 구글 가입)이 회원 하나만 만드는지 (SC-002). 같은 이메일 동시 가입 테스트는 `OutputCaptureExtension`으로 잡은 출력에 그 이메일 원문과 점유 해시(`EmailNormalizer.sha256Hex`)가 없는지도 단언한다 (T044, `docs/privacy.md` "파기 방법" 로그 파일)
 - [ ] T051 [P] BT/api/PasswordResetAcceptanceTest.java (`@Tag("db")`): US3-AC1~AC8. 없는 이메일·소셜 이메일·관리자 잠금·탈퇴 유예 이메일의 응답이 있는 계정과 같은지(본문·상태), 메일이 가지 않는지
 - [ ] T052 [P] BT/api/LoginLockAcceptanceTest.java (`@Tag("db")`): US4-AC1~AC9. 관리자 계정 5번 → 잠금(FR-015), 동시 10요청에서 비밀번호 확인이 5번을 넘지 않음(SC-003), 접속 이력 실패 코드 A006·A501, 임시 잠금 중 관리자 잠금 계정은 A501(D2), 018 탈퇴 회원 순서(비밀번호 맞힘 → A401)
 - [ ] T053 [P] BT/api/SocialEmailClaimAcceptanceTest.java (`@Tag("db")`): US5-AC3·AC4(010 가입 길이 점유 표로 막힘, 본인이면 됨), 백필 해시 일치: 같은 문자열들(ASCII, 한글·악센트 포함)을 `SELECT SHA2(?, 256)`과 `EmailNormalizer.sha256Hex`로 만들어 같은지 (research R2)
@@ -180,6 +180,7 @@ description: "기본 회원가입·로그인 (basic-signup) 작업 목록"
 
 - [ ] T062 quickstart.md "수동 확인" 22개를 사람이 직접 한다. 실제 Gmail 발송은 `.env.local`에 `MAIL_SENDER=smtp`와 계정을 넣어 한 번 본다(값은 커밋하지 않는다)
 - [ ] T063 PR 직전 dev를 병합하고 마이그레이션 번호를 마지막 + 1로 맞춘다(`bash scripts/check-migration-numbers.sh`). 바뀌었으면 T001 세 쿼리를 다시 돌린다
+  - **이번 구현** (2026-12-04, dev `01bd191` 병합): 번호 맞추기 끝남. dev에 `V15__party.sql`(008)이 들어와 `V15__basic_signup.sql` → `V16__basic_signup.sql`(git mv), 머리 주석 "008 V15(파티) 다음이다", `EmailNormalizer` 주석의 V15 → V16. T001 세 쿼리 다시(로컬 DB, 조회만): 소셜 연결 1행(관리자가 지운 회원), 겹침 0·정규화 안 된 값 0·ASCII 밖 값 0, 넣는 길은 여전히 `SocialAccountService.signUp` 하나. PR 직전에 dev가 또 바뀌었으면 이 작업을 다시 한다
 
 ---
 

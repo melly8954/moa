@@ -1,5 +1,5 @@
 -- moa: 회원 이메일, 이메일 점유(소셜 이메일 백필), 이메일 인증 코드, 로그인 실패 잠금. 스펙 specs/019-basic-signup (FR-005~FR-008, FR-015, FR-021, research.md R1·R2·R3·R6)
--- 018 V13(탈퇴 칸)·017 V14(파기 대상 INQUIRY) 다음이다. 키트 tb_user는 고치지 않는다 (research R1)
+-- 008 V15(파티) 다음이다. 키트 tb_user는 고치지 않는다 (research R1)
 
 -- 1. 회원 이메일 (UserEmail, 1:1). 가입 인증·비밀번호 재설정에만 쓴다 (FR-002)
 -- email은 utf8mb4_bin: 유일성 기준은 점유 표의 해시(바이트)이고, utf8mb4_unicode_ci는 악센트도 무시해 다른 이메일을 같게 본다 (research R2)
