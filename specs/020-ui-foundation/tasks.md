@@ -200,8 +200,8 @@ description: "UI 기반 (ui-foundation) 작업 목록"
 
 **Independent Test**: `/notices`, `/dev/ui`를 두 모드에서 axe로 돌려 색 대비 위반 0
 
-- [ ] T033 [US3] DS 4.2절 대비 표를 T004의 실제 값으로 다시 잰다. `frontend/scripts/contrast.mjs`(작은 스크립트, `check`에는 넣지 않는다)로 글자·바탕 짝 4.5:1, 테두리·포커스·선택 짝 3:1을 계산해 표와 다르면 DS를 먼저 고치고 값을 맞춘다 (SC-003)
-- [ ] T034 [P] [US3] 상태 표시를 점검한다: `FE/components/kit/status-text.tsx`와 사용자 화면의 상태 배지가 색과 함께 글자나 아이콘을 보이는지 본다. 모자라면 사용자 화면 쪽(배지를 쓰는 화면 파일)에 글자·아이콘을 더한다. `kit` 파일의 기존 모양은 바꾸지 않는다 (FR-011, US3-AC3)
+- [x] T033 [US3] DS 4.2절 대비 표를 T004의 실제 값으로 다시 잰다. `frontend/scripts/contrast.mjs`(작은 스크립트, `check`에는 넣지 않는다)로 글자·바탕 짝 4.5:1, 테두리·포커스·선택 짝 3:1을 계산해 표와 다르면 DS를 먼저 고치고 값을 맞춘다 (SC-003)
+- [x] T034 [P] [US3] 상태 표시를 점검한다: `FE/components/kit/status-text.tsx`와 사용자 화면의 상태 배지가 색과 함께 글자나 아이콘을 보이는지 본다. 모자라면 사용자 화면 쪽(배지를 쓰는 화면 파일)에 글자·아이콘을 더한다. `kit` 파일의 기존 모양은 바꾸지 않는다 (FR-011, US3-AC3)
 
 ---
 
@@ -211,9 +211,9 @@ description: "UI 기반 (ui-foundation) 작업 목록"
 
 **Independent Test**: 사용자 셸에서 Tab 첫 번째가 "본문으로 건너뛰기", 영역 목록에 메뉴 띠·본문·곁줄이 이름과 함께 있다
 
-- [ ] T035 [US6] 셸의 영역 이름과 h1 하나를 점검한다: `MoaShell`·`NavBand`·`MobileNav`·`Aside`의 `aria-label`이 contracts/user-shell.md "영역 이름" 표와 같은지, 머리 줄이 h1을 두지 않는지, 사용자 화면마다 `PageHeader`의 h1이 하나인지 (FR-014)
-- [ ] T036 [P] [US6] 아이콘만 있는 단추에 이름과 툴팁을 단다: `NavBand` 아이콘만 폭, `MobileNav` 아바타·더보기, `ProfileRow` 아바타만 폭 (US6-AC3)
-- [ ] T037 [US6] 서랍(`Sheet`)·창(`Dialog`)이 범위 안에서 동작 줄이기를 따르는지 본다. T005의 규칙으로 부족하면 `MobileNav`의 `Sheet`에 `motion-reduce:` 클래스를 더한다. `components/ui`의 기존 클래스는 바꾸지 않는다 (US6-AC4, FR-015)
+- [x] T035 [US6] 셸의 영역 이름과 h1 하나를 점검한다: `MoaShell`·`NavBand`·`MobileNav`·`Aside`의 `aria-label`이 contracts/user-shell.md "영역 이름" 표와 같은지, 머리 줄이 h1을 두지 않는지, 사용자 화면마다 `PageHeader`의 h1이 하나인지 (FR-014)
+- [x] T036 [P] [US6] 아이콘만 있는 단추에 이름과 툴팁을 단다: `NavBand` 아이콘만 폭, `MobileNav` 아바타·더보기, `ProfileRow` 아바타만 폭 (US6-AC3)
+- [x] T037 [US6] 서랍(`Sheet`)·창(`Dialog`)이 범위 안에서 동작 줄이기를 따르는지 본다. T005의 규칙으로 부족하면 `MobileNav`의 `Sheet`에 `motion-reduce:` 클래스를 더한다. `components/ui`의 기존 클래스는 바꾸지 않는다 (US6-AC4, FR-015)
 
 ---
 
@@ -223,9 +223,10 @@ description: "UI 기반 (ui-foundation) 작업 목록"
 
 **Independent Test**: `/notices` 목록을 느린·빈·오류 응답으로 바꿔 본다
 
-- [ ] T038 [US7] `FE/components/kit/query-state.tsx`, `FE/components/kit/error-view.tsx`, `FE/components/ui/empty.tsx`가 DS 8장(처음은 같은 모양 자리 표시, 다시 불러올 때 있던 내용 유지, 빈 결과 한 줄 + 할 일 하나, 오류는 문구·"다시 시도"·문의 번호 `font-mono`)과 맞는지 비교해 차이를 적는다. `kit`의 기존 모양을 바꾸지 않고, 모자란 것은 사용자 화면 쪽 사용(`loading`·`empty` props)으로 맞춘다
-- [ ] T039 [US7] `FE/app/(user)/notices/page.tsx`(공지 목록)를 T038 결과대로 맞춘다: 목록 줄과 같은 높이의 `Skeleton`, 빈 결과 한 줄, 오류 다시 시도. 이 화면이 US7 AC 테스트 대상이다
-- [ ] T040 [US7] 저장 단추 진행 중 상태(US7-AC4)는 지금 폼(`FE/components/profile/profile-form.tsx`)이 이미 하는지 본다. 하면 그대로, 아니면 `disabled` + 진행 표시를 더한다
+- [x] T038 [US7] `FE/components/kit/query-state.tsx`, `FE/components/kit/error-view.tsx`, `FE/components/ui/empty.tsx`가 DS 8장(처음은 같은 모양 자리 표시, 다시 불러올 때 있던 내용 유지, 빈 결과 한 줄 + 할 일 하나, 오류는 문구·"다시 시도"·문의 번호 `font-mono`)과 맞는지 비교해 차이를 적는다. `kit`의 기존 모양을 바꾸지 않고, 모자란 것은 사용자 화면 쪽 사용(`loading`·`empty` props)으로 맞춘다
+  - 결과(2026-12-05): 처음 자리 표시·다시 불러올 때 유지·오류 다시 시도는 맞다. 다른 점 둘: `QueryState` 오류의 문의 번호가 `font-mono`가 아니고, `Empty`에 할 일 단추 자리가 없다(문구 한 줄). 둘 다 `kit`·`ui`라 관리 셸과 함께 바뀌므로 고치지 않고 키트에 넘긴다. 할 일이 필요한 화면은 `empty`에 문구와 단추를 함께 넘긴다
+- [x] T039 [US7] `FE/app/(user)/notices/page.tsx`(공지 목록)를 T038 결과대로 맞춘다: 목록 줄과 같은 높이의 `Skeleton`, 빈 결과 한 줄, 오류 다시 시도. 이 화면이 US7 AC 테스트 대상이다
+- [x] T040 [US7] 저장 단추 진행 중 상태(US7-AC4)는 지금 폼(`FE/components/profile/profile-form.tsx`)이 이미 하는지 본다. 하면 그대로, 아니면 `disabled` + 진행 표시를 더한다
 - [x] T041 [P] [US7] T032 견본 화면의 상태 견본 칸에 자리 표시·빈 결과·오류 세 가지를 둔다
 
 ---

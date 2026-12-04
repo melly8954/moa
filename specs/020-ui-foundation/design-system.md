@@ -162,7 +162,7 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 
 ### 4.2 대비 (계산값, WCAG 2.x 상대 휘도)
 
-글자는 4.5:1, 큰 글자·아이콘·테두리·포커스는 3:1 이상이어야 한다. 새 짝을 쓰면 이 표에 더한다.
+글자는 4.5:1, 큰 글자·아이콘·테두리·포커스는 3:1 이상이어야 한다. 새 짝을 쓰면 이 표에 더한다. 값은 `frontend/scripts/contrast.mjs`로 theme.css에서 다시 잰다(연한 바탕은 의미 색을 바탕에 밝게 10%·어둡게 20% 섞은 값).
 
 | 짝 | 밝게 | 어둡게 |
 |---|---|---|
@@ -185,13 +185,13 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 | `input` / `background` (3:1) | 3.41 | 3.45 |
 | `input` / `card` (3:1) | 3.41 | 3.22 |
 | `destructive-strong` / `background` | 6.57 | 8.94 |
-| `destructive-strong` / `destructive` 연한 바탕 | 5.65 | 7.04 |
+| `destructive-strong` / `destructive` 연한 바탕 | 5.65 | 6.56 |
 | `success-strong` / `background` | 5.69 | 9.07 |
-| `success-strong` / 연한 바탕 | 5.02 | 6.44 |
+| `success-strong` / 연한 바탕 | 5.02 | 6.05 |
 | `warning-strong` / `background` | 5.43 | 9.43 |
-| `warning-strong` / 연한 바탕 | 4.84 | 6.61 |
+| `warning-strong` / 연한 바탕 | 4.84 | 6.16 |
 | `info-strong` / `background` | 5.82 | 6.71 |
-| `info-strong` / 연한 바탕 | 5.12 | 5.10 |
+| `info-strong` / 연한 바탕 | 5.12 | 4.79 |
 | `success`·`warning` 아이콘 / `background` (3:1) | 3.91 · 3.49 | 9.07 · 9.43 |
 | `discord-foreground` / `discord` | 4.61 | 4.61 |
 | `google-foreground` / `google` | 16.48 | 14.47 |
