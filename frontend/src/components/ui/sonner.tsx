@@ -34,6 +34,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
           "--normal-text": "var(--popover-foreground)",
           "--normal-border": "var(--border)",
           "--border-radius": "var(--radius)",
+          // moa: 성공 토스트 글자를 대비 4.5:1 이상인 테마 색으로 (sonner 기본 초록은 모자란다)
+          "--success-text": "var(--success-strong)",
         } as React.CSSProperties
       }
       toastOptions={{
