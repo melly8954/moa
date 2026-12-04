@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { Suspense, useState } from "react"
@@ -9,6 +10,7 @@ import { Controller, useForm } from "react-hook-form"
 import { api } from "@/api"
 import { toApiError } from "@/api/error"
 import { OAuthErrorAlert } from "@/components/auth/oauth-error-alert"
+import { ResetDoneNotice } from "@/components/auth/reset-done-notice"
 import { LegalFooter } from "@/components/legal/legal-footer"
 import { WithdrawalNotice } from "@/components/auth/withdrawal-notice"
 import { fetchLandingPath, replaceAcrossArea } from "@/components/shell/landing"
@@ -34,6 +36,8 @@ export default function SignInPage() {
   const router = useRouter()
   const queryClient = useQueryClient()
   const t = useTranslations("signIn")
+  // moa: 회원가입·아이디·비밀번호 찾기 링크 (specs/019-basic-signup US1-AC1)
+  const tLinks = useTranslations("emailAuth.signInLinks")
   const fieldErrorText = useFieldErrorText()
   const { describeError } = useErrorMessages()
   const [formError, setFormError] = useState<string>()
@@ -86,6 +90,10 @@ export default function SignInPage() {
               {/* moa: 탈퇴한 뒤의 복구 기한 안내 (?withdrawnUntil=, specs/018-member-withdrawal US1-AC5) */}
               <Suspense fallback={null}>
                 <WithdrawalNotice />
+              </Suspense>
+              {/* moa: 비밀번호 재설정 뒤 안내 (?reset=done, specs/019-basic-signup US3-AC4) */}
+              <Suspense fallback={null}>
+                <ResetDoneNotice />
               </Suspense>
               {/* moa: 소셜 로그인 실패 안내 (?oauthError=, specs/010-social-login US3) */}
               <Suspense fallback={null}>
@@ -147,6 +155,14 @@ export default function SignInPage() {
               ))}
             </FieldGroup>
           </form>
+          <p className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm">
+            <Link href="/sign-up" className="underline underline-offset-4">
+              {tLinks("signUp")}
+            </Link>
+            <Link href="/sign-in/find" className="underline underline-offset-4">
+              {tLinks("find")}
+            </Link>
+          </p>
         </CardContent>
       </Card>
       <LegalFooter className="mt-4" />

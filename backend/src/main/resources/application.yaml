@@ -61,6 +61,8 @@ app:
 logging:
   pattern:
     correlation: "[%X{traceId:-}] "
+  level:
+    org.hibernate.orm.jdbc.error: ERROR
 
 ---
 # 선택 헬퍼: login-history. apply.sh가 src/main/resources/application.yaml 끝에 문서로 덧붙인다
