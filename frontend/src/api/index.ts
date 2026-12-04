@@ -20,6 +20,7 @@ import { withdrawalApi } from "./withdrawal"
 import { faqAdminApi, faqApi } from "./faq"
 import { inquiryAdminApi, inquiryApi } from "./inquiry"
 import { legalApi } from "./legal"
+import { emailSignupApi, passwordResetApi } from "./email-auth"
 import { partyApi } from "./party"
 // @helpers:imports
 
@@ -62,6 +63,8 @@ export const api = {
     inquiry: inquiryApi,
     inquiryAdmin: inquiryAdminApi,
     legal: legalApi,
+    emailSignup: emailSignupApi,
+    passwordReset: passwordResetApi,
     // @helpers:api
   },
 }

@@ -45,6 +45,11 @@ public enum ErrorCode {
 	ACCOUNT_WITHDRAWN("A401", HttpStatus.UNAUTHORIZED, "탈퇴한 계정입니다. 유예 기간 안에 복구할 수 있습니다."),
 	ACCOUNT_PURGE_PENDING("A402", HttpStatus.UNAUTHORIZED, "복구할 수 있는 기간이 지난 계정입니다."),
 	RECOVERY_NOT_AVAILABLE("A403", HttpStatus.BAD_REQUEST, "복구할 수 없습니다. 다시 로그인해 주세요."),
+	// moa 019 기본 회원가입·로그인 (specs/019-basic-signup contracts/auth-api.md). A501은 details.lockedUntil을 싣는다
+	LOGIN_TEMPORARILY_LOCKED("A501", HttpStatus.UNAUTHORIZED, "로그인을 여러 번 실패해 잠시 로그인할 수 없습니다."),
+	EMAIL_SIGNUP_EXPIRED("A502", HttpStatus.UNAUTHORIZED, "이메일 인증 시간이 지났습니다. 처음부터 다시 해 주세요."),
+	PASSWORD_RESET_EXPIRED("A503", HttpStatus.UNAUTHORIZED, "비밀번호 재설정 시간이 지났습니다. 처음부터 다시 해 주세요."),
+	EMAIL_DISABLED("A504", HttpStatus.NOT_FOUND, "지금은 이메일 가입과 비밀번호 재설정을 쓸 수 없습니다."),
 
 	// R: 리소스
 	NOT_FOUND("R001", HttpStatus.NOT_FOUND, "대상을 찾을 수 없습니다."),
@@ -72,6 +77,16 @@ public enum ErrorCode {
 	NICKNAME_CHANGE_TOO_SOON("B202", HttpStatus.CONFLICT, "아직 닉네임을 바꿀 수 없습니다."),
 	// 고객센터 (specs/017-customer-center research R9)
 	FAQ_LIMIT_EXCEEDED("B301", HttpStatus.CONFLICT, "FAQ는 200개까지 둘 수 있습니다."),
+	// 기본 회원가입·로그인 (specs/019-basic-signup contracts/auth-api.md). B501은 details.remainingAttempts,
+	// B504는 details.retryAfterSeconds를 싣는다. B506·B507은 코드를 맞힌 사람에게만 준다
+	VERIFICATION_CODE_MISMATCH("B501", HttpStatus.BAD_REQUEST, "인증 코드가 맞지 않습니다."),
+	VERIFICATION_CODE_EXPIRED("B502", HttpStatus.BAD_REQUEST, "인증 코드가 만료되었습니다. 새 코드를 받아 주세요."),
+	VERIFICATION_CODE_LOCKED("B503", HttpStatus.BAD_REQUEST, "인증 코드를 여러 번 틀렸습니다. 새 코드를 받아 주세요."),
+	VERIFICATION_RESEND_TOO_SOON("B504", HttpStatus.TOO_MANY_REQUESTS, "잠시 뒤에 다시 받을 수 있습니다."),
+	VERIFICATION_SEND_LIMIT("B505", HttpStatus.TOO_MANY_REQUESTS, "인증 코드를 너무 여러 번 받았습니다. 잠시 뒤 다시 해 주세요."),
+	EMAIL_ALREADY_REGISTERED("B506", HttpStatus.CONFLICT, "이미 가입된 이메일입니다."),
+	EMAIL_USED_BY_SOCIAL("B507", HttpStatus.CONFLICT, "다른 방식으로 가입된 이메일입니다."),
+	LOGIN_ID_TAKEN("B508", HttpStatus.CONFLICT, "이미 쓰는 아이디입니다."),
 
 	// S: 시스템
 	INTERNAL_ERROR("S001", HttpStatus.INTERNAL_SERVER_ERROR, "처리 중 문제가 발생했습니다.");

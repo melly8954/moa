@@ -15,5 +15,9 @@ public enum PurgeTarget {
 	/** 회원 (탈퇴·관리자 삭제, specs/018-member-withdrawal) */
 	MEMBER,
 	/** 탈퇴한 날부터 1년이 지난 회원의 1:1 문의 (specs/017-customer-center FR-017) */
-	INQUIRY
+	INQUIRY,
+	/** 쓰거나 만료된 지 1일 지난 이메일 인증 코드 (specs/019-basic-signup FR-021) */
+	EMAIL_VERIFICATION,
+	/** 마지막 실패 뒤 1일 지난 로그인 실패 기록 (specs/019-basic-signup FR-021) */
+	LOGIN_FAILURE
 }

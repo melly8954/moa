@@ -1,0 +1,276 @@
+package com.moa.api;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.UnsupportedEncodingException;
+import java.util.Map;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+
+import com.jayway.jsonpath.JsonPath;
+import com.moa.common.mail.AuthMail;
+import com.moa.common.mail.FakeAuthMailSender;
+import com.moa.common.mail.FakeAuthMailSender.OutboxMail;
+import com.moa.common.security.Role;
+import com.moa.support.AcceptanceTest;
+import com.moa.support.DatabaseCleaner;
+import com.moa.support.TestUsers;
+
+import jakarta.servlet.http.Cookie;
+
+/**
+ * 아이디·비밀번호 가입 (specs/019-basic-signup US1). 메일은 test 프로필의 가짜 발송기(FakeAuthMailSender) 우편함에서 코드를 읽는다.
+ * 브라우저 흐름은 코드 받기(202) → 코드 확인(200, email_signup 쿠키) → 계정 만들기(201) 순서로 쿠키를 이어 붙여 흉내 낸다.
+ * 화면만 보는 US1-AC1·AC12는 프론트 테스트(T057)에 둔다.
+ */
+class EmailSignupAcceptanceTest extends AcceptanceTest {
+
+	private static final String BASE = "/api/v1/auth/sign-up";
+	private static final String EMAIL_CODES = BASE + "/email-codes";
+	private static final String VERIFY = EMAIL_CODES + "/verify";
+	private static final String LOGIN = "/api/v1/auth/login";
+	private static final String ME = "/api/v1/users/me";
+	private static final String TERMS = "draft";
+	private static final String EMAIL = "kim@example.com";
+	private static final String PASSWORD = "moa12345";
+	private static final long MAIL_WAIT_MILLIS = 5_000;
+
+	@Autowired
+	private FakeAuthMailSender mailSender;
+
+	@Autowired
+	private TestUsers testUsers;
+
+	@Autowired
+	private JdbcTemplate jdbcTemplate;
+
+	@Autowired
+	private DatabaseCleaner databaseCleaner;
+
+	@BeforeEach
+	void setUp() {
+		databaseCleaner.clean();
+		mailSender.clear();
+		testUsers.create(1L, "system", null, Role.USER);
+	}
+
+	@Test
+	@DisplayName("US1-AC2 아무도 쓰지 않는 이메일로 코드를 받으면 6자리 코드 메일이 가고 남은 시간은 10분이다. 회원은 아직 없다")
+	void requestCodeSendsSixDigitCode() {
+		MvcTestResult result = requestCode(EMAIL);
+
+		assertThat(result).hasStatus(202);
+		assertThat(result).bodyJson().extractingPath("$.expiresInSeconds").isEqualTo(600);
+		OutboxMail mail = waitForMail(EMAIL);
+		assertThat(mail.mail()).isEqualTo(AuthMail.SIGNUP_CODE);
+		assertThat(mail.code()).matches("\\d{6}");
+		assertThat(memberCount()).isZero();
+	}
+
+	@Test
+	@DisplayName("US1-AC3 맞는 코드를 10분 안에 넣으면 인증되고 그 이메일과 가입 쿠키(30분)를 받는다")
+	void verifyCodeGivesSignupCookie() {
+		requestCode(EMAIL);
+
+		MvcTestResult result = verify(EMAIL, waitForMail(EMAIL).code());
+
+		assertThat(result).hasStatus(200);
+		assertThat(result).bodyJson().extractingPath("$.email").isEqualTo(EMAIL);
+		Cookie cookie = result.getResponse().getCookie("email_signup");
+		assertThat(cookie).isNotNull();
+		assertThat(cookie.isHttpOnly()).isTrue();
+		assertThat(cookie.getPath()).isEqualTo(BASE);
+		assertThat(cookie.getMaxAge()).isEqualTo(1800);
+	}
+
+	@Test
+	@DisplayName("US1-AC4 규칙에 맞는 계정 정보와 필수 약관 둘로 가입하면 USER 회원이 만들어지고 로그인되며 닉네임에 태그가 붙는다")
+	void signUpCreatesUserAndLogsIn() {
+		MvcTestResult result = signUp(verifiedCookie(EMAIL), "kim_user", PASSWORD, "모아킴", TERMS, TERMS);
+
+		assertThat(result).hasStatus(201);
+		assertThat(result.getResponse().getCookie("refresh_token")).isNotNull();
+		assertThat(result.getResponse().getCookie("email_signup").getMaxAge()).isZero();
+		MvcTestResult me = me(accessToken(result));
+		assertThat(me).hasStatus(200);
+		assertThat(me).bodyJson().extractingPath("$.role").isEqualTo("USER");
+		assertThat(me).bodyJson().extractingPath("$.loginId").isEqualTo("kim_user");
+		assertThat(me).bodyJson().extractingPath("$.name").isEqualTo("모아킴");
+		assertThat(jdbcTemplate.queryForObject("select p.nickname_tag from tb_user_profile p "
+			+ "join tb_user u on u.id = p.user_id where u.login_id = 'kim_user'", String.class)).matches("\\d{4}");
+	}
+
+	@Test
+	@DisplayName("US1-AC5 가입한 뒤 아이디·비밀번호 폼으로 로그인하면 그 회원으로 로그인된다")
+	void signedUpMemberCanLogIn() {
+		MvcTestResult signUp = signUp(verifiedCookie(EMAIL), "kim_user", PASSWORD, "모아킴", TERMS, TERMS);
+
+		MvcTestResult login = mvc.post().uri(LOGIN).contentType(MediaType.APPLICATION_JSON)
+			.content("{\"loginId\":\"kim_user\",\"password\":\"" + PASSWORD + "\"}").exchange();
+
+		assertThat(login).hasStatus(200);
+		Object signedUpId = JsonPath.read(body(me(accessToken(signUp))), "$.id");
+		assertThat(me(accessToken(login))).bodyJson().extractingPath("$.id").isEqualTo(signedUpId);
+	}
+
+	@Test
+	@DisplayName("US1-AC6 가입한 회원의 약관 동의 기록(종류마다 시각·버전)과 정규화한 회원 이메일이 남는다")
+	void signUpKeepsAgreementsAndNormalizedEmail() {
+		signUp(verifiedCookie("Kim.Moa@Example.COM"), "kim_user", PASSWORD, "모아킴", TERMS, TERMS);
+
+		Long userId = jdbcTemplate.queryForObject("select id from tb_user where login_id = 'kim_user'", Long.class);
+		assertThat(jdbcTemplate.queryForList("select terms_type, terms_version from tb_user_terms_agreement "
+			+ "where user_id = ? and agreed_at is not null order by terms_type", userId))
+			.containsExactly(Map.of("terms_type", "PRIVACY", "terms_version", TERMS),
+				Map.of("terms_type", "SERVICE", "terms_version", TERMS));
+		assertThat(jdbcTemplate.queryForObject("select email from tb_user_email where user_id = ? "
+			+ "and verified_at is not null", String.class, userId)).isEqualTo("kim.moa@example.com");
+	}
+
+	@Test
+	@DisplayName("US1-AC7 이미 쓰는 아이디(대소문자만 다른 것 포함)면 가입되지 않고 B508이다")
+	void takenLoginIdIsRejected() {
+		testUsers.create(3L, "Kim_User", "other1234", Role.USER);
+
+		MvcTestResult result = signUp(verifiedCookie(EMAIL), "kim_user", PASSWORD, "모아킴", TERMS, TERMS);
+
+		assertThat(result).hasStatus(409).bodyJson().extractingPath("$.code").isEqualTo("B508");
+		assertThat(memberCount()).isEqualTo(1);
+		assertThat(userEmailCount()).isZero();
+	}
+
+	@Test
+	@DisplayName("US1-AC8 아이디·비밀번호 규칙에 맞지 않으면 가입되지 않고 어느 칸이 틀렸는지 V001로 알려 준다")
+	void invalidFieldsAreRejected() {
+		Cookie cookie = verifiedCookie(EMAIL);
+
+		MvcTestResult badLoginId = signUp(cookie, "1moa", PASSWORD, "모아킴", TERMS, TERMS);
+		MvcTestResult badPassword = signUp(cookie, "kim_user", "onlyletters", "모아킴", TERMS, TERMS);
+
+		assertThat(badLoginId).hasStatus(400).bodyJson().extractingPath("$.code").isEqualTo("V001");
+		assertThat(badLoginId).bodyJson().extractingPath("$.errors[0].field").isEqualTo("loginId");
+		assertThat(badPassword).hasStatus(400).bodyJson().extractingPath("$.errors[0].field").isEqualTo("password");
+		assertThat(memberCount()).isZero();
+	}
+
+	@Test
+	@DisplayName("US1-AC9 필수 약관 중 하나라도 동의하지 않으면 가입되지 않는다 (A017)")
+	void missingTermsIsRejected() {
+		MvcTestResult result = mvc.post().uri(BASE).cookie(verifiedCookie(EMAIL))
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"loginId\":\"kim_user\",\"password\":\"" + PASSWORD + "\",\"nickname\":\"모아킴\","
+				+ "\"agreements\":[{\"type\":\"SERVICE\",\"version\":\"" + TERMS + "\"}]}")
+			.exchange();
+
+		assertThat(result).hasStatus(400).bodyJson().extractingPath("$.code").isEqualTo("A017");
+		assertThat(memberCount()).isZero();
+	}
+
+	@Test
+	@DisplayName("US1-AC10 인증을 마치고 30분이 지났으면 가입되지 않고 A502다")
+	void expiredVerificationIsRejected() {
+		Cookie cookie = verifiedCookie(EMAIL);
+		jdbcTemplate.update("update tb_email_verification set verified_at = date_sub(verified_at, interval 31 minute)");
+
+		MvcTestResult result = signUp(cookie, "kim_user", PASSWORD, "모아킴", TERMS, TERMS);
+
+		assertThat(result).hasStatus(401).bodyJson().extractingPath("$.code").isEqualTo("A502");
+		assertThat(memberCount()).isZero();
+	}
+
+	@Test
+	@DisplayName("US1-AC11 이메일 인증 없이 계정 만들기를 바로 보내면 거부되고 회원이 없다 (A502)")
+	void signUpWithoutVerificationIsRejected() {
+		MvcTestResult result = mvc.post().uri(BASE).contentType(MediaType.APPLICATION_JSON)
+			.content(signUpBody("kim_user", PASSWORD, "모아킴", TERMS, TERMS)).exchange();
+
+		assertThat(result).hasStatus(401).bodyJson().extractingPath("$.code").isEqualTo("A502");
+		assertThat(memberCount()).isZero();
+	}
+
+	private MvcTestResult requestCode(String email) {
+		return mvc.post().uri(EMAIL_CODES).contentType(MediaType.APPLICATION_JSON)
+			.content("{\"email\":\"" + email + "\"}").exchange();
+	}
+
+	private MvcTestResult verify(String email, String code) {
+		return mvc.post().uri(VERIFY).contentType(MediaType.APPLICATION_JSON)
+			.content("{\"email\":\"" + email + "\",\"code\":\"" + code + "\"}").exchange();
+	}
+
+	/** 코드 받기부터 확인까지 하고 가입 쿠키를 돌려준다 */
+	private Cookie verifiedCookie(String email) {
+		assertThat(requestCode(email)).hasStatus(202);
+		MvcTestResult verified = verify(email, waitForMail(email.toLowerCase()).code());
+		assertThat(verified).hasStatus(200);
+		return verified.getResponse().getCookie("email_signup");
+	}
+
+	private MvcTestResult signUp(Cookie cookie, String loginId, String password, String nickname,
+		String serviceVersion, String privacyVersion) {
+		return mvc.post().uri(BASE).cookie(cookie).contentType(MediaType.APPLICATION_JSON)
+			.content(signUpBody(loginId, password, nickname, serviceVersion, privacyVersion)).exchange();
+	}
+
+	private static String signUpBody(String loginId, String password, String nickname, String serviceVersion,
+		String privacyVersion) {
+		return "{\"loginId\":\"" + loginId + "\",\"password\":\"" + password + "\",\"nickname\":\"" + nickname
+			+ "\",\"agreements\":[{\"type\":\"SERVICE\",\"version\":\"" + serviceVersion
+			+ "\"},{\"type\":\"PRIVACY\",\"version\":\"" + privacyVersion + "\"}]}";
+	}
+
+	/** 메일은 커밋 뒤 따로 보낸다(@Async). 우편함에 올 때까지 기다린다 */
+	private OutboxMail waitForMail(String to) {
+		long deadline = System.currentTimeMillis() + MAIL_WAIT_MILLIS;
+		while (System.currentTimeMillis() < deadline) {
+			for (OutboxMail mail : mailSender.mails()) {
+				if (mail.to().equals(to)) {
+					return mail;
+				}
+			}
+			pause();
+		}
+		throw new AssertionError("메일이 오지 않았습니다");
+	}
+
+	private static void pause() {
+		try {
+			Thread.sleep(20);
+		} catch (InterruptedException ex) {
+			Thread.currentThread().interrupt();
+			throw new IllegalStateException(ex);
+		}
+	}
+
+	private MvcTestResult me(String accessToken) {
+		return mvc.get().uri(ME).header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken).exchange();
+	}
+
+	private String accessToken(MvcTestResult result) {
+		return JsonPath.read(body(result), "$.accessToken");
+	}
+
+	private static String body(MvcTestResult result) {
+		try {
+			return result.getResponse().getContentAsString();
+		} catch (UnsupportedEncodingException ex) {
+			throw new IllegalStateException(ex);
+		}
+	}
+
+	/** system(1)을 뺀 회원 수 */
+	private Integer memberCount() {
+		return jdbcTemplate.queryForObject("select count(*) from tb_user where id <> 1", Integer.class);
+	}
+
+	private Integer userEmailCount() {
+		return jdbcTemplate.queryForObject("select count(*) from tb_user_email", Integer.class);
+	}
+}

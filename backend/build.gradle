@@ -38,6 +38,8 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	implementation 'org.springframework.boot:spring-boot-starter-security'
 	implementation 'org.springframework.boot:spring-boot-starter-actuator'
+	// moa 019: 이메일 인증 코드 메일 (Gmail SMTP, specs/019-basic-signup research R5)
+	implementation 'org.springframework.boot:spring-boot-starter-mail'
 
 	// DB
 	runtimeOnly 'org.mariadb.jdbc:mariadb-java-client'
