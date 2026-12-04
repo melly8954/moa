@@ -72,6 +72,20 @@ test("실패는 짧은 사유로, 시각은 초까지 보인다", async ({ page 
   await expect(page.getByRole("row", { name: /10\.0\.0\.1/ })).toContainText("성공")
 })
 
+test("문구 없는 실패 코드는 '실패 (코드)', 코드가 없으면 '실패'로 보인다", async ({ page }) => {
+  await signedIn(page, { permissions: ["LOGIN_HISTORY_READ"] })
+  const rows = [
+    { ...ROWS[0], id: 4, failureCode: "Z999", ip: "10.0.0.4" },
+    { ...ROWS[0], id: 3, failureCode: null, ip: "10.0.0.3" },
+  ]
+  await page.route("**/api/v1/admin/login-histories*", (route) =>
+    route.fulfill({ json: { content: rows, page: 0, size: 20, totalElements: 2, totalPages: 1 } }),
+  )
+  await page.goto("/admin/login-histories")
+  await expect(page.getByRole("row", { name: /10\.0\.0\.4/ })).toContainText("실패 (Z999)")
+  await expect(page.getByRole("row", { name: /10\.0\.0\.3/ }).getByText("실패", { exact: true })).toBeVisible()
+})
+
 test("결과 '전체'를 고르면 결과 조건을 보내지 않는다 (moa 011 FR-010)", async ({ page }) => {
   const requests: URL[] = []
   await mock(page, requests)
