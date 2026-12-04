@@ -63,6 +63,8 @@ logging:
     correlation: "[%X{traceId:-}] "
   level:
     org.hibernate.orm.jdbc.error: ERROR
+    # moa 019: MariaDB 드라이버도 서버 오류 문구(Duplicate entry '<값>')를 WARN으로 남긴다. 유니크 위반 때 이메일·점유 해시가 로그에 남지 않게 한다 (docs/privacy.md)
+    org.mariadb.jdbc.message.server.ErrorPacket: ERROR
 
 ---
 # 선택 헬퍼: login-history. apply.sh가 src/main/resources/application.yaml 끝에 문서로 덧붙인다

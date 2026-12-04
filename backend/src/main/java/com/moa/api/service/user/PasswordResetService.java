@@ -54,12 +54,14 @@ public class PasswordResetService {
 	/**
 	 * 새 비밀번호로 바꾸고 비밀번호 변경 요구를 푼다 (FR-013, US3-AC4). 다른 기기 로그인 끊기는 부르는 쪽이 커밋 뒤에 한다.
 	 *
+	 * @return 그 회원의 아이디 (부르는 쪽이 로그인 실패 기록을 지운다, FR-016)
 	 * @throws ServiceException 재설정할 수 없는 회원이면 A503, 규칙에 맞지 않으면 V001 (칸 newPassword)
 	 */
-	public void reset(Long userId, String newPassword) {
+	public String reset(Long userId, String newPassword) {
 		User user = resettable(userId);
 		PasswordPolicy.validate(newPassword, user.getLoginId(), FIELD);
 		user.changePassword(passwordEncoder.encode(newPassword));
+		return user.getLoginId();
 	}
 
 	private User resettable(Long userId) {

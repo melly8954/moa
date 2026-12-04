@@ -124,9 +124,12 @@
   - 순서는 "시도 먼저 세기": 비밀번호를 보기 전에 짧은 새 트랜잭션(`REQUIRES_NEW`)에서 그 `login_key` 행을 잠그고(`INSERT … ON DUPLICATE KEY UPDATE` 뒤 `SELECT … FOR UPDATE`)
     1. `locked_until > now`면 A501 (비밀번호를 보지 않는다)
     2. `locked_until <= now`면 0으로 되돌린다
-    3. `failed_count + 1`을 적고 커밋한다 (이 시도를 미리 센다)
-  - 비밀번호가 맞으면 그 행을 지운다(새 트랜잭션). 틀렸고 센 값이 5면 `locked_until = now + 15분`을 적고 A501, 5 미만이면 A006
-  - 미리 세는 이유: 동시에 여러 요청을 보내도 15분에 5번을 넘지 못한다 (SC-003). 바깥 트랜잭션이 예외로 롤백돼도 센 값이 남는다
+    3. 앞선 `failed_count`가 이미 5면(다섯째가 아직 비밀번호 확인 중, 잠금을 적기 전) 비밀번호를 보지 않고 지금 `locked_until = now + 15분`을 적고 A501 (구현 때 고침: 이 단계가 없으면 동시 요청의 여섯째부터도 비밀번호를 확인한다)
+    4. 아니면 `failed_count + 1`을 적고 커밋한다 (이 시도를 미리 센다). 행 잠금은 이 커밋 때 풀리고, 비밀번호 확인(bcrypt) 동안에는 잡지 않는다
+  - 비밀번호가 맞으면 그 행을 지운다(새 트랜잭션). 틀렸고 센 값이 5면 `locked_until = now + 15분`을 적고(새 트랜잭션, 커밋한 뒤 던진다) A501, 5 미만이면 A006
+  - 미리 세는 이유: 동시에 여러 요청을 보내도 비밀번호 확인이 15분에 5번을 넘지 못한다 (SC-003). 바깥 트랜잭션이 예외로 롤백돼도 센 값이 남는다
+  - **트랜잭션을 여는 곳 (구현 때 고침)**: 트랜잭션 경계는 Application이라(ArchitectureTest: Service에 `@Transactional` 금지, Service가 다른 Service를 부르지 않음) `LoginFailureService`(service/auth)에는 `@Transactional`을 두지 않는다. 로그인 Application(`AuthTokenApplication.login`)이 전파를 `REQUIRES_NEW`로 설정한 `TransactionTemplate`으로 단계마다(세기, 실패 기록, 성공 지우기) 따로 커밋한다. 지금 로그인 위에는 트랜잭션이 없지만(컨트롤러·Application에 `@Transactional` 없음, `open-in-view: false`), 나중에 붙어도 실패 기록이 롤백되지 않게 한다. 오류는 트랜잭션 밖에서 던진다(커밋 뒤 `requireNotLocked`·`failure`)
+  - 같은 아이디가 처음 들어오는 동시 요청에서 `INSERT … ON DUPLICATE KEY`가 InnoDB 교착을 낼 수 있다. SC-003 인수 테스트로 확인한다
   - 관리자·운영자 계정도 같은 길이다(spec FR-015 결정). 키트 `authenticate`는 역할을 가리지 않으므로 따로 할 것이 없다
 - **정리**: 마지막 실패 뒤 1일 지난 행을 매일 새벽 지운다. 파기 이력 대상 `LOGIN_FAILURE` (R11)
 - **한계 (꼭 적을 것, 2026-11-28 사용자)**: 아이디만 알면 누구나 일부러 5번 틀려 그 계정을 15분 잠글 수 있다. 관리자·운영자 아이디도 같다. 관리 계정은 회원 이메일이 없어 재설정으로 바로 풀 수도 없으므로 15분을 기다려야 하고, 계속 틀리면 계속 잠긴다. 소셜 로그인은 막히지 않지만 관리 계정은 소셜을 쓰지 않는다. 이번에는 받아들이고 후속으로 둔다: IP 기준 시도 제한(아이디 잠금과 별개로 한 IP의 실패를 센다), 관리 계정 로그인 경로·허용 IP 제한, 캡차, 2단계 인증 (plan "후속")
@@ -134,7 +137,7 @@
 
 ## R7. 키트 `UserService.authenticate` 변경 범위와 018 순서 (FR-015, FR-016, 018 research R5)
 
-- **결정**: `authenticate`에 실패 잠금 두 줄(앞의 "시도 세기", 뒤의 "성공 지우기·실패 잠그기")만 더한다. 018이 넣은 탈퇴 확인은 그대로 비밀번호 확인 뒤에 둔다
+- **결정 (구현 때 고침)**: 키트 `UserService.authenticate`는 고치지 않는다. 실패 잠금은 로그인 Application `AuthTokenApplication.login`이 `authenticate` 앞뒤로 조합한다(앞의 "시도 세기", 뒤의 "성공 지우기·실패 잠그기"). `authenticate` 안에 두면 Service가 다른 Service를 부르고 Service에 트랜잭션 경계가 생겨 ArchitectureTest에 걸린다(R6). 018이 넣은 탈퇴 확인은 그대로 `authenticate` 안 비밀번호 확인 뒤에 있다. 비밀번호를 맞힌 뒤의 실패(A007·A401·A402)는 `authenticate`가 던진 오류 코드로 가려 실패 기록을 지운다
 
   | 순서 | 지금 (018 뒤) | 019 뒤 | 실패 코드 (응답 / 접속 이력) |
   |---|---|---|---|
@@ -149,7 +152,7 @@
   - 018과의 관계: 탈퇴 여부는 비밀번호를 맞힌 사람에게만 알린다는 018 규칙이 그대로다. 탈퇴 회원도 틀리면 똑같이 세고 잠긴다 (spec Edge Cases)
   - 잠금 중에는 비밀번호를 보지 않으므로 관리자 잠금 안내(A007)를 보일 수 없다. spec Edge Cases의 "관리자 잠금 안내가 먼저"를 "임시 잠금 안내가 먼저, 비밀번호를 맞힌 뒤 관리자 잠금 안내"로 고친다 (plan D2)
   - 아이디 정규화: 로그인 조회는 지금처럼 `findByLoginId`(정렬 규칙 `utf8mb4_unicode_ci`라 대소문자를 가리지 않는다). 실패 키만 소문자로 바꾼다
-- **[공용]**: `UserService`는 키트에서 왔고 018이 이미 moa 줄을 더했다. 같은 방식으로 "moa 019" 주석을 단다
+- **[공용]**: 고치는 키트 파일은 `AuthTokenApplication` 하나다. 기존 한 줄(`authenticate` 호출)을 `try` 안에 넣고 나머지는 더한다. "moa 019" 주석을 단다. `UserService`는 바꾸지 않는다
 
 ## R8. 아이디·비밀번호 규칙 (FR-003, FR-004)
 
