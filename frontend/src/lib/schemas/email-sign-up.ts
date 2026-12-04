@@ -1,0 +1,64 @@
+import { z } from "zod"
+import { NICKNAME_PATTERN } from "./sign-up"
+
+// moa: 이메일 가입 (specs/019-basic-signup FR-003·FR-004, contracts/screens.md)
+// 규칙(잠정)은 백엔드 LoginIdPolicy·PasswordPolicy와 같다. 예약 아이디는 서버가 막는다(V001 칸 오류)
+// 오류 문구는 messages/ko.json의 키로 적는다. 화면이 fieldErrorText()로 바꿔 보인다
+
+export const emailSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .min(1, "emailAuth.emailRequired")
+    .max(254, "emailAuth.emailInvalid")
+    .email("emailAuth.emailInvalid"),
+})
+
+export type EmailInput = z.infer<typeof emailSchema>
+
+export const CODE_PATTERN = /^\d{6}$/
+
+// 아이디는 서버가 앞뒤 공백을 지우고 소문자로 바꾼다. 화면도 같은 값으로 검사한다
+export const LOGIN_ID_PATTERN = /^[a-z][a-z0-9_]{3,19}$/
+export const normalizeLoginId = (value: string) => value.trim().toLowerCase()
+
+const hasLetter = (v: string) => /[A-Za-z]/.test(v)
+const hasDigit = (v: string) => /\d/.test(v)
+
+// 비밀번호는 자르지 않는다 (공백도 글자다)
+export const emailSignUpSchema = z
+  .object({
+    loginId: z
+      .string()
+      .refine((v) => normalizeLoginId(v).length > 0, "emailAuth.signUp.loginIdRequired")
+      .refine(
+        (v) => normalizeLoginId(v).length === 0 || LOGIN_ID_PATTERN.test(normalizeLoginId(v)),
+        "emailAuth.signUp.loginIdRule",
+      ),
+    password: z
+      .string()
+      .refine((v) => v.length > 0, "emailAuth.signUp.passwordRequired")
+      .refine(
+        (v) => v.length === 0 || (v.length >= 8 && v.length <= 100 && hasLetter(v) && hasDigit(v)),
+        "emailAuth.signUp.passwordRule",
+      ),
+    passwordConfirm: z.string(),
+    nickname: z
+      .string()
+      .normalize("NFC")
+      .trim()
+      .min(1, "signUp.nicknameRequired")
+      .regex(NICKNAME_PATTERN, "signUp.nicknameRule"),
+    agreeService: z.boolean().refine((v) => v, "signUp.termsRequired"),
+    agreePrivacy: z.boolean().refine((v) => v, "signUp.termsRequired"),
+  })
+  .refine((v) => v.password.length === 0 || v.password.toLowerCase() !== normalizeLoginId(v.loginId), {
+    message: "emailAuth.signUp.passwordSameAsLoginId",
+    path: ["password"],
+  })
+  .refine((v) => v.password === v.passwordConfirm, {
+    message: "emailAuth.signUp.passwordMismatch",
+    path: ["passwordConfirm"],
+  })
+
+export type EmailSignUpInput = z.infer<typeof emailSignUpSchema>

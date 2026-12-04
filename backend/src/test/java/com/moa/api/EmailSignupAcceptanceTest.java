@@ -3,18 +3,27 @@ package com.moa.api;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.UnsupportedEncodingException;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 import com.jayway.jsonpath.JsonPath;
+import com.moa.api.service.user.EmailNormalizer;
 import com.moa.common.mail.AuthMail;
 import com.moa.common.mail.FakeAuthMailSender;
 import com.moa.common.mail.FakeAuthMailSender.OutboxMail;
@@ -193,6 +202,42 @@ class EmailSignupAcceptanceTest extends AcceptanceTest {
 
 		assertThat(result).hasStatus(401).bodyJson().extractingPath("$.code").isEqualTo("A502");
 		assertThat(memberCount()).isZero();
+	}
+
+	@Test
+	@ExtendWith(OutputCaptureExtension.class)
+	@DisplayName("Edge 같은 이메일로 두 가입을 함께 보내면 회원은 하나만 생기고 다른 쪽은 B506이다. 로그에 이메일 원문·점유 해시가 없다 (T044)")
+	void concurrentSignUpLeavesNoEmailInLog(CapturedOutput output) throws Exception {
+		Cookie first = verifiedCookie(EMAIL);
+		// 두 창에서 각각 코드를 맞힌 상태를 만든다. 다시 받기는 먼저 맞힌 행을 버리므로, 간격을 지나게 한 뒤 버려진 행을 되살린다
+		jdbcTemplate.update("update tb_email_verification set created_at = date_sub(created_at, interval 2 minute)");
+		mailSender.clear();
+		Cookie second = verifiedCookie(EMAIL);
+		jdbcTemplate.update("update tb_email_verification set status = 'VERIFIED' where status = 'REVOKED'");
+		CountDownLatch start = new CountDownLatch(1);
+		ExecutorService executor = Executors.newFixedThreadPool(2);
+		try {
+			Future<MvcTestResult> firstResult = executor.submit(() -> {
+				start.await();
+				return signUp(first, "kim_user", PASSWORD, "모아킴", TERMS, TERMS);
+			});
+			Future<MvcTestResult> secondResult = executor.submit(() -> {
+				start.await();
+				return signUp(second, "lee_user", PASSWORD, "모아리", TERMS, TERMS);
+			});
+			start.countDown();
+
+			List<MvcTestResult> results = List.of(firstResult.get(), secondResult.get());
+			assertThat(results).extracting(result -> result.getResponse().getStatus())
+				.containsExactlyInAnyOrder(201, 409);
+			assertThat(results).filteredOn(result -> result.getResponse().getStatus() == 409)
+				.singleElement()
+				.satisfies(result -> assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("B506"));
+		} finally {
+			executor.shutdownNow();
+		}
+		assertThat(memberCount()).isEqualTo(1);
+		assertThat(output.getAll()).doesNotContain(EMAIL).doesNotContain(EmailNormalizer.sha256Hex(EMAIL));
 	}
 
 	private MvcTestResult requestCode(String email) {

@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { Suspense, useState } from "react"
@@ -34,6 +35,8 @@ export default function SignInPage() {
   const router = useRouter()
   const queryClient = useQueryClient()
   const t = useTranslations("signIn")
+  // moa: 이메일 가입 링크 (specs/019-basic-signup US1-AC1). 찾기 링크는 T034에서 더한다
+  const tLinks = useTranslations("emailAuth.signInLinks")
   const fieldErrorText = useFieldErrorText()
   const { describeError } = useErrorMessages()
   const [formError, setFormError] = useState<string>()
@@ -150,6 +153,11 @@ export default function SignInPage() {
               ))}
             </FieldGroup>
           </form>
+          <p className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm">
+            <Link href="/sign-up" className="underline underline-offset-4">
+              {tLinks("signUp")}
+            </Link>
+          </p>
         </CardContent>
       </Card>
       <LegalFooter className="mt-4" />
