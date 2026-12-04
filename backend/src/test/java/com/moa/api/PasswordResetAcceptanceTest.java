@@ -26,7 +26,7 @@ import jakarta.servlet.http.Cookie;
 /**
  * 이메일 코드로 비밀번호 재설정 (specs/019-basic-signup US3, research R10). 메일은 test 프로필의 가짜 발송기 우편함에서 읽는다.
  * 계정이 없거나 재설정할 수 없는 이메일도 응답(상태·본문)이 같고 메일만 가지 않는지 본다 (FR-014).
- * US3-AC5(임시 잠금이 풀림)는 임시 잠금(US4, T035)이 생길 때 이 파일에 더한다. 화면은 프론트 테스트가 본다.
+ * 화면은 프론트 테스트가 본다.
  */
 class PasswordResetAcceptanceTest extends AcceptanceTest {
 
@@ -127,6 +127,21 @@ class PasswordResetAcceptanceTest extends AcceptanceTest {
 		assertThat(login(NEW_PASSWORD)).hasStatus(200);
 		assertThat(jdbcTemplate.queryForObject("select password_change_required from tb_user where id = ?",
 			Boolean.class, MEMBER_ID)).isFalse();
+	}
+
+	@Test
+	@DisplayName("US3-AC5 임시 잠금 중인 회원이 재설정으로 비밀번호를 바꾸면 잠금과 실패 횟수가 풀려 바로 새 비밀번호로 로그인된다")
+	void resetClearsTemporaryLock() {
+		for (int attempt = 1; attempt <= 5; attempt++) {
+			assertThat(login("wrong1234")).hasStatus(401);
+		}
+		assertThat(login(OLD_PASSWORD)).bodyJson().extractingPath("$.code").isEqualTo("A501");
+
+		assertThat(reset(verifiedCookie(), NEW_PASSWORD)).hasStatus(204);
+
+		assertThat(jdbcTemplate.queryForObject("select count(*) from tb_login_failure where login_key = ?",
+			Integer.class, LOGIN_ID)).isZero();
+		assertThat(login(NEW_PASSWORD)).hasStatus(200);
 	}
 
 	@Test
