@@ -14,7 +14,7 @@ description: "소셜 로그인 (social-login) 작업 목록"
 ## Format: `[ID] [P?] [Story?] [공용?] Description`
 
 - **[P]**: 병렬 가능 (다른 파일, 의존 없음)
-- **[Story]**: 작업이 속한 사용자 스토리 (US1~US5)
+- **[Story]**: 작업이 속한 사용자 스토리 (US1~US6. US6은 2026-12-04 팀 회의 "로그인 연동"으로 더함)
 - **[공용]**: 다른 기능·키트·여러 기능이 함께 쓰는 파일을 고치는 작업. **구현 전에 바꿀 내용을 보고하고 승인받는다** (공용 작업 16개, 파일 11개 — plan.md "공용 파일". 2026-11-19 T066 더함)
 - **(잠정)**: 스펙 [NEEDS CLARIFICATION]이나 팀 확인(키트 oauth 헬퍼, FR-004 잠정 B, 디스코드 PKCE, 약관 문안)에 기댄 부분. 확정되면 그 작업을 고친다
 - 경로는 저장소 루트 기준이다. 백엔드 패키지 `backend/src/main/java/com/moa/`는 `B/`로 줄여 쓴다
@@ -49,10 +49,12 @@ description: "소셜 로그인 (social-login) 작업 목록"
 - [x] T011 [P] B/common/security/oauth/GoogleOAuthClient.java: 인가 URL(`https://accounts.google.com/o/oauth2/v2/auth`, scope `openid email profile`, `code_challenge_method=S256`, nonce), `RestClient`로 토큰 엔드포인트 호출(client secret, PKCE verifier), 받은 ID 토큰의 `iss`·`aud`·`exp`·`nonce` 확인, `sub`·`email`·`email_verified`·`name`을 신원으로 (research R2, OIDC 3.1.3.7). 실패는 `ServiceException(OAUTH_FAILED)`. (잠정) 헬퍼가 확인되면 바꾼다
 - [ ] T012 [P] B/common/security/oauth/DiscordOAuthClient.java: 인가 URL(`https://discord.com/oauth2/authorize`, scope `identify email`, `code_challenge_method=S256`), `RestClient`로 토큰 엔드포인트(`https://discord.com/api/oauth2/token`) 호출, 받은 액세스 토큰으로 `GET https://discord.com/api/users/@me` → `id`·`email`·`verified`·`global_name`(없으면 `username`)을 신원으로. 액세스 토큰은 저장하지 않는다. nonce는 쓰지 않는다 (research R2). 실패는 `OAUTH_FAILED`. (잠정) T002의 PKCE 확인 결과를 따른다
 - [x] T013 B/common/security/oauth/OAuthCookies.java: `oauth_state`(provider, state, nonce?, PKCE verifier, mode `LOGIN`/`LINK`, next, userId?) — 10분, Path `/api/v1/auth/oauth`, HttpOnly, SameSite `Lax` / `oauth_signup`(provider, subject, email(정규화), name, next) — 10분, 같은 Path, HttpOnly, SameSite `Strict`를 jjwt HMAC으로 서명해 쓰고 읽고 지운다. claim `typ`로 용도를 나누고 Secure는 `AuthProperties`의 쿠키 설정을 따른다 (research R3·R5, data-model "저장하지 않는 상태") — **이번 구현**: LOGIN 모드만 (LINK·userId는 US5)
+  - **2026-12-05 연동으로 다시 고칠 것**: 연동 대기 쿠키 `oauth_link`(제공자, subject, 이메일, 제공자 이름, 대상 회원 id, `next`, 10분, SameSite `Strict`)를 더한다 → T068 (research R15)
 - [x] T014 B/common/security/oauth/OAuthPublicPathsConfig.java: `PublicPaths` 빈으로 `/api/v1/auth/oauth/**`, `/api/v1/terms`를 연다. 공용 `SecurityConfig`는 고치지 않는다 (research R1, `WebSocketConfig.webSocketPublicPaths` 모양). `next` 검사 유틸(같은 사이트 경로만, `/sign-in` 제외 — 프론트 `safeNextPath`와 같은 규칙)을 같은 패키지에 둔다 — **이번 구현**: PublicPaths 빈 대신 컨트롤러 @PermitAll (research R1). OAuthNextPath만 만듦
 - [ ] T015 B/common/security/oauth/SocialRejoinHasher.java: `hash(provider, subject)` = `HMAC-SHA256(rejoinHashSecret, "<provider>:<subject>")` 16진수 64자 (JDK `Mac`, research R13)
 - [x] T016 B/api/service/user/SocialAccountService.java 틀: `findLinkedUser(identity)`, `isManagerAccount(userId)`(시스템 역할 `ADMIN`이거나 업무 역할 보유 — `RoleUserService`/rbac reader로 판단, research R7), `isSocialMember(userId)`(연결 하나 이상), 이메일 정규화(앞뒤 공백 제거, 소문자, research R12) — **이번 구현**: isManagerAccount는 US5로 (research R7)
 - [x] T017 SocialAccountService에 가입·연결 확인을 더한다 (research R12·R13): `checkSignUp(identity)`와 `checkLink(userId, identity)` — 순서대로 이메일 없음·미인증(`SOCIAL_EMAIL_UNVERIFIED`) → 재가입 제한(T015 해시로 `SocialRejoinBlockReader` 조회, `isBlocking(now)`이면 `SOCIAL_REJOIN_RESTRICTED`) → 이메일 중복(가입은 `existsByEmail`, 연결은 `existsByEmailAndUserIdNot(email, userId)` → `SOCIAL_EMAIL_IN_USE`) — **이번 구현**: checkSignUp만, 이메일 미인증·중복. 재가입 제한·checkLink는 FR-015·US5 미룸
+  - **2026-12-05 연동으로 다시 고칠 것**: `checkSignUp`의 이메일 중복을 이메일 점유 주인으로 보고(019 T039와 같은 자리), 주인이 연동할 수 있는 기본 회원이고 그 이메일이 회원 이메일이면 새 결과 `LINK_REQUIRED`(대상 회원 id)를 돌려준다 → T067 (spec FR-016, research R12·R15)
 - [x] T018 [P] B/api/controller/v1/auth/ApiOAuthController.java에 `GET /api/v1/auth/oauth/providers` → `{ providers: [...] }`(설정된 제공자만, US3-AC3·R9), B/api/controller/v1/terms/ApiTermsController.java에 `GET /api/v1/terms` → 현재 버전 두 개 (contracts, R11). 이후 스토리의 OAuth 엔드포인트도 ApiOAuthController에 더한다
 - [x] T019 [P] frontend/src/api/index.ts에 `api.v1.auth.oauthProviders()`, `api.v1.terms.current()`를 더한다 (타입은 T052의 `npm run gen:api` 뒤 정리) — **이번 구현**: `api.v1.oauth.providers()`, `api.v1.terms.current()` (frontend/src/api/oauth.ts)
 - [x] T064 [P] B/api/service/user/NicknamePolicy.java (잠정, FR-005·`009-mypage` FR-003): `normalize(raw)` = 앞뒤 공백 제거, `validate(nickname)` = `^[가-힣A-Za-z0-9_]{2,12}$`와 예약어(대소문자 무시, 같으면 막음: `admin`, `administrator`, `root`, `system`, `moa`, `운영자`, `관리자`, `운영팀`, `관리팀`) → 어긋나면 V001 칸 오류(`nickname`), `key(nickname)` = `toLowerCase(Locale.ROOT)`. 규칙은 이 클래스 한 곳에만 두고 009가 그대로 쓴다 (`009-mypage` research R4, 2026-11-19)
@@ -70,6 +72,7 @@ description: "소셜 로그인 (social-login) 작업 목록"
 
 - [x] T020 [US1] ApiOAuthController에 `GET /api/v1/auth/oauth/{provider}/authorize?mode=login&next=`: 설정 없으면 302 `/sign-in?oauthError=disabled`, 있으면 state·nonce(구글)·PKCE를 만들어 `oauth_state`(LOGIN) 쿠키를 심고 302로 제공자 인가 화면 (contracts "authorize")
 - [x] T021 [US1] B/api/application/v1/auth/SocialLoginApplication.java: 콜백 처리 `handleCallback(provider, code, state, error, request, response)` — `oauth_state` 확인(제공자 일치 포함)·삭제, `exchange`, LOGIN이고 연결 없으면 `checkSignUp`(T017) → 막히면 `/sign-in?oauthError=emailUnverified|rejoinBlocked|emailInUse`, 통과하면 회원을 만들지 않고 `oauth_signup` 쿠키를 심어 `/sign-up/nickname?next=…`로 보낼 결과를 돌려준다 (US1-AC1·AC3·AC5·AC9~AC12, US5-AC4, research R5). `@Transactional`을 두지 않는다(`AuthTokenApplication` 주석 규칙)
+  - **2026-12-05 연동으로 다시 고칠 것**: 콜백 switch에 `LINK_REQUIRED` 가지를 더한다 — 이력 없이 `oauth_link` 쿠키를 심고 `/sign-in/link?next=…`로 보낸다 → T069 (contracts 콜백 표, US6-AC1)
 - [x] T022 [US1] ApiOAuthController에 `GET /api/v1/auth/oauth/{provider}/callback`을 더하고 T021 결과대로 302를 보낸다 (contracts 콜백 표)
 - [x] T023 [US1] SocialAccountService에 `signUp(identity, nickname, agreements)`: `checkSignUp`을 다시 한 뒤 한 트랜잭션으로 `tb_user`(login_id `s_` + 무작위 영숫자 12자, 겹치면 다시 — (잠정) FR-004 (c); name = 닉네임; password null; role `USER`), `tb_user_profile`(`nickname_key` = `NicknamePolicy.key`, `nickname_tag` = `NicknameTags.assign`, 다 찼으면 B201), `tb_user_social_account`, `tb_user_terms_agreement` 2행(agreed_at = 트랜잭션 시각)을 만든다. `(provider, subject)` 유일 위반은 `SOCIAL_ACCOUNT_IN_USE`로 바꾼다 (동시 가입 Edge Case). `(nickname_key, nickname_tag)` 유일 위반은 가입 트랜잭션을 처음부터 다시 한다(최대 3번, 그래도면 B201. 같은 닉네임 동시 가입 Edge Case, research R14). 사용자 생성은 기존 `UserWriter`/키트 생성 경로를 쓴다
 - [x] T024 [US1] 가입 요청 검증: B/api/controller/v1/auth/request/OAuthSignUpRequest.java에 닉네임 (잠정, `009-mypage` FR-003과 같은 규칙) "앞뒤 공백 제거 뒤 2~12자, 한글·영문·숫자·`_`만"과 `agreements` 목록. 규칙 전체(공백 제거·길이·글자·예약어)는 서비스에서 `NicknamePolicy`(T064)로 확인한다. 다른 회원과 겹쳐도 막지 않는다(태그로 구별, T065, 2026-11-19). 필수 약관 두 종류가 모두 있고 버전이 `TermsProperties`의 현재 버전과 같은지는 서비스에서 확인해 아니면 `TERMS_NOT_AGREED` (FR-005, FR-013, US1-AC7, research R11). 닉네임 규칙은 spec FR-005 [NEEDS CLARIFICATION] 팀 확인 뒤 바뀌면 고친다
@@ -143,6 +146,7 @@ description: "소셜 로그인 (social-login) 작업 목록"
 **Independent Test**: quickstart 22
 
 - [x] T049 [US4] SocialLoginApplication·가입(T025): 성공(로그인·가입)과 실패(잠김, state·교환·확인 실패, 가입 확인에서 막힘 A014~A016)에 기존 `LoginAttemptedEvent.succeeded/failed`를 발행한다. `loginId` 칸 값은 (잠정) "회원이 있으면 그 회원의 loginId, 없으면 `google:`·`discord:` + subject 앞 8자" — spec US4-AC1 [NEEDS CLARIFICATION] 확정 뒤 고친다 (research R8). `LoginHistoryRecorder`(키트)는 고치지 않는다 — **이번 구현**: 구글만. 실패는 잠김 A007, state·교환·확인 실패와 제공자 오류 A009, 가입 확인 막힘 A014·A015. 가입 제출 입력 오류(V001·A017·B201)와 설정 없음은 남기지 않음
+  - **2026-12-05 연동으로 다시 고칠 것**: 연동 화면의 결과도 남긴다 — 틀린 비밀번호 A006, 잠금 중 A501(대상 회원 아이디), 연동 성공은 소셜 로그인 성공과 같은 모양. 콜백에서 연동 화면으로 보낼 때는 남기지 않는다 → T070 (US6-AC9, research R15)
 - [x] T050 [US4] 취소(`access_denied`)는 이력을 남기지 않는다(로그인 시도 전). 이 판단을 SocialLoginApplication 주석에 적는다
 
 **Checkpoint**: 접속 이력에 소셜 로그인이 보인다
@@ -179,6 +183,34 @@ description: "소셜 로그인 (social-login) 작업 목록"
 
 ---
 
+## Phase 11: User Story 6 - 기본 회원이 같은 이메일의 소셜 계정으로 처음 로그인하면 본인 확인 뒤 연동한다 (Priority: P2, 2026-12-04 팀 회의 "로그인 연동")
+
+**Goal**: 연결 없는 소셜 계정의 이메일이 연동할 수 있는 기본 회원의 회원 이메일이면, 새 가입 대신 연동 화면에서 그 회원의 비밀번호를 한 번 맞혀 연결하고 로그인한다. 틀린 비밀번호는 019 실패 잠금으로 센다. 연결할 수 없는 계정은 지금처럼 A015
+
+**Independent Test**: spec US6 Independent Test. 019로 가입한 회원의 이메일과 같은 구글 계정으로 로그인 → `/sign-in/link` → 비밀번호 → 같은 회원으로 로그인, 다음부터 구글만으로 로그인
+
+**의존**: 019 T039(`checkSignUp`이 이메일 점유 표를 봄)와 함께 하거나 그 뒤. 019 `LoginFailureService`(019 T035)를 쓴다
+
+- [ ] T067 [US6] B/api/service/user/SocialAccountService.java: `checkSignUp`의 이메일 중복을 `EmailClaims.ownerOf`로 보고(019 T039와 같은 자리), 주인이 연동할 수 있는 기본 회원(`USER`, 비밀번호 있음, `isLocked` 아님, 기본 조회로 찾힘, `tb_user_email.email`이 그 이메일)이면 `SocialSignUpCheck.Result.LINK_REQUIRED`와 대상 회원 id를 돌려준다. 그 밖의 주인은 지금처럼 `EMAIL_IN_USE`. 같은 판단을 연동 제출 때 다시 쓰도록 `requireLinkTarget(userId, email)`(아니면 `SOCIAL_EMAIL_IN_USE`)과 `link(userId, pending)`(연결 행 저장, `(provider, subject)` 유일 위반은 `SOCIAL_ACCOUNT_IN_USE`)을 더한다 (spec FR-016, research R15)
+- [ ] T068 [US6] B/common/security/oauth/OAuthCookies.java: `oauth_link`(record `OAuthLinkPending(provider, subject, email, name, userId, next)`, claim `typ=oauth_link`, 10분, Path `/api/v1/auth/oauth`, HttpOnly, SameSite `Strict`)의 쓰기·읽기·지우기 (data-model "저장하지 않는 상태", research R15)
+- [ ] T069 [US6] B/api/application/v1/auth/SocialLoginApplication.java 콜백: `LINK_REQUIRED`면 이력 없이 `oauth_link`를 심고 `/sign-in/link?next=…`로 보낸다 (contracts 콜백 표, US6-AC1). 010 본인 파일이지만 콜백 분기(다른 스토리가 함께 쓰는 곳)라 **구현 전에 diff를 보고한다**
+- [ ] T070 [US6] B/api/application/v1/auth/SocialLinkApplication.java(새): `pending(cookie)` → `{ provider, loginId }`(없으면 A009), `link(cookie, password)` — research R15 순서(자격 → `REQUIRES_NEW` 시도 세기 → 비밀번호 확인 → 실패 기록 또는 한 트랜잭션에서 다시 확인·연결·실패 기록 지우기 → 토큰 발급 → 성공 이력). 키트 `UserService.authenticate`와 `AuthTokenApplication`은 고치지도 부르지도 않는다. 비밀번호 확인은 user 도메인 서비스(`SocialAccountService.passwordMatches(userId, raw)` 등)가 한다. 이메일 원문·비밀번호를 로그·응답에 남기지 않는다
+- [ ] T071 [US6] B/api/controller/v1/auth/ApiOAuthController.java에 `GET /api/v1/auth/oauth/link`, `POST /api/v1/auth/oauth/link`(`@PermitAll`), 요청 DTO `SocialLinkRequest(password)`, 응답 `SocialLinkPendingResponse(provider, loginId)`. 성공하면 `RefreshTokenTransport.write`, `oauth_link` 지움 (contracts)
+- [ ] T072 [P] [US6] frontend/src/api/oauth.ts에 `linkPending()`, `link(password)`. frontend/src/app/(public)/sign-in/link/page.tsx(새): contracts/users-me-and-screens.md 표대로 — 아이디·제공자, 비밀번호 칸, 연결하고 로그인, 비밀번호 찾기·취소 링크, A006·A501·A009·A012·A015 안내, 성공하면 기존 로그인 성공 처리. 로그인한 사람이면 첫 화면으로(019 `use-redirect-if-signed-in`). 360px에서 넘치지 않게
+- [ ] T073 [US6] [공용] frontend/messages/ko.json에 새 `socialLink` 묶음(제목, 설명, 아이디 라벨, 비밀번호 라벨, 단추, 찾기·취소 링크, 처음부터 다시 안내)을 더한다(더하기만). 잠금 안내는 019 `emailAuth.signInNotice.locked`를 함께 쓴다. 구현 전에 바꿀 내용을 보고하고 승인받는다
+
+**Checkpoint**: 기본 회원이 같은 이메일의 소셜 계정으로 처음 로그인하면 비밀번호 한 번으로 연동된다
+
+---
+
+## Phase 12: User Story 6 테스트 (맨 끝, CLAUDE.md)
+
+- [ ] T074 [US6] backend/src/test/java/com/moa/api/SocialLinkAcceptanceTest.java(새, `@Tag("db")`): US6-AC1~AC9를 `@DisplayName("US6-AC1 …")`으로 하나씩. 019 가입 회원(회원 이메일)을 만들고 같은 이메일의 가짜 구글 신원으로 콜백한다. AC4·AC5는 019 실패 기록(`tb_login_failure`)과 합산, AC6은 관리자 계정·관리자 잠금·탈퇴 유예 셋, AC8은 쿠키 만료(시각)와 그사이 잠김·다른 회원 연결, AC9는 접속 이력 행. 같은 쿠키로 두 번 연동하면 둘째는 A012(한 번 쓰기, Edge Case "동시 요청"). 기존 `SocialLoginAcceptanceTest`의 US1-AC9(다른 소셜 회원의 이메일 → emailInUse) 단언은 그대로 둔다(원칙 V)
+- [ ] T075 [P] [US6] frontend/tests/unit/sign-in-link-page.dom.test.tsx: 아이디·제공자 표시(US6-AC1), 성공 뒤 이동(US6-AC2), A006 문구(US6-AC4), A501 잠금 안내(US6-AC5), A009·A015 "처음부터 다시"(US6-AC8). 360px 넘침은 e2e 화면 검사 목록에 경로를 더할지 구현 때 본다
+- [ ] T076 로컬에서는 `.\gradlew.bat build`, `npm run check`만. [공용](ko.json) 을 바꿨으므로 push 전에 e2e 전체. dbTest는 PR CI
+
+---
+
 ## Dependencies & Execution Order
 
 - Phase 1 → Phase 2 → 스토리. T001은 모든 작업보다 먼저, T002 결과가 T010~T014를 정한다
@@ -188,6 +220,7 @@ description: "소셜 로그인 (social-login) 작업 목록"
 - US5(Phase 6)는 콜백(T022), 확인(T017), `UserGetResponse`(T035) 뒤
 - US4(Phase 7)는 콜백·가입(T021·T025) 뒤
 - Phase 8 → Phase 10(테스트) 순서. Phase 9는 헬퍼 확인이 나오는 대로
+- US6(Phase 11, 2026-12-05 더함)는 019 T039·T035 뒤. T067 → T068 → T069·T070 → T071 → T072·T073 → Phase 12
 - [공용] 작업 16개(T003·T004·T005·T008·T026·T027·T066·T028·T032·T035·T037·T040·T045·T047·T048, T033 해당 시)는 착수 전 보고·승인이 끝나야 시작한다. 보고는 묶어서 한 번에 해도 된다. 공용 파일 11개는 plan.md "공용 파일" 표
 
 ## Parallel Example

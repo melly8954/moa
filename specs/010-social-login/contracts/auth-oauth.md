@@ -10,18 +10,19 @@
 | 코드 | 이름 | HTTP | 언제 |
 |---|---|---|---|
 | A008 | `OAUTH_PROVIDER_DISABLED` | 404 | 모르는 제공자이거나 그 제공자 설정이 없는데 시작·콜백·가입·연결을 부름 (US3-AC3) |
-| A009 | `OAUTH_FAILED` | 400 | state 불일치·만료, 코드 교환 실패, 신원 확인 실패 (US3-AC2) |
+| A009 | `OAUTH_FAILED` | 400 | state 불일치·만료, 코드 교환 실패, 신원 확인 실패 (US3-AC2). 가입 대기·연동 대기 쿠키가 없거나 만료 (US1-AC5, US6-AC8) |
 | A010 | `SOCIAL_LINK_NOT_ALLOWED` | 403 | 관리자·운영자 계정이 연결하려 함 (FR-007, US5-AC7) |
 | A011 | `SOCIAL_MEMBER_ROLE_NOT_ALLOWED` | 409 | 소셜 회원에게 `ADMIN`·업무 역할을 주려 함 (FR-007, US1-AC6) |
 | A012 | `SOCIAL_ACCOUNT_IN_USE` | 409 | 그 소셜 계정이 이미 다른 회원에 연결됨, 또는 동시 가입에서 진 쪽 (US5-AC3) |
 | A013 | `SOCIAL_UNLINK_LAST_METHOD` | 409 | 비밀번호 없는 회원이 마지막 소셜 연결을 해제하려 함 (US5-AC6) |
 | A014 | `SOCIAL_EMAIL_UNVERIFIED` | 400 | 제공자가 이메일을 주지 않거나 인증되지 않은 이메일 (FR-014, US1-AC12, US5-AC10) |
-| A015 | `SOCIAL_EMAIL_IN_USE` | 409 | 다른 회원이 쓰는 이메일 (FR-014, US1-AC9, US5-AC8) |
+| A015 | `SOCIAL_EMAIL_IN_USE` | 409 | 다른 회원이 쓰는 이메일 (FR-014, US1-AC9, US5-AC8). 가입(LOGIN)에서 그 이메일이 연동할 수 있는 기본 회원의 회원 이메일이면 A015가 아니라 연동이다(FR-016). 연동 제출 때 그사이 대상이 연동할 수 없게 됐어도 A015 (US6-AC6·AC8, 2026-12-04) |
 | A016 | `SOCIAL_REJOIN_RESTRICTED` | 403 | 재가입 제한 기록에 걸림 (FR-015, US1-AC10·AC11, US5-AC9) |
 | A017 | `TERMS_NOT_AGREED` | 400 | 필수 약관에 동의하지 않았거나 현재 버전이 아님 (FR-013, US1-AC7) |
 | B201 | `NICKNAME_TAGS_EXHAUSTED` | 409 | 그 닉네임(대소문자 무시)의 태그 9999개가 모두 쓰임 (FR-005, US1-AC14). `009-mypage` contracts와 같은 코드다. 010이 먼저 더한다 (2026-11-19) |
 
 기존 A007 `ACCOUNT_LOCKED`는 잠긴 회원의 소셜 로그인에도 쓴다 (US2-AC2).
+로그인 연동(FR-016, US6)의 비밀번호 확인은 기존 A006 `INVALID_CREDENTIALS`와 019 A501 `LOGIN_TEMPORARILY_LOCKED`(`details.lockedUntil`)를 그대로 쓴다. 새 코드는 없다 (2026-12-04).
 
 ## GET `/api/v1/auth/oauth/providers` — 공개
 
@@ -61,7 +62,8 @@
 | LOGIN, 연결된 회원 있음 | 성공 이력, `AuthTokenService.issue` → 리프레시 쿠키 심기 | `/auth/oauth/done?next=…` (US2-AC1, US5-AC2) |
 | LOGIN, 연결 없음, 이메일 없음·미인증 | 실패 이력 (A014), 회원 안 만듦 | `/sign-in?oauthError=emailUnverified` (US1-AC12) |
 | LOGIN, 연결 없음, 재가입 제한 | 실패 이력 (A016), 회원 안 만듦 | `/sign-in?oauthError=rejoinBlocked` (US1-AC10·AC11) |
-| LOGIN, 연결 없음, 이메일 중복 | 실패 이력 (A015), 회원 안 만듦 | `/sign-in?oauthError=emailInUse` (US1-AC9) |
+| LOGIN, 연결 없음, 이메일이 연동할 수 있는 기본 회원의 회원 이메일 (2026-12-04) | 이력 없음(아직 moa 로그인 시도 전), 회원·연결 안 만듦, `oauth_link` 쿠키 | `/sign-in/link?next=…` (US6-AC1, FR-016) |
+| LOGIN, 연결 없음, 이메일 중복 (그 밖: 다른 소셜 회원, 관리자·운영자, 관리자 잠금, 탈퇴 유예, 회원 이메일이 아닌 이메일) | 실패 이력 (A015), 회원 안 만듦 | `/sign-in?oauthError=emailInUse` (US1-AC9, US6-AC6) |
 | LOGIN, 연결 없음, 확인 통과 | 회원을 만들지 않음, `oauth_signup` 쿠키 | `/sign-up/nickname?next=…` (US1-AC1, US1-AC3, US5-AC4) |
 | LINK, 회원이 관리자·운영자 | 막음 (A010) | `/settings?socialLink=notAllowed` (US5-AC7) |
 | LINK, 이메일 없음·미인증 | 막음 (A014) | `/settings?socialLink=emailUnverified` (US5-AC10) |
@@ -71,7 +73,7 @@
 | LINK, 성공 | 연결 행 만들기 | `/settings?socialLink=linked` (US5-AC1) |
 
 - 콜백은 `oauth_state` 쿠키를 늘 지운다. 경로의 제공자와 쿠키의 제공자가 다르면 state 불일치로 본다
-- 확인 순서는 research R12: 이메일 없음·미인증 → 재가입 제한 → 이메일 중복
+- 확인 순서는 research R12: 이메일 없음·미인증 → 재가입 제한 → 이메일 점유 주인(없으면 가입, 연동할 수 있는 기본 회원이면 연동, 그 밖이면 이메일 중복). 연동 판단은 research R15
 
 ## POST `/api/v1/auth/oauth/sign-up` — 공개 (가입 대기 쿠키 필요)
 
@@ -86,6 +88,28 @@
 - 처리: 가입 확인(R12·R13)을 다시 한 뒤 한 트랜잭션으로 회원·프로필(`nickname_key`, 태그)·연결·약관 동의 2행 (research R14)
 - 200 기존 `POST /api/v1/auth/login`과 같은 응답 모양(`AuthRefreshResponse`) + 리프레시 쿠키. `oauth_signup` 쿠키 지움. 성공 이력
 - 400 V00x 닉네임 검증 실패 / A017 약관 미동의·버전 다름 / A009 가입 대기 쿠키 없음·만료 / A014·A015·A016 쿠키 발급 뒤 상황이 바뀌어 막힘 / 409 A012 동시 가입에서 이미 가입됨 / 409 B201 닉네임 태그가 다 참(가입 대기 쿠키는 그대로, US1-AC14)
+
+## GET `/api/v1/auth/oauth/link` — 공개 (연동 대기 쿠키 필요, 2026-12-04)
+
+연동 화면(`/sign-in/link`)이 보일 내용 (FR-016, US6-AC1, research R15).
+
+- 200 `{ "provider": "GOOGLE", "loginId": "moa_user" }` — 쿠키가 가리키는 대상 회원의 아이디와 제공자. 이메일은 싣지 않는다
+- 400 A009 `oauth_link` 쿠키 없음·만료·위조
+
+## POST `/api/v1/auth/oauth/link` — 공개 (연동 대기 쿠키 필요, 2026-12-04)
+
+대상 회원의 비밀번호를 한 번 맞히면 소셜 계정을 그 회원에 연결하고 로그인시킨다 (FR-016, US6, research R15).
+
+- 요청 `{ "password": "string" }` (빈 값은 V001)
+- 처리 순서
+  1. 쿠키 확인(없거나 만료 A009). 대상 자격 다시 확인(`USER`, 비밀번호 있음, 관리자 잠금·탈퇴 아님, 회원 이메일이 쿠키의 이메일) — 아니면 A015, 비밀번호를 보지 않는다
+  2. 019 시도 세기(`LoginFailureService.reserve`, 키는 대상 회원의 아이디). 잠금 중이면 A501, 비밀번호를 보지 않는다
+  3. 비밀번호 확인. 틀리면 실패 기록(019와 같은 키) 뒤 A006, 다섯째면 A501
+  4. 맞으면 한 트랜잭션에서 자격·이메일 점유를 다시 확인하고 연결 행을 만들고 실패 기록을 지운다. `(provider, subject)` 유일 위반이면 A012
+  5. 토큰 발급
+- 200 기존 `POST /api/v1/auth/login`과 같은 응답(`AuthRefreshResponse`) + 리프레시 쿠키. `oauth_link` 쿠키를 지운다. 접속 이력: 그 제공자의 소셜 로그인 성공 (US6-AC2·AC9)
+- 401 A006 비밀번호가 틀림 (US6-AC4) / 401 A501 `details.lockedUntil`(019 contracts와 같다, US6-AC4·AC5) / 400 A009 쿠키 없음·만료 / 409 A015 그사이 대상이 연동할 수 없게 됨 / 409 A012 그사이 그 소셜 계정이 다른 회원에 연결됨 (US6-AC8). A009·A012·A015면 화면은 "처음부터 다시"와 로그인 화면 길을 보인다
+- 접속 이력: 틀린 비밀번호는 A006, 잠금 중 시도는 A501 (019 research R7 표와 같은 키·코드)
 
 ## POST `/api/v1/users/me/social-accounts/{provider}/link` — 로그인 필요
 
