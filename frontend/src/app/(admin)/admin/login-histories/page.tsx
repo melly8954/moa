@@ -32,9 +32,13 @@ export default function LoginHistoriesPage() {
     placeholderData: keepPreviousData,
   })
 
-  // 실패 사유는 짧게: 아는 코드는 짧은 이름, 모르는 코드는 "실패"
-  const failure = (code?: string | null) =>
-    code && t.has(`failure.${code}` as "failure.A006") ? t(`failure.${code}` as "failure.A006") : t("failed")
+  // 실패 사유는 짧게: 아는 코드는 짧은 이름, 문구 없는 코드는 "실패 (코드)", 코드가 없으면 "실패"
+  const failure = (code?: string | null) => {
+    if (!code) return t("failed")
+    return t.has(`failure.${code}` as "failure.A006")
+      ? t(`failure.${code}` as "failure.A006")
+      : t("failedWithCode", { code })
+  }
 
   const columns: Column<LoginHistory>[] = [
     {
