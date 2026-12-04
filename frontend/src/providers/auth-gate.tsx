@@ -6,7 +6,7 @@ import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { api } from "@/api"
 import { QueryState } from "@/components/kit/query-state"
-import { fetchLandingPath } from "@/components/shell/landing"
+import { fetchLandingPath, replaceAcrossArea } from "@/components/shell/landing"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useErrorMessages } from "@/lib/error-messages"
 import { useMe } from "@/lib/me"
@@ -40,7 +40,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
           if (!fromHome) return
           const path = await fetchLandingPath(queryClient)
           if (path === "/") setLanding(false)
-          else router.replace(path)
+          else replaceAcrossArea(router, path)
         })
         .catch(() => useAuthStore.getState().signOut())
     } else if (status === "expired") {
@@ -49,7 +49,8 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     } else if (status === "signedOut") {
       queryClient.clear()
       const byUser = useAuthStore.getState().signedOutByUser
-      router.replace(byUser ? signInPath() : signInPath(window.location.pathname + window.location.search))
+      // moa 020: 관리 셸에서 로그인 화면(사용자 영역)으로 가면 문서 이동이다 (research R2)
+      replaceAcrossArea(router, byUser ? signInPath() : signInPath(window.location.pathname + window.location.search))
     }
   }, [status, router, queryClient, errorMessage])
 

@@ -42,8 +42,8 @@ description: "UI 기반 (ui-foundation) 작업 목록"
 
 ## Phase 1: Setup
 
-- [ ] T001 dev에서 `feat/020-ui-foundation` 브랜치를 딴다 (docs PR 병합 뒤)
-- [ ] T002 [P] 지금 관리 셸의 기준값을 기록한다: `FE/app/theme.css`의 `:root`·`.dark`에서 `--background`, `--foreground`, `--primary`, `--ring`, `--radius` 값과 `FE/app/layout-tokens.css`의 `--header-height`를 `frontend/e2e/support/admin-baseline.ts`에 상수로 옮긴다 (research.md R13, T053이 쓴다)
+- [x] T001 dev에서 `feat/020-ui-foundation` 브랜치를 딴다 (docs PR 병합 뒤)
+- [x] T002 [P] 지금 관리 셸의 기준값을 기록한다: `FE/app/theme.css`의 `:root`·`.dark`에서 `--background`, `--foreground`, `--primary`, `--ring`, `--radius` 값과 `FE/app/layout-tokens.css`의 `--header-height`를 `frontend/e2e/support/admin-baseline.ts`에 상수로 옮긴다 (research.md R13, T053이 쓴다)
 
 ---
 
@@ -53,7 +53,7 @@ description: "UI 기반 (ui-foundation) 작업 목록"
 
 ### 글꼴
 
-- [ ] T003 `FE/app/layout.tsx`에서 `next/font/google`로 세 벌을 더 받는다 (research.md R4, DS 2장)
+- [x] T003 `FE/app/layout.tsx`에서 `next/font/google`로 세 벌을 더 받는다 (research.md R4, DS 2장)
   - `IBM_Plex_Sans_KR({ variable: "--font-plex-kr", weight: ["400","500","700"], display: "swap", preload: false })`
   - `Chakra_Petch({ variable: "--font-chakra", weight: ["600","700"], subsets: ["latin"], display: "swap" })`
   - `IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400","500"], subsets: ["latin"], display: "swap", preload: false })`
@@ -62,55 +62,55 @@ description: "UI 기반 (ui-foundation) 작업 목록"
 
 ### 범위와 토큰
 
-- [ ] T004 `FE/app/theme.css`에 사용자 화면 범위 값을 둔다 (DS 4.1절, data-model.md 4)
+- [x] T004 `FE/app/theme.css`에 사용자 화면 범위 값을 둔다 (DS 4.1절, data-model.md 4)
   - 파일 머리 주석: "관리 셸은 shadcn/ui neutral 기본값(:root, .dark), 사용자 화면은 moa 테마(:root:has([data-ui=\"moa\"]), 020)"
   - `:root:has([data-ui="moa"]) { 밝게 값 }`, `:root.dark:has([data-ui="moa"]) { 어둡게 값 }`. 값은 DS 4.1절 표 그대로. 어둡게 면 차례 `rail` #0D0D0F → `sidebar` #151518 → `background` #1A1A1E → `card` #202025 → `popover` #24242A → `muted` #26262C → `accent` #2C2C33, 글자 #ECECEF
   - 범위 안에서 `--radius: 0.125rem`(2px, DS 5장 모서리), `--font-sans: var(--font-plex-kr), "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif`, `--font-heading: var(--font-sans)`, `--font-mono: var(--font-plex-mono), ui-monospace, "SF Mono", Menlo, monospace`
   - 새 토큰 `signal`, `signal-foreground`, `signal-strong`, `rail`, `rail-foreground`, `warning`, `warning-strong`, `info`, `info-strong`, `scrim`, `scrim-foreground`, `discord`, `discord-foreground`, `google`, `google-foreground`, `google-border`을 범위 안 값과 함께 `:root`·`.dark`에도 같은 이름으로 둔다(클래스가 깨지지 않게, 관리 화면 코드는 쓰지 않는다). `success-strong`은 이미 있다
   - 지금 `:root`·`.dark` 값은 한 글자도 바꾸지 않는다
-- [ ] T005 `FE/app/globals.css`를 고친다 (DS 14장)
+- [x] T005 `FE/app/globals.css`를 고친다 (DS 14장)
   - `@theme inline`에 새 색 토큰 `--color-<이름>`, `--font-display: var(--font-chakra), var(--font-sans)`, `--font-mono: var(--font-mono)`(지금 `var(--font-geist-mono)` 줄은 `:root`에서 `--font-mono: var(--font-geist-mono)`로 옮겨 관리 셸 값 유지), 글자 크기 `--text-meta`·`--text-body`·`--text-title-sm`·`--text-display`·`--text-hero`와 각 `--line-height`(DS 3장 값)
   - 범위 포커스 규칙: `:root:has([data-ui="moa"]) :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }` (research.md R11)
   - 범위 동작 줄이기 규칙: `@media (prefers-reduced-motion: reduce) { :root:has([data-ui="moa"]) *, ... { animation-duration: 0.01ms; transition-property: opacity; } }`의 꼴로 미끄러짐·커짐을 끈다 (FR-015, DS 5장 움직임)
-- [ ] T006 [P] `FE/app/layout-tokens.css`에 배치 상수를 더한다 (research.md R5, DS 6.1절)
+- [x] T006 [P] `FE/app/layout-tokens.css`에 배치 상수를 더한다 (research.md R5, DS 6.1절)
   - `:root`에 `--nav-width: 16.25rem`, `--nav-width-compact: 4.5rem`, `--content-gap: 1.5rem`, `--aside-width: 20rem`, `--feed-max-width: 37.5rem`, `--wide-max-width: 58.5rem`, `--tabbar-height: 3.5rem`, `--landing-column: 18.75rem`
   - `:root:has([data-ui="moa"]) { --header-height: 3rem; }`. 관리 셸의 `--header-height: 3.5rem`, `--rail-width`, `--panel-width`는 그대로
   - DS 5장 움직임 토큰(시간·곡선)을 더한다
 
 ### 영역별 화면 모드
 
-- [ ] T007 `FE/providers/theme-area.tsx`를 만든다 (research.md R2, contracts/areas-and-routes.md "영역")
+- [x] T007 `FE/providers/theme-area.tsx`를 만든다 (research.md R2, contracts/areas-and-routes.md "영역")
   - `ThemeArea({ area: "moa" | "admin", children })`. `ThemeProvider attribute="class" enableSystem disableTransitionOnChange`
   - `moa`: `storageKey="moa-theme"`, `defaultTheme="dark"`, `<div data-ui="moa" className="contents">`로 children을 감싼다
   - `admin`: `storageKey="theme"`, `defaultTheme="system"`. 범위 표시 없음
   - 안에 `<Toaster richColors position="bottom-right" />`를 둔다(테마를 읽어야 하므로 공급자 안)
   - 주석: "next-themes는 겹친 공급자를 무시한다. 한 화면에 ThemeArea는 하나다"
-- [ ] T008 `FE/providers/app-providers.tsx`에서 `ThemeProvider`와 `Toaster`를 뺀다. `ConfirmHost`, `RealtimeToasts`, `TooltipProvider`, `QueryClientProvider`, `RealtimeProvider`는 그대로. 머리 주석을 고친다 (T007에 의존)
-- [ ] T009 라우트 묶음 레이아웃을 영역으로 감싼다 (T007에 의존, contracts/areas-and-routes.md "영역")
+- [x] T008 `FE/providers/app-providers.tsx`에서 `ThemeProvider`와 `Toaster`를 뺀다. `ConfirmHost`, `RealtimeToasts`, `TooltipProvider`, `QueryClientProvider`, `RealtimeProvider`는 그대로. 머리 주석을 고친다 (T007에 의존)
+- [x] T009 라우트 묶음 레이아웃을 영역으로 감싼다 (T007에 의존, contracts/areas-and-routes.md "영역")
   - `FE/app/(admin)/layout.tsx`: `ThemeArea area="admin"`
   - `FE/app/(dev)/layout.tsx`를 만든다: `ThemeArea area="admin"` (지금 개발 화면 모양 그대로)
   - `FE/app/(user)/layout.tsx`, `FE/app/(public)/layout.tsx`, `FE/app/(legal)/layout.tsx`: `ThemeArea area="moa"`
   - `FE/app/(account)/layout.tsx`: 서버에서 `cookies()`의 `moa_session`이 `admin`이면 `admin`, 아니면 `moa` (T010의 이름 상수를 쓴다)
   - `FE/app/not-found.tsx`, `FE/app/error.tsx`: `ThemeArea area="moa"`로 감싼다. `global-error.tsx`는 자기 `<html>`을 그리므로 그 안에서 같은 영역으로
-- [ ] T010 [P] `FE/lib/session-hint.ts`를 만든다 (research.md R3, data-model.md 2)
+- [x] T010 [P] `FE/lib/session-hint.ts`를 만든다 (research.md R3, data-model.md 2)
   - `SESSION_HINT_COOKIE = "moa_session"`, 값 타입 `"member" | "admin"`
   - `writeSessionHint(role)`: `Path=/; Max-Age=1209600; SameSite=Lax`, https면 `Secure`. `role === "ADMIN"`이면 `admin`, 아니면 `member`
   - `clearSessionHint()`, 서버용 `readSessionHint(cookieStore)`
   - 주석: "화면 고르기 표시일 뿐 비밀값이 아니다. 권한 판단에 쓰지 않는다 (원칙 VI, 020 R3)"
-- [ ] T011 세션 표시를 쓰고 지우는 곳을 잇는다 (T010에 의존, contracts/areas-and-routes.md "세션 표시 쿠키를 쓰고 지우는 곳")
+- [x] T011 세션 표시를 쓰고 지우는 곳을 잇는다 (T010에 의존, contracts/areas-and-routes.md "세션 표시 쿠키를 쓰고 지우는 곳")
   - 쓰기: `FE/lib/me.ts` 내 정보 쿼리가 성공하면 `writeSessionHint(me.role)` (로그인·재발급 모두 여기를 지난다). `FE/app/(public)/sign-in/page.tsx`, `FE/app/(public)/auth/oauth/done/page.tsx`, `FE/app/(public)/sign-up/nickname/page.tsx`는 `fetchLandingPath`로 내 정보를 읽은 뒤 이동하므로, 이동 전에 쿠키가 쓰였는지 확인한다(쿼리 성공 콜백이 아니라 `fetchLandingPath` 안에서 쓰는 쪽이 확실하면 `FE/components/shell/landing.ts`에서 쓴다)
   - 지우기: `FE/stores/auth.ts`의 `signOut`·`expire`에서 `clearSessionHint()`
   - 영역을 건너는 이동: 관리자 로그인을 마치고 `/admin`으로 갈 때(`landingPath`가 `ADMIN_HOME`), `FE/app/(public)/sign-in/page.tsx`·`auth/oauth/done`은 `router.replace` 대신 `window.location.assign`을 쓴다. 관리 셸 로그아웃 뒤 로그인 화면 이동도 문서 이동이다(`FE/providers/auth-gate.tsx`에서 관리 영역일 때) (research.md R2)
 
 ### 공용 컴포넌트
 
-- [ ] T012 [P] `FE/components/ui/button.tsx`에 `signal` 종류를 더한다: `bg-signal text-signal-foreground hover:bg-signal/90`. 기존 종류는 그대로. `// moa: 시그널 단추 (020 FR-011, 키트로 옮길 것)`
-- [ ] T013 [P] `FE/components/menu/icons.ts`에 `bell`(lucide `Bell`)이 없으면 더한다 (research.md R7)
+- [x] T012 [P] `FE/components/ui/button.tsx`에 `signal` 종류를 더한다: `bg-signal text-signal-foreground hover:bg-signal/90`. 기존 종류는 그대로. `// moa: 시그널 단추 (020 FR-011, 키트로 옮길 것)`
+- [x] T013 [P] `FE/components/menu/icons.ts`에 `bell`(lucide `Bell`)이 없으면 더한다 (research.md R7)
 
 ### 백엔드: 알림 메뉴
 
-- [ ] T014 [P] `BE/api/screen/NotificationScreens.java`를 만든다: `ScreenDefinition.user("NOTIFICATIONS", "알림", "/notifications", true)`, `@Order`는 기존 `*Screens`의 다음 값. 클래스 주석에 020 FR-006, research.md R7
-- [ ] T015 [P] `MIG/V<다음 번호>__ui_foundation.sql`을 만든다(번호는 PR 직전에 정한다. 지금 마지막 V16). `tb_menu`에 한 행: `parent_id` NULL, `name` '알림', `screen_key` 'NOTIFICATIONS', `icon` 'bell', `sort_order` 35, `enabled` TRUE, `audience` 'USER', `visibility` 'MEMBER'. V15처럼 `WHERE NOT EXISTS (... screen_key = 'NOTIFICATIONS' AND deleted_at IS NULL)`. 기존 행은 고치지 않는다 (`docs/db.md`, data-model.md 1)
+- [x] T014 [P] `BE/api/screen/NotificationScreens.java`를 만든다: `ScreenDefinition.user("NOTIFICATIONS", "알림", "/notifications", true)`, `@Order`는 기존 `*Screens`의 다음 값. 클래스 주석에 020 FR-006, research.md R7
+- [x] T015 [P] `MIG/V<다음 번호>__ui_foundation.sql`을 만든다(번호는 PR 직전에 정한다. 지금 마지막 V16). `tb_menu`에 한 행: `parent_id` NULL, `name` '알림', `screen_key` 'NOTIFICATIONS', `icon` 'bell', `sort_order` 35, `enabled` TRUE, `audience` 'USER', `visibility` 'MEMBER'. V15처럼 `WHERE NOT EXISTS (... screen_key = 'NOTIFICATIONS' AND deleted_at IS NULL)`. 기존 행은 고치지 않는다 (`docs/db.md`, data-model.md 1)
 
 **Checkpoint**: 사용자 화면이 어둡게·Plex 글꼴·2px 모서리로, 관리 화면은 그대로 보인다. 셸 모양은 아직 예전 사이드바다
 
