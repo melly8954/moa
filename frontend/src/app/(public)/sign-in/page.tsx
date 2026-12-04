@@ -11,7 +11,7 @@ import { toApiError } from "@/api/error"
 import { OAuthErrorAlert } from "@/components/auth/oauth-error-alert"
 import { LegalFooter } from "@/components/legal/legal-footer"
 import { WithdrawalNotice } from "@/components/auth/withdrawal-notice"
-import { fetchLandingPath } from "@/components/shell/landing"
+import { fetchLandingPath, replaceAcrossArea } from "@/components/shell/landing"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -54,11 +54,8 @@ export default function SignInPage() {
       // 로그인이 필요한 화면에서 왔으면 그 화면으로 돌아간다 (?next=, 같은 사이트 경로만)
       // 아니면 관리자 계정은 관리 셸, 회원은 사용자 셸 첫 화면 (moa: specs/001-admin-menus FR-006, 2026-11-21)
       const next = currentNextPath()
-      if (next) {
-        router.replace(next)
-        return
-      }
-      router.replace(await fetchLandingPath(queryClient))
+      // moa 020: 관리 셸로 가면 문서 이동이다 (화면 모드 공급자가 다르다, research R2)
+      replaceAcrossArea(router, next ?? (await fetchLandingPath(queryClient)))
     } catch (error) {
       const apiError = toApiError(error)
       // moa: 비밀번호가 맞은 탈퇴 회원(A401). 서버가 복구 쿠키를 심었다. 복구 화면으로 (specs/018-member-withdrawal US2-AC2)

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { useEffect } from "react"
 import { api } from "@/api"
-import { fetchLandingPath } from "@/components/shell/landing"
+import { fetchLandingPath, replaceAcrossArea } from "@/components/shell/landing"
 import { Spinner } from "@/components/ui/spinner"
 import { currentNextPath } from "@/lib/next-path"
 
@@ -25,7 +25,7 @@ export default function OAuthDonePage() {
         // 재발급이 useAuthStore.signIn을 부른다. 동시에 두 번 불려도 요청은 하나다 (api/client.ts)
         await api.v1.auth.refresh()
         const next = currentNextPath() ?? (await fetchLandingPath(queryClient))
-        if (!cancelled) router.replace(next)
+        if (!cancelled) replaceAcrossArea(router, next)
       } catch {
         if (!cancelled) router.replace("/sign-in?oauthError=failed")
       }

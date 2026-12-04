@@ -17,6 +17,8 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive/10 text-destructive-strong hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
+        // moa: 시그널 단추. 한 영역의 가장 중요한 행동 하나에만 (specs/020-ui-foundation FR-011, design-system.md 7장. 키트로 옮길 것)
+        signal: "bg-signal text-signal-foreground hover:bg-signal/90",
       },
       size: {
         default:

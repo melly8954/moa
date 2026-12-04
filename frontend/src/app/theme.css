@@ -1,4 +1,9 @@
 /*
+ * moa 020: 관리 셸은 shadcn/ui neutral 기본값(아래 :root, .dark), 사용자 화면은 moa 테마(맨 아래 :root:has([data-ui="moa"])).
+ *   사용자 화면의 레이아웃(providers/theme-area.tsx)이 data-ui="moa" 표시 요소를 그리면 문서 뿌리의 값이 바뀐다.
+ *   창·메뉴·토스트처럼 body 아래로 떠서 그려지는 층도 같은 값을 쓴다 (specs/020-ui-foundation FR-022, research R1)
+ *   값은 specs/020-ui-foundation/design-system.md 4장이 정본이다. 이 파일은 색 검사가 보지 않아 hex로 적는다
+ *
  * default 테마: shadcn/ui neutral 기본값 (shadcn CLI 4.21, 프리셋 base-nova에서 확인).
  * 변수 이름은 모든 테마가 같아야 한다 (README 테마 추가 규칙).
  * 프로젝트에서는 frontend/app/theme.css로 복사하고, globals.css가 이 파일을 불러온다.
@@ -80,4 +85,153 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+}
+
+/* moa 020: 새 토큰을 범위 밖(관리 셸)에도 둔다. 클래스가 깨지지 않게 하려는 것이고, 관리 화면 코드는 쓰지 않는다 */
+:root {
+  /* 고정폭 글꼴. 관리 셸은 Geist Mono, 사용자 화면은 아래 범위에서 IBM Plex Mono (globals.css --font-mono) */
+  --font-code: var(--font-geist-mono);
+  /* 그림 위 글자 깔기 (숏폼 조회수 등, design-system.md 6.3). 두 모드 같다 */
+  --scrim: oklch(0 0 0 / 0.6);
+  --scrim-foreground: #FFFFFF;
+  --warning: #DC6803;
+  --warning-strong: #B54708;
+  --info: #2E6FE0;
+  --info-strong: #1D5FD1;
+  --signal: #C6F135;
+  --signal-foreground: #17171A;
+  --signal-strong: #4D6B00;
+  --rail: #E8E8ED;
+  --rail-foreground: #5E5E6A;
+  --discord: #5865F2;
+  --discord-foreground: #FFFFFF;
+  --google: #FFFFFF;
+  --google-foreground: #1F1F1F;
+  --google-border: #747775;
+}
+
+.dark {
+  --warning: #FDB022;
+  --warning-strong: #FDB022;
+  --info: #5BA3FF;
+  --info-strong: #5BA3FF;
+  --signal: #C6F135;
+  --signal-foreground: #17171A;
+  --signal-strong: #C6F135;
+  --rail: #0D0D0F;
+  --rail-foreground: #A1A1AB;
+  --discord: #5865F2;
+  --discord-foreground: #FFFFFF;
+  --google: #131314;
+  --google-foreground: #E3E3E3;
+  --google-border: #8E918F;
+}
+
+/* moa 020: 사용자 화면 범위 (specs/020-ui-foundation design-system.md 4.1). 밝게 값
+ *   모서리 2px(각진 화면, 5장), 글꼴 IBM Plex Sans KR·IBM Plex Mono (2장) */
+:root:has([data-ui="moa"]) {
+  --radius: 0.125rem;
+  --font-sans: var(--font-plex-kr), "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  --font-code: var(--font-plex-mono), ui-monospace, "SF Mono", Menlo, monospace;
+  --background: #FFFFFF;
+  --foreground: #17171A;
+  --card: #FFFFFF;
+  --card-foreground: #17171A;
+  --popover: #FFFFFF;
+  --popover-foreground: #17171A;
+  --primary: #17171A;
+  --primary-foreground: #FFFFFF;
+  --secondary: #F0F0F3;
+  --secondary-foreground: #17171A;
+  --muted: #F0F0F3;
+  --muted-foreground: #5E5E6A;
+  --accent: #EBEBEF;
+  --accent-foreground: #17171A;
+  --destructive: #D92D20;
+  --destructive-strong: #B42318;
+  --success: #079455;
+  --success-strong: #067647;
+  --warning: #DC6803;
+  --warning-strong: #B54708;
+  --info: #2E6FE0;
+  --info-strong: #1D5FD1;
+  --border: #E2E2E8;
+  --input: #8A8A96;
+  --ring: #4D6B00;
+  --signal: #C6F135;
+  --signal-foreground: #17171A;
+  --signal-strong: #4D6B00;
+  --rail: #E8E8ED;
+  --rail-foreground: #5E5E6A;
+  --chart-1: #4D6B00;
+  --chart-2: #2E6FE0;
+  --chart-3: #DC6803;
+  --chart-4: #079455;
+  --chart-5: #5E5E6A;
+  --sidebar: #F4F4F6;
+  --sidebar-foreground: #17171A;
+  --sidebar-primary: #17171A;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #E8E8ED;
+  --sidebar-accent-foreground: #17171A;
+  --sidebar-border: #E2E2E8;
+  --sidebar-ring: #4D6B00;
+  --discord: #5865F2;
+  --discord-foreground: #FFFFFF;
+  --google: #FFFFFF;
+  --google-foreground: #1F1F1F;
+  --google-border: #747775;
+}
+
+/* moa 020: 사용자 화면 범위의 어둡게 값. 순수 검정 없이 흑연색 단계로 층을 나눈다
+ *   rail #0D0D0F → sidebar #151518 → background #1A1A1E → card #202025 → popover #24242A → muted #26262C → accent #2C2C33 */
+:root.dark:has([data-ui="moa"]) {
+  --background: #1A1A1E;
+  --foreground: #ECECEF;
+  --card: #202025;
+  --card-foreground: #ECECEF;
+  --popover: #24242A;
+  --popover-foreground: #ECECEF;
+  --primary: #ECECEF;
+  --primary-foreground: #17171A;
+  --secondary: #26262C;
+  --secondary-foreground: #ECECEF;
+  --muted: #26262C;
+  --muted-foreground: #A1A1AB;
+  --accent: #2C2C33;
+  --accent-foreground: #ECECEF;
+  --destructive: #F97066;
+  --destructive-strong: #FDA29B;
+  --success: #32D583;
+  --success-strong: #32D583;
+  --warning: #FDB022;
+  --warning-strong: #FDB022;
+  --info: #5BA3FF;
+  --info-strong: #5BA3FF;
+  --border: #2E2E35;
+  --input: #6E6E7A;
+  --ring: #C6F135;
+  --signal: #C6F135;
+  --signal-foreground: #17171A;
+  --signal-strong: #C6F135;
+  --rail: #0D0D0F;
+  --rail-foreground: #A1A1AB;
+  --chart-1: #C6F135;
+  --chart-2: #5BA3FF;
+  --chart-3: #FDB022;
+  --chart-4: #32D583;
+  --chart-5: #A1A1AB;
+  --sidebar: #151518;
+  --sidebar-foreground: #ECECEF;
+  --sidebar-primary: #ECECEF;
+  --sidebar-primary-foreground: #17171A;
+  --sidebar-accent: #24242A;
+  --sidebar-accent-foreground: #ECECEF;
+  --sidebar-border: #2E2E35;
+  --sidebar-ring: #C6F135;
+  --discord: #5865F2;
+  --discord-foreground: #FFFFFF;
+  --google: #131314;
+  --google-foreground: #E3E3E3;
+  --google-border: #8E918F;
 }

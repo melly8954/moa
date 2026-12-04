@@ -1,6 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query"
-import { api } from "@/api"
-import { ME_QUERY_KEY } from "@/lib/me"
+import { fetchMe, ME_QUERY_KEY } from "@/lib/me"
 import type { MyMenu } from "@/types/menu"
 import type { Role } from "@/types/user"
 
@@ -28,6 +27,16 @@ export function landingPath(role: Role | undefined): string {
 
 // 내 정보를 읽어 첫 화면을 정한다. 읽지 못하면 사용자 셸 첫 화면 (권한은 화면마다 API가 막는다)
 export async function fetchLandingPath(queryClient: QueryClient): Promise<string> {
-  const me = await queryClient.fetchQuery({ queryKey: ME_QUERY_KEY, queryFn: api.v1.user.me }).catch(() => undefined)
+  const me = await queryClient.fetchQuery({ queryKey: ME_QUERY_KEY, queryFn: fetchMe }).catch(() => undefined)
   return landingPath(me?.role)
+}
+
+// 사용자 화면과 관리 셸은 화면 모드 공급자가 따로다 (moa 020 research R2). 둘을 건너는 이동은 문서 이동으로 한다
+//   클라이언트 이동이면 새 공급자가 값을 붙이기 전 한 장면이 앞 영역의 화면 모드로 보일 수 있다
+//   지금 화면이 사용자 영역인지는 범위 표시 요소(data-ui="moa")가 있는지로 안다
+export function replaceAcrossArea(router: { replace: (href: string) => void }, path: string) {
+  const fromUser = document.querySelector('[data-ui="moa"]') !== null
+  const toAdmin = path === ADMIN_HOME || path.startsWith(`${ADMIN_HOME}/`)
+  if (fromUser === toAdmin) window.location.assign(path)
+  else router.replace(path)
 }
