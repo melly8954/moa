@@ -246,7 +246,7 @@ description: "UI 기반 (ui-foundation) 작업 목록"
 
 ### 백엔드
 
-- [ ] T044 `BT/api/AdminMenusAcceptanceTest.java`의 사용자 메뉴 기대값을 001 FR-007 표(알림 더함)에 맞춘다. 001 spec 표와 US2-AC4·US3-AC1은 docs PR에서 먼저 고쳤다 (원칙 V)
+- [x] T044 `BT/api/AdminMenusAcceptanceTest.java`의 사용자 메뉴 기대값을 001 FR-007 표(알림 더함)에 맞춘다. 001 spec 표와 US2-AC4·US3-AC1은 docs PR에서 먼저 고쳤다 (원칙 V)
   - 로그인한 회원: "홈", "공지", "모집", ("이벤트" 시험 메뉴), "알림", "내 파티", "고객센터". 로그인 안 함: "알림"(회원만) 없음
   - 메뉴 관리 목록(US3-AC1)의 사용자 메뉴에 "알림"
   - 연결 화면 목록을 보는 테스트가 있으면 `NOTIFICATIONS`를 더한다
