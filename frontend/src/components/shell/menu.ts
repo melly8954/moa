@@ -70,6 +70,11 @@ export function isActive(item: MenuItem, pathname: string): boolean {
   return item.children?.some((child) => isActive(child, pathname)) ?? false
 }
 
+// 메뉴가 가리키는 주소. 주소 없는 묶음은 첫 하위 메뉴 주소 (moa 020: 사용자 셸 메뉴 띠는 묶음도 링크 한 줄이다)
+export function menuHref(item: MenuItem): string | undefined {
+  return item.href ?? item.children?.map(menuHref).find(Boolean)
+}
+
 // 헤더에 보일 위치. 가장 깊이 맞는 메뉴 (맞는 메뉴가 없으면 undefined)
 export function screenTitle(menu: MenuItem[], pathname: string): MenuItem | undefined {
   for (const item of menu) {

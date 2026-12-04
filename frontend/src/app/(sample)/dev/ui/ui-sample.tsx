@@ -3,6 +3,7 @@
 import { RotateCw } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { PageHeader } from "@/components/kit/page-header"
+import { StatusText } from "@/components/kit/status-text"
 import { CountBadge } from "@/components/shell/moa/nav-band"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -27,6 +28,14 @@ export function UiSample() {
           <CountBadge count={3} />
           <CountBadge count={120} />
           <span className="font-mono text-meta text-muted-foreground">#0421</span>
+        </div>
+      </Section>
+      <Section title={t("status")}>
+        {/* 상태는 색과 함께 글자로도 보인다 (FR-011, US3-AC3) */}
+        <div className="flex flex-wrap gap-4 text-sm">
+          <StatusText tone="positive">{t("statusDone")}</StatusText>
+          <StatusText tone="negative">{t("statusFailed")}</StatusText>
+          <StatusText>{t("statusWaiting")}</StatusText>
         </div>
       </Section>
       <Section title={t("loading")}>

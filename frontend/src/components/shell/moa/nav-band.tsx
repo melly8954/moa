@@ -8,7 +8,7 @@ import { toast } from "sonner"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { SITE } from "@/lib/site"
 import { cn } from "@/lib/utils"
-import { isActive, type MenuItem } from "../menu"
+import { isActive, menuHref, type MenuItem } from "../menu"
 import { ProfileRow } from "./profile-row"
 
 // 메뉴 띠 (moa: specs/020-ui-foundation FR-005·FR-006, contracts/user-shell.md "메뉴 띠", design-system.md 6.2절)
@@ -112,7 +112,7 @@ function NavLink({ item, compact, onNavigate }: { item: MenuItem; compact: boole
     </button>
   ) : (
     <Link
-      href={item.href ?? "/"}
+      href={menuHref(item) ?? "/"}
       aria-label={name}
       aria-current={current ? "page" : undefined}
       className={className}

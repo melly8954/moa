@@ -8,7 +8,7 @@ import { useState } from "react"
 import { Sheet, SheetClose, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { SITE } from "@/lib/site"
 import { cn } from "@/lib/utils"
-import { isActive, screenTitle, type MenuItem } from "../menu"
+import { isActive, menuHref, screenTitle, type MenuItem } from "../menu"
 import { CountBadge, NavContent } from "./nav-band"
 import { ProfileRow } from "./profile-row"
 
@@ -38,7 +38,7 @@ export function MobileTabBar({ menu }: { menu: MenuItem[] }) {
   const t = useTranslations("shell")
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
-  const tabs = menu.filter((item) => item.href && !item.locked).slice(0, TAB_COUNT)
+  const tabs = menu.filter((item) => menuHref(item) && !item.locked).slice(0, TAB_COUNT)
   const tab = "relative flex flex-1 flex-col items-center justify-center gap-0.5 text-xs"
   return (
     <>
@@ -54,7 +54,7 @@ export function MobileTabBar({ menu }: { menu: MenuItem[] }) {
           return (
             <Link
               key={item.key}
-              href={item.href!}
+              href={menuHref(item)!}
               aria-current={current ? "page" : undefined}
               aria-label={extra ? `${item.label}, ${extra}` : item.label}
               className={cn(tab, current ? "font-bold text-foreground" : "text-muted-foreground")}

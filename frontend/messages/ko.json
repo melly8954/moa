@@ -103,7 +103,7 @@
     "more": "더보기",
     "closeDrawer": "메뉴 닫기",
     "tabs": "{name} 하위 메뉴",
-    "unreadCount": "안 읽음 {count}개",
+    "unreadCount": "안 읽은 알림 {count}개",
     "profileMenu": {
       "open": "{name} 계정 메뉴",
       "profile": "내 프로필",
@@ -1410,6 +1410,10 @@
       "second": "인기 숏폼",
       "item": "견본 항목 {n}",
       "meta": "{n}분 전"
-    }
+    },
+    "status": "상태",
+    "statusDone": "완료",
+    "statusFailed": "실패",
+    "statusWaiting": "대기"
   }
 }
