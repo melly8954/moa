@@ -40,6 +40,7 @@
 - 요청 `{ "email": "a@b.com", "code": "123456" }`
 - 200 `{ "loginId": "moa_user" }` + `Set-Cookie: password_reset=…; HttpOnly; SameSite=Strict; Path=/api/v1/auth/password-reset; Max-Age=1800`
 - 오류: `B501`, `B502`, `B503`. 메일을 받지 않은 이메일도 같은 규칙(행이 있으므로 `B501`→5번이면 `B503`, 10분 뒤 `B502`)이다
+- 오류: 401 `A503` — 코드를 맞혔지만 메일을 보낸 뒤 그 회원이 재설정 대상에서 빠졌을 때(탈퇴·지움, 관리자 잠금, 비밀번호 없음. research R10 메일 대상). 아이디를 보이지 않고 쿠키도 심지 않는다. 코드를 맞힌 사람에게만 가므로 계정 유무가 새지 않는다 (FR-014)
 
 ### `POST /api/v1/auth/password-reset`
 

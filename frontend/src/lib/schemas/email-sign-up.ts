@@ -62,3 +62,28 @@ export const emailSignUpSchema = z
   })
 
 export type EmailSignUpInput = z.infer<typeof emailSignUpSchema>
+
+// moa: 비밀번호 재설정 2단계 (specs/019-basic-signup US3-AC3·AC4). 규칙은 가입 비밀번호와 같다(FR-004)
+// 아이디는 코드를 맞힌 뒤 서버가 알려 준 값이다. 같은 비밀번호를 막는다
+export const passwordResetSchema = (loginId: string) =>
+  z
+    .object({
+      newPassword: z
+        .string()
+        .refine((v) => v.length > 0, "emailAuth.signUp.passwordRequired")
+        .refine(
+          (v) => v.length === 0 || (v.length >= 8 && v.length <= 100 && hasLetter(v) && hasDigit(v)),
+          "emailAuth.signUp.passwordRule",
+        ),
+      newPasswordConfirm: z.string(),
+    })
+    .refine((v) => v.newPassword.length === 0 || v.newPassword.toLowerCase() !== loginId.toLowerCase(), {
+      message: "emailAuth.signUp.passwordSameAsLoginId",
+      path: ["newPassword"],
+    })
+    .refine((v) => v.newPassword === v.newPasswordConfirm, {
+      message: "emailAuth.signUp.passwordMismatch",
+      path: ["newPasswordConfirm"],
+    })
+
+export type PasswordResetInput = z.infer<ReturnType<typeof passwordResetSchema>>

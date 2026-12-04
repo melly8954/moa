@@ -236,6 +236,29 @@ class EmailSignupAcceptanceTest extends AcceptanceTest {
 	}
 
 	@Test
+	@DisplayName("US2-AC3 같은 이메일로 1시간 안에 가입·재설정 코드를 합쳐 5번 받았으면 여섯째는 메일이 가지 않고 B505다")
+	void hourlyLimitCountsSignupAndReset() {
+		String[] paths = {EMAIL_CODES, "/api/v1/auth/password-reset/email-codes", EMAIL_CODES,
+			"/api/v1/auth/password-reset/email-codes", EMAIL_CODES};
+		for (String path : paths) {
+			assertThat(mvc.post().uri(path).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"email\":\"" + EMAIL + "\"}").exchange()).hasStatus(202);
+			// 다시 받기 간격(60초)만 지나게 한다. 다섯 번 모두 1시간 안이다
+			jdbcTemplate
+				.update("update tb_email_verification set created_at = date_sub(created_at, interval 61 second)");
+		}
+		waitForMail(EMAIL);
+		pauseMillis(300);
+		int mailsBefore = mailSender.mails().size();
+
+		MvcTestResult sixth = requestCode(EMAIL);
+
+		assertThat(sixth).hasStatus(429).bodyJson().extractingPath("$.code").isEqualTo("B505");
+		pauseMillis(300);
+		assertThat(mailSender.mails()).hasSize(mailsBefore);
+	}
+
+	@Test
 	@DisplayName("US2-AC4 코드를 다시 받은 뒤 앞서 받은 코드를 넣으면 인증되지 않는다 (마지막 코드만 쓴다)")
 	void previousCodeIsRevoked() {
 		requestCode(EMAIL);
