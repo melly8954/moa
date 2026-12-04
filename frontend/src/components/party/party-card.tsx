@@ -86,7 +86,7 @@ export function PartyCard({ party }: { party: PartySummary }) {
   return (
     <Link
       href={`/parties/${party.id}`}
-      className="block rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="block rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <Card className="h-full transition-colors hover:bg-muted/50">
         <CardHeader>

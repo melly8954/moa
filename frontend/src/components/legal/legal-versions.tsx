@@ -39,13 +39,13 @@ export function LegalVersions({
         />
       </button>
       {open && (
-        <ul id={listId} className="flex flex-col divide-y rounded-md border text-sm">
+        <ul id={listId} className="flex flex-col divide-y rounded-lg border text-sm">
           {versions.map((item) => (
             <li key={item.version}>
               <Link
                 href={legalPath(document, item.version)}
                 aria-current={item.version === viewing ? "page" : undefined}
-                className="flex flex-wrap items-center gap-2 px-3 py-2 hover:bg-muted aria-[current=page]:font-semibold"
+                className="flex flex-wrap items-center gap-2 px-3 py-2 hover:bg-muted aria-[current=page]:font-bold"
               >
                 <span>{t("effectiveOn", { date: item.effectiveDate })}</span>
                 <span className="text-muted-foreground">{t("versionName", { version: item.version })}</span>

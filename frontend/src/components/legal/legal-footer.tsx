@@ -17,7 +17,7 @@ export function LegalFooter({ newTab, className }: { newTab?: boolean; className
           {t("terms")}
         </Link>
         <span aria-hidden>·</span>
-        <Link href="/privacy" className="font-semibold underline-offset-4 hover:underline" {...target}>
+        <Link href="/privacy" className="font-bold underline-offset-4 hover:underline" {...target}>
           {t("privacy")}
         </Link>
       </nav>

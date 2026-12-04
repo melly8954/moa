@@ -15,7 +15,7 @@ export function LegalHeader() {
   return (
     <header className="border-b print:hidden">
       <div className="mx-auto flex h-(--header-height) w-full max-w-3xl items-center gap-4 px-4">
-        <Link href="/" className="font-semibold">
+        <Link href="/" className="font-bold">
           {SITE.name}
         </Link>
         <nav aria-label={t("documents")} className="ml-auto flex items-center gap-4 text-sm">
@@ -26,7 +26,7 @@ export function LegalHeader() {
                 key={document}
                 href={legalPath(document)}
                 aria-current={current ? "page" : undefined}
-                className="text-muted-foreground underline-offset-4 hover:underline aria-[current=page]:font-semibold aria-[current=page]:text-foreground"
+                className="text-muted-foreground underline-offset-4 hover:underline aria-[current=page]:font-bold aria-[current=page]:text-foreground"
               >
                 {t(document)}
               </Link>

@@ -122,18 +122,18 @@ description: "UI 기반 (ui-foundation) 작업 목록"
 
 **Independent Test**: `npm run check`가 통과하고, 사용자 화면 파일에 `bg-gradient-to-r`나 `rounded-xl`을 넣으면 `check:style`이 실패한다
 
-- [ ] T016 [P] [US1] `frontend/scripts/check-style.mjs`를 만든다 (research.md R12 표, FR-020)
+- [x] T016 [P] [US1] `frontend/scripts/check-style.mjs`를 만든다 (research.md R12 표, FR-020)
   - 찾는 것: 그라디언트(`bg-(gradient|linear|radial|conic)-`, `from-`/`via-`/`to-` 색 클래스, `bg-clip-text`), `backdrop-`, `shadow-(md|lg|xl|2xl)`·`shadow-[`, 모서리 `rounded(-[trbl]{1,2})?-(md|xl|2xl|3xl|4xl)`·`rounded-[`, 따옴표 안 글꼴 이름(`Inter`, `Pretendard`, `Geist`, `Poppins`, `Roboto`, `Noto Sans`), `font-[`, 코드의 이모지 `\p{Extended_Pictographic}`(주석 제외, `check-i18n.mjs`의 `stripComments` 방식)
   - 보지 않는 곳: `GENERATED`, `src/components/ui`, `src/components/kit`, `src/app/(admin)`, `src/app/(dev)`, `src/components/shell/{admin-shell,sidebar-shell,account-bar,theme-menu}.tsx`, 글꼴 이름은 `src/app/layout.tsx`도. 목록은 스크립트 머리에 둔다
   - 실패하면 `파일:줄: 무엇 → 대신 쓸 것`을 출력한다 (`check-colors.mjs`와 같은 꼴)
-- [ ] T017 [P] [US1] `frontend/scripts/check-i18n.mjs`에 `messages/*.json` 값의 이모지 검사(`\p{Extended_Pictographic}`)를 더한다
-- [ ] T018 [US1] `frontend/package.json`에 `"check:style": "node scripts/check-style.mjs"`를 더하고 `check`의 `check:colors` 뒤에 넣는다 (T016에 의존)
-- [ ] T019 [US1] 지금 사용자 화면을 새 규칙에 맞춘다 (T016에 의존). `rounded-md`·`rounded-xl` 이상을 DS 5장 표대로 `rounded-sm`(배지·칩) 또는 `rounded-lg`(그 밖)로 바꾼다
+- [x] T017 [P] [US1] `frontend/scripts/check-i18n.mjs`에 `messages/*.json` 값의 이모지 검사(`\p{Extended_Pictographic}`)를 더한다
+- [x] T018 [US1] `frontend/package.json`에 `"check:style": "node scripts/check-style.mjs"`를 더하고 `check`의 `check:colors` 뒤에 넣는다 (T016에 의존)
+- [x] T019 [US1] 지금 사용자 화면을 새 규칙에 맞춘다 (T016에 의존). `rounded-md`·`rounded-xl` 이상을 DS 5장 표대로 `rounded-sm`(배지·칩) 또는 `rounded-lg`(그 밖)로 바꾼다
   - `FE/app/(account)/notifications/page.tsx`, `FE/app/(public)/sign-up/nickname/page.tsx`, `FE/app/(user)/(signed-in)/my-party/page.tsx`, `FE/app/(user)/(signed-in)/support/inquiries/[id]/page.tsx`, `FE/app/(user)/parties/[id]/member-list.tsx`(2곳), `FE/app/(user)/support/page.tsx`, `FE/components/legal/legal-document.tsx`(2곳), `FE/components/legal/legal-versions.tsx`, `FE/components/party/party-card.tsx`, `FE/components/support/image-thumbnails.tsx`
   - 모임 아바타가 있으면 `rounded-lg`, 사람 아바타는 `rounded-full` (DS 7장 아바타)
   - 수(인원 "3/5" 제외, 그것은 `font-display`)·숫자 시각은 `font-mono`로, `font-semibold`는 `font-bold`나 `font-medium`으로 (DS 2장)
   - `npm run check`가 통과할 때까지
-- [ ] T020 [P] [US1] `specs/020-ui-foundation/design-system.md` 15장 "AI 도구에게 주는 규칙"을 `frontend/AGENTS.md`(있으면 그 끝, 없으면 `CLAUDE.md`의 프론트 절)가 가리키게 한 줄 더한다. 규칙을 복사하지 않고 경로만 적는다 (FR-021)
+- [x] T020 [P] [US1] `specs/020-ui-foundation/design-system.md` 15장 "AI 도구에게 주는 규칙"을 `frontend/AGENTS.md`(있으면 그 끝, 없으면 `CLAUDE.md`의 프론트 절)가 가리키게 한 줄 더한다. 규칙을 복사하지 않고 경로만 적는다 (FR-021)
 
 **Checkpoint**: 검사가 금지 목록을 막고 지금 화면이 통과한다
 

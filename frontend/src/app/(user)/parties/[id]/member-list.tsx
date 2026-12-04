@@ -31,8 +31,8 @@ export function MemberList({
                 key={p.positionCode}
                 className={
                   p.filled < p.slots
-                    ? "rounded-md border px-2 py-1"
-                    : "rounded-md border px-2 py-1 text-muted-foreground"
+                    ? "rounded-sm border px-2 py-1"
+                    : "rounded-sm border px-2 py-1 text-muted-foreground"
                 }
               >
                 <CodeName groupCode={positionGroup} code={p.positionCode} />{" "}

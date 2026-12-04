@@ -11,12 +11,12 @@ const subscribe = () => () => {}
 // 장 본문 모양. 표는 표 안에서만 가로로 넘긴다 (US1-AC4, research R3)
 const SECTION_CLASS = [
   "text-sm leading-relaxed break-words",
-  "[&_p]:my-2 [&_h3]:mt-4 [&_h3]:mb-2 [&_h3]:text-base [&_h3]:font-semibold",
+  "[&_p]:my-2 [&_h3]:mt-4 [&_h3]:mb-2 [&_h3]:text-base [&_h3]:font-bold",
   "[&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-6",
   "[&_a]:font-medium [&_a]:underline [&_a]:underline-offset-4",
   "[&_table]:my-3 [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_table]:border-collapse",
   "[&_caption]:mb-1 [&_caption]:text-left [&_caption]:text-xs [&_caption]:text-muted-foreground",
-  "[&_td]:border [&_td]:px-2 [&_td]:py-1.5 [&_td]:align-top [&_th]:border [&_th]:bg-muted [&_th]:px-2 [&_th]:py-1.5 [&_th]:text-left [&_th]:font-semibold",
+  "[&_td]:border [&_td]:px-2 [&_td]:py-1.5 [&_td]:align-top [&_th]:border [&_th]:bg-muted [&_th]:px-2 [&_th]:py-1.5 [&_th]:text-left [&_th]:font-bold",
   "[&_td]:min-w-28 [&_th]:min-w-28",
   "[&>:first-child]:mt-0 [&>:last-child]:mb-0",
 ].join(" ")
@@ -44,7 +44,7 @@ export function LegalDocument({
         role="region"
         aria-label={label ?? content.title}
         tabIndex={0}
-        className="max-h-48 overflow-y-auto rounded-md border bg-muted/30 p-3"
+        className="max-h-48 overflow-y-auto rounded-lg border bg-muted/30 p-3"
       >
         <div className="flex flex-col gap-3">
           {content.sections.map((section) => (
@@ -57,14 +57,14 @@ export function LegalDocument({
   return (
     <article className="flex min-w-0 flex-col gap-6">
       <header className="flex flex-col gap-2 border-b pb-4">
-        <h1 className="text-2xl font-semibold break-words">{content.title}</h1>
+        <h1 className="text-2xl font-bold break-words">{content.title}</h1>
         <p className="text-sm text-muted-foreground">
           {t("meta", { date: content.effectiveDate, version: content.version })}
         </p>
         {afterMeta}
       </header>
-      <nav aria-label={t("toc")} className="rounded-md border p-4 print:hidden">
-        <h2 className="mb-2 text-sm font-semibold">{t("toc")}</h2>
+      <nav aria-label={t("toc")} className="rounded-lg border p-4 print:hidden">
+        <h2 className="mb-2 text-sm font-bold">{t("toc")}</h2>
         <ol className="flex list-decimal flex-col gap-1 pl-5 text-sm">
           {content.sections.map((section) => (
             <li key={section.id}>
@@ -93,7 +93,7 @@ function Section({ section, compact }: { section: LegalSection; compact?: boolea
   const Heading = compact ? "h3" : "h2"
   return (
     <section id={compact ? undefined : section.id} className="flex min-w-0 scroll-mt-4 flex-col gap-2">
-      <Heading className={cn("font-semibold", compact ? "text-sm" : "text-lg")}>{section.heading}</Heading>
+      <Heading className={cn("font-bold", compact ? "text-sm" : "text-lg")}>{section.heading}</Heading>
       <div
         className={SECTION_CLASS}
         // 위에서 허용 목록으로 걸렀다 (sanitizeLegalHtml)

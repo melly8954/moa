@@ -43,7 +43,7 @@ export default function NotificationsPage() {
       <QueryState query={notifications} isEmpty={(data) => data.content.length === 0} empty={t("empty")}>
         {(data) => (
           <>
-            <ul className="flex flex-col divide-y rounded-md border">
+            <ul className="flex flex-col divide-y rounded-lg border">
               {data.content.map((n) => (
                 <li key={n.id}>
                   <button

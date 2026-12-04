@@ -62,7 +62,7 @@ export default function InquiryPage() {
     <article className="flex min-w-0 flex-col gap-4">
       {missing ? (
         <div className="flex flex-col items-start gap-3">
-          <h1 className="text-xl font-semibold">{t("notFound")}</h1>
+          <h1 className="text-xl font-bold">{t("notFound")}</h1>
           {backButton}
         </div>
       ) : (
@@ -74,7 +74,7 @@ export default function InquiryPage() {
                   <InquiryStatusText status={data.status} />
                   <span>{data.categoryName}</span>
                 </p>
-                <h1 className="text-xl font-semibold break-words">{data.title}</h1>
+                <h1 className="text-xl font-bold break-words">{data.title}</h1>
                 <p className="text-sm text-muted-foreground">
                   {t("createdAt")} <time dateTime={data.createdAt}>{formatDateTime(data.createdAt)}</time>
                 </p>
@@ -83,10 +83,10 @@ export default function InquiryPage() {
               <ImageThumbnails urls={data.imageUrls} />
               {data.answer ? (
                 <section
-                  className="flex flex-col gap-2 rounded-md border bg-muted/40 p-4"
+                  className="flex flex-col gap-2 rounded-lg border bg-muted/40 p-4"
                   aria-labelledby="answer-title"
                 >
-                  <h2 id="answer-title" className="flex flex-wrap items-baseline gap-2 text-sm font-semibold">
+                  <h2 id="answer-title" className="flex flex-wrap items-baseline gap-2 text-sm font-bold">
                     {t("answerFrom")}
                     {data.answeredAt && (
                       <time dateTime={data.answeredAt} className="font-normal text-muted-foreground">

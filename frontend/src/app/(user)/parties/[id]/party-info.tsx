@@ -29,7 +29,7 @@ export function PartyInfo({ party, actions }: { party: PartyDetail; actions?: Re
         <Badge variant={party.status === "RECRUITING" ? "default" : "destructive"}>{t(`status.${party.status}`)}</Badge>
       </div>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <h1 className="min-w-0 text-xl font-semibold break-words">{party.title}</h1>
+        <h1 className="min-w-0 text-xl font-bold break-words">{party.title}</h1>
         {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
       </div>
       <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">

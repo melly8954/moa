@@ -186,7 +186,7 @@ export default function SignUpNicknamePage() {
                                   role="region"
                                   aria-label={t(`terms.${type}`)}
                                   tabIndex={0}
-                                  className="max-h-48 overflow-y-auto rounded-md border bg-muted/30 p-3 text-sm whitespace-pre-line"
+                                  className="max-h-48 overflow-y-auto rounded-lg border bg-muted/30 p-3 text-sm whitespace-pre-line"
                                 >
                                   {privacyText.body}
                                 </p>
