@@ -86,3 +86,31 @@ test("US2-AC1 닉네임을 바꾸면 안내가 보이고 계정 바의 닉네임
   await expect(page.getByText("모아킴", { exact: true })).toHaveCount(0)
   expect(loads).toBe(0)
 })
+
+// moa 020: 저장 중 단추 (specs/020-ui-foundation US7-AC4, FR-013)
+test("US7-AC4 저장을 누르면 끝날 때까지 단추가 진행 중으로 바뀌어 다시 눌리지 않고, 입력한 값은 그대로다 @wide", async ({
+  page,
+}) => {
+  await signedIn(page)
+  await mypageApis(page, () => "모아킴")
+  let release: () => void = () => undefined
+  const held = new Promise<void>((resolve) => (release = resolve))
+  let saves = 0
+  await page.route("**/api/v1/users/me/profile", async (route) => {
+    if (route.request().method() !== "PUT") return route.fallback()
+    saves++
+    await held
+    await route.fulfill({ json: { ...PROFILE, bio: "안녕하세요" } })
+  })
+  await page.goto("/account/profile")
+  await page.getByLabel(/^자기소개/).fill("안녕하세요")
+  const save = page.getByRole("button", { name: "저장", exact: true })
+  await save.click()
+  await expect(save).toBeDisabled()
+  await expect(save).toHaveAttribute("aria-busy", "true")
+  await expect(page.getByLabel(/^자기소개/)).toHaveValue("안녕하세요")
+  await save.click({ force: true })
+  expect(saves).toBe(1)
+  release()
+  await expect(save).toBeEnabled()
+})

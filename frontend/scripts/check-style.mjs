@@ -70,19 +70,31 @@ function stripComments(text) {
     .map((line) => line.replace(/(^|[^:])\/\/.*$/, "$1"))
 }
 
-const found = []
-for (const file of files(SRC)) {
-  stripComments(readFileSync(file, "utf8")).forEach((line, i) => {
+// 글 하나를 검사해 걸린 것을 돌려준다. 단위 테스트(tests/unit/check-style.test.ts)도 이 함수를 쓴다
+//   allowFontNames: 글꼴을 불러오는 파일(루트 레이아웃)만 true
+/** @param {string} text @param {{ allowFontNames?: boolean }} [options] @returns {{ line: number, what: string, instead: string, text: string }[]} */
+export function styleProblems(text, { allowFontNames = false } = {}) {
+  const problems = []
+  stripComments(text).forEach((line, i) => {
     for (const rule of RULES) {
-      if (rule.fontName && file === FONT_LOADER) continue
+      if (rule.fontName && allowFontNames) continue
       if (rule.pattern.test(line))
-        found.push(`${relative(ROOT, file)}:${i + 1}: ${rule.what} → ${rule.instead}: ${line.trim()}`)
+        problems.push({ line: i + 1, what: rule.what, instead: rule.instead, text: line.trim() })
     }
   })
+  return problems
 }
 
-if (found.length > 0) {
-  console.error("모양 검사 실패 (specs/020-ui-foundation/design-system.md):\n" + found.join("\n"))
-  process.exit(1)
+// 명령줄에서 돌릴 때만 src를 훑는다 (테스트에서 불러올 때는 돌지 않는다)
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const found = []
+  for (const file of files(SRC)) {
+    for (const p of styleProblems(readFileSync(file, "utf8"), { allowFontNames: file === FONT_LOADER }))
+      found.push(`${relative(ROOT, file)}:${p.line}: ${p.what} → ${p.instead}: ${p.text}`)
+  }
+  if (found.length > 0) {
+    console.error("모양 검사 실패 (specs/020-ui-foundation/design-system.md):\n" + found.join("\n"))
+    process.exit(1)
+  }
+  console.log("모양 검사 통과")
 }
-console.log("모양 검사 통과")

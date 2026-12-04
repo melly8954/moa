@@ -40,9 +40,12 @@ for (const route of wideRoutes) {
   })
 }
 
+// moa 020: 사용자 셸에는 계정 줄이 없다(프로필 줄, FR-023). 사용자 화면의 화면 모드는 설정 화면에서 고른다(FR-026, 랜딩 PR)
+//   여기서는 계정 줄이 남은 관리 셸로 본다. 관리자 계정이 `/`를 열면 관리 셸로 간다 (001 FR-005)
 test("화면 모드를 어둡게 고르면 어두운 화면으로 바뀌고, 다시 열어도 유지된다", async ({ page }) => {
-  await signedIn(page)
+  await signedIn(page, { me: { role: "ADMIN" } })
   await page.goto("/")
+  await expect(page).toHaveURL(/\/admin$/)
   await expect(page.getByRole("main")).toBeVisible()
   // 로그인했으면 화면 모드는 계정 줄 톱니("설정 메뉴") 안에 있다 (moa 001 FR-005, 2026-11-21)
   // 폭이 좁으면 계정 줄이 서랍 안에 있어 서랍부터 연다 (상단 메뉴형은 늘 헤더에 있다)
@@ -65,11 +68,13 @@ test("화면 모드를 어둡게 고르면 어두운 화면으로 바뀌고, 다
   await expect(page.locator("html")).toHaveClass(/\bdark\b/)
 })
 
+// moa 020: 계정 줄은 관리 셸에만 남는다 (사용자 셸은 프로필 줄, specs/020-ui-foundation FR-023)
 test("계정 줄은 한 줄에 이름·아이디와 알림·설정 메뉴·로그아웃 단추를 두고, 설정 메뉴는 화면 모드·설정·비밀번호 변경이다 (moa 001 FR-005) @wide", async ({
   page,
 }) => {
-  await signedIn(page)
+  await signedIn(page, { me: { role: "ADMIN" } })
   await page.goto("/")
+  await expect(page).toHaveURL(/\/admin$/)
   const footer = page.locator('[data-slot="sidebar-footer"]')
   await expect(footer.getByRole("button", { name: /^알림/ })).toBeVisible()
   await expect(footer.getByRole("button", { name: "로그아웃" })).toBeVisible()

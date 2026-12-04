@@ -36,3 +36,11 @@ export async function expectNoSeriousA11yViolations(
   // moa: 어느 요소인지 알 수 있게 대상(선택자)도 적는다. 실패 때만 보인다 (키트로 옮길 것)
   expect(serious.map((v) => `${v.id}: ${v.help} @ ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([])
 }
+
+// moa 020: 사용자 셸 폭별 배치를 보는 폭 (specs/020-ui-foundation contracts/user-shell.md "폭별 배치")
+//   1920·1440 곁줄 있음, 1100 곁줄 없음, 900 아이콘만, 375·320 머리 줄·탭 줄
+export const SHELL_WIDTHS = [1920, 1440, 1100, 900, 375, 320] as const
+
+export async function setWidth(page: Page, width: number, height = 900) {
+  await page.setViewportSize({ width, height })
+}

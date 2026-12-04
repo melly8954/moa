@@ -240,10 +240,10 @@ description: "UI 기반 (ui-foundation) 작업 목록"
 
 ### 테스트 지원
 
-- [ ] T042 [P] `frontend/e2e/support/api.ts`
+- [x] T042 [P] `frontend/e2e/support/api.ts`
   - `USER_MENUS`에 `{ id: 106, name: "알림", path: "/notifications", icon: "bell", children: [] }`을 모집 뒤 자리에 더하고, 모집·내 파티 메뉴가 없으면 001 FR-007 표 순서로 더한다
   - 알림 안 읽은 수 API(`**/api/v1/notifications/unread-count`, 실제 경로는 `FE/api/notification.ts`에서 확인)를 가로채는 값 옵션을 더한다
-- [ ] T043 [P] `frontend/e2e/support/layout.ts`에 폭 배열 `[1920, 1440, 1100, 900, 375, 320]`과 `setWidth(page, w)` 도우미를 더한다
+- [x] T043 [P] `frontend/e2e/support/layout.ts`에 폭 배열 `[1920, 1440, 1100, 900, 375, 320]`과 `setWidth(page, w)` 도우미를 더한다
 
 ### 백엔드
 
@@ -254,13 +254,13 @@ description: "UI 기반 (ui-foundation) 작업 목록"
 
 ### 프론트 단위
 
-- [ ] T045 [P] `frontend/tests/unit/check-style.test.ts`: T016 스크립트의 판정 함수를 내보내고, 금지 문자열(그라디언트, `backdrop-blur`, `shadow-lg`, `rounded-xl`, `rounded-t-2xl`, `font-["Inter"]`, 이모지)은 걸리고 허용 문자열(`rounded-lg`, `rounded-full`, `shadow-xs`, 주석 안 이모지)은 통과하는지 본다. 이름에 `US1-AC2`, `SC-007`
-- [ ] T046 [P] `frontend/tests/unit/messages.test.ts`(있음)에 문구 파일 이모지 없음 테스트를 더한다
+- [x] T045 [P] `frontend/tests/unit/check-style.test.ts`: T016 스크립트의 판정 함수를 내보내고, 금지 문자열(그라디언트, `backdrop-blur`, `shadow-lg`, `rounded-xl`, `rounded-t-2xl`, `font-["Inter"]`, 이모지)은 걸리고 허용 문자열(`rounded-lg`, `rounded-full`, `shadow-xs`, 주석 안 이모지)은 통과하는지 본다. 이름에 `US1-AC2`, `SC-007`
+- [x] T046 [P] `frontend/tests/unit/messages.test.ts`(있음)에 문구 파일 이모지 없음 테스트를 더한다
 
 ### e2e
 
-- [ ] T047 [P] `frontend/e2e/ui-standard.spec.ts`: US1-AC1(사용자 화면 계산된 `font-family`에 Plex, 색은 범위 값), US1-AC3(범위 표시가 있는 화면의 `--signal`이 테마 파일 값과 같다), US1-AC2는 T045가 맡는다고 주석
-- [ ] T048 [P] `frontend/e2e/ui-shell.spec.ts`: US2-AC1~AC10. `/dev/ui`(곁줄 있음)와 `/notices`를 T043 폭으로
+- [x] T047 [P] `frontend/e2e/ui-standard.spec.ts`: US1-AC1(사용자 화면 계산된 `font-family`에 Plex, 색은 범위 값), US1-AC3(범위 표시가 있는 화면의 `--signal`이 테마 파일 값과 같다), US1-AC2는 T045가 맡는다고 주석
+- [x] T048 [P] `frontend/e2e/ui-shell.spec.ts`: US2-AC1~AC10. `/dev/ui`(곁줄 있음)와 `/notices`를 T043 폭으로
   - AC1·AC2: 1440·1920에서 본문 열과 곁줄의 `boundingBox` 폭이 같고, 왼쪽 여백과 오른쪽 여백이 같다(±1px)
   - AC3: 시험 메뉴 `children`으로 탭이 보이고 고른 메뉴에 `aria-current`
   - AC4~AC6: 1100·900·375에서 곁줄·이름·탭 줄·서랍. AC6은 `expectNoHorizontalOverflow`
@@ -268,20 +268,20 @@ description: "UI 기반 (ui-foundation) 작업 목록"
   - AC8: 프로필 줄 위에 `border-top-width` 0, 바탕색이 메뉴 띠와 같다, 누르면 메뉴 셋
   - AC9: 안 읽은 수 3을 가로채 "알림" 항목과 375의 탭 줄에 "3"
   - AC10: 짧은 화면은 푸터 줄 아래 끝이 화면 아래 끝, 긴 화면은 본문 끝
-- [ ] T049 [P] `frontend/e2e/ui-modes.spec.ts`: US3-AC1(두 모드 `expectNoSeriousA11yViolations`, `/notices`·`/dev/ui`), US3-AC2(Tab으로 옮긴 요소의 `outline-width` 2px), US3-AC3(상태 배지에 글자가 있다)
-- [ ] T050 [P] `frontend/e2e/ui-access.spec.ts`: US6-AC1(첫 Tab 건너뛰기 → `#main` 포커스), AC2(`navigation`·`main`·`complementary` 이름, h1 하나), AC3(900 폭 아이콘 단추 `aria-label`과 툴팁), AC4(`reducedMotion: "reduce"`로 서랍을 열고 `transform` 변화 없음), AC5(프로필 줄 메뉴나 서랍에서 Tab이 안에서 돌고 Esc로 닫으면 연 단추로 포커스)
-- [ ] T051 [P] `frontend/e2e/ui-states.spec.ts`: US7-AC1~AC4. `/notices` 목록을 느린(`route` 지연)·빈·오류(500) 응답으로, AC4는 프로필 저장 단추
-- [ ] T052 `frontend/e2e/screens.spec.ts` 등 기존 e2e가 새 셸에서 깨지는 곳(사이드바 선택자, 계정 줄 벨·톱니)을 새 셸의 같은 역할 요소로 바꾼다. 기대 동작(AC)은 바꾸지 않는다 (원칙 V). 관리 셸 e2e는 고치지 않는다
-- [ ] T053 [P] `frontend/e2e/admin-unchanged.spec.ts`: US1-AC4·SC-008. 관리자로 사용자 관리·메뉴 관리·관리자 `/settings`를 두 모드로 열어 T002 기준값과 계산된 값이 같고, `font-family`에 Geist, `[data-ui="moa"]`가 없다. 메뉴 지우기 확인 창과 토스트의 `--popover`도 같은 값 (research.md R13)
+- [x] T049 [P] `frontend/e2e/ui-modes.spec.ts`: US3-AC1(두 모드 `expectNoSeriousA11yViolations`, `/notices`·`/dev/ui`), US3-AC2(Tab으로 옮긴 요소의 `outline-width` 2px), US3-AC3(상태 배지에 글자가 있다)
+- [x] T050 [P] `frontend/e2e/ui-access.spec.ts`: US6-AC1(첫 Tab 건너뛰기 → `#main` 포커스), AC2(`navigation`·`main`·`complementary` 이름, h1 하나), AC3(900 폭 아이콘 단추 `aria-label`과 툴팁), AC4(`reducedMotion: "reduce"`로 서랍을 열고 `transform` 변화 없음), AC5(프로필 줄 메뉴나 서랍에서 Tab이 안에서 돌고 Esc로 닫으면 연 단추로 포커스)
+- [x] T051 [P] `frontend/e2e/ui-states.spec.ts`: US7-AC1~AC4. `/notices` 목록을 느린(`route` 지연)·빈·오류(500) 응답으로, AC4는 프로필 저장 단추
+- [x] T052 `frontend/e2e/screens.spec.ts` 등 기존 e2e가 새 셸에서 깨지는 곳(사이드바 선택자, 계정 줄 벨·톱니)을 새 셸의 같은 역할 요소로 바꾼다. 기대 동작(AC)은 바꾸지 않는다 (원칙 V). 관리 셸 e2e는 고치지 않는다
+- [x] T053 [P] `frontend/e2e/admin-unchanged.spec.ts`: US1-AC4·SC-008. 관리자로 사용자 관리·메뉴 관리·관리자 `/settings`를 두 모드로 열어 T002 기준값과 계산된 값이 같고, `font-family`에 Geist, `[data-ui="moa"]`가 없다. 메뉴 지우기 확인 창과 토스트의 `--popover`도 같은 값 (research.md R13)
 
 ### 추적
 
-- [ ] T054 `grep -rhoE 'US(1|2|3|6|7)-AC[0-9]+' frontend/e2e frontend/tests | sort -u | wc -l`이 26인지 본다
+- [x] T054 `grep -rhoE 'US(1|2|3|6|7)-AC[0-9]+' frontend/e2e frontend/tests | sort -u | wc -l`이 26인지 본다
 
 ## Phase 9: PR 1 마무리
 
-- [ ] T055 frontend/에서 `npm run format`, `npm run check`. backend/에서 `./gradlew spotlessApply`, `./gradlew build`
-- [ ] T056 마이그레이션 번호를 정한다: dev를 받은 뒤 마지막 번호 + 1로 T015 파일 이름을 맞춘다
+- [x] T055 frontend/에서 `npm run format`, `npm run check`. backend/에서 `./gradlew spotlessApply`, `./gradlew build`
+- [x] T056 마이그레이션 번호를 정한다: dev를 받은 뒤 마지막 번호 + 1로 T015 파일 이름을 맞춘다
 - [ ] T057 quickstart.md 2·4·6·7을 사람이 본다. 시험 계정 비밀번호가 필요하므로 에이전트는 하지 않는다 (원칙 VI)
 
 ---

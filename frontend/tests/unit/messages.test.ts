@@ -42,3 +42,13 @@ describe("스키마 오류 문구 키", () => {
     for (const message of messages) expect(has(message), message).toBe(true)
   })
 })
+
+// moa 020: 문구 값에 이모지를 쓰지 않는다. ©·®·™는 글자 기호라 된다 (specs/020-ui-foundation US1-AC2, FR-020)
+describe("US1-AC2 문구 이모지", () => {
+  it("ko.json 값에 이모지가 없다", () => {
+    const values = (node: unknown): string[] =>
+      typeof node === "string" ? [node] : typeof node === "object" && node ? Object.values(node).flatMap(values) : []
+    const emoji = /(?![©®™])\p{Extended_Pictographic}/u
+    expect(values(ko).filter((v) => emoji.test(v))).toEqual([])
+  })
+})
