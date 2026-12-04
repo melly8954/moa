@@ -83,7 +83,6 @@ describe("이메일 가입 1단계", () => {
   })
 
   it("US2-AC1 만료된 코드를 넣으면 만료 안내와 다시 받기 단추가 보인다", async () => {
-    emailSignup.requestCode.mockResolvedValue({ expiresInSeconds: 600, resendAfterSeconds: 0 })
     emailSignup.verifyCode.mockRejectedValue(apiError("B502"))
     await requestCode()
     await typeCode("123456")
@@ -100,5 +99,15 @@ describe("이메일 가입 1단계", () => {
     const resend = await screen.findByRole("button", { name: /초 뒤 다시 받기/ })
     expect(resend).toBeDisabled()
     expect(resend).toHaveTextContent(/^(60|59)초 뒤 다시 받기$/)
+
+    // 이메일을 바꿨다가 같은 이메일로 다시 받으려 하면 서버가 알려 준 초(retryAfterSeconds)로 맞춘다 (T031)
+    emailSignup.requestCode.mockRejectedValueOnce(apiError("B504", { retryAfterSeconds: 42 }))
+    await userEvent.click(screen.getByRole("button", { name: "이메일 바꾸기" }))
+    await userEvent.click(screen.getByRole("button", { name: "코드 받기" }))
+
+    expect(await screen.findByText("42초 뒤에 다시 받을 수 있어요.")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: /초 뒤 다시 받기/ })).toHaveTextContent(/^(42|41)초 뒤 다시 받기$/)
+    expect(screen.getByRole("button", { name: /초 뒤 다시 받기/ })).toBeDisabled()
+    expect(emailSignup.requestCode).toHaveBeenCalledTimes(2)
   })
 })

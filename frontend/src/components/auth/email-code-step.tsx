@@ -38,6 +38,8 @@ export function EmailCodeStep<T>({ requestCode, verifyCode, onVerified, sentMess
   const [emailError, setEmailError] = useState<string>()
   const [code, setCode] = useState("")
   const [sent, setSent] = useState<Sent>()
+  // "이메일 바꾸기" 전에 보낸 것. 같은 이메일로 돌아와 B504를 받으면 그 코드 단계로 되돌린다
+  const [previous, setPrevious] = useState<Sent>()
   const [now, setNow] = useState(() => Date.now())
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<{ message: string; code: string }>()
@@ -97,9 +99,11 @@ export function EmailCodeStep<T>({ requestCode, verifyCode, onVerified, sentMess
         setEmailError("emailAuth.emailInvalid")
         return
       }
-      if (apiError.code === "B504" && sent) {
-        // 서버가 알려 준 초까지 다시 받기 단추를 끈다 (US2-AC2)
-        setSent({ ...sent, resendAt: Date.now() + Number(apiError.details.retryAfterSeconds ?? 0) * 1000 })
+      const base = sent ?? (previous?.email === target ? previous : undefined)
+      if (apiError.code === "B504" && base) {
+        // 서버가 알려 준 초까지 다시 받기 단추를 끈다 (US2-AC2, T031). 앞서 받은 코드는 아직 쓸 수 있다
+        setNow(Date.now())
+        setSent({ ...base, resendAt: Date.now() + Number(apiError.details.retryAfterSeconds ?? 0) * 1000 })
       }
       setError({ message: messageOf(apiError), code: apiError.code })
     } finally {
@@ -120,12 +124,19 @@ export function EmailCodeStep<T>({ requestCode, verifyCode, onVerified, sentMess
       const apiError = toApiError(caught)
       setError({ message: messageOf(apiError), code: apiError.code })
       if (apiError.code !== "B501") setCode("")
+      // 만료(B502)·여러 번 틀림(B503)이면 이 코드는 끝났다. 다시 받기 단추를 바로 켠다 (US2-AC1, T031)
+      if (apiError.code === "B502" || apiError.code === "B503") {
+        const at = Date.now()
+        setNow(at)
+        setSent({ ...sent, resendAt: at })
+      }
     } finally {
       setBusy(false)
     }
   }
 
   const changeEmail = () => {
+    setPrevious(sent)
     setSent(undefined)
     setCode("")
     setError(undefined)

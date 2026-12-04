@@ -92,9 +92,9 @@ description: "기본 회원가입·로그인 (basic-signup) 작업 목록"
 
 **Independent Test**: quickstart 7·8
 
-- [ ] T029 [US2] T017의 제한이 contracts 오류(`retryAfterSeconds`, `remainingAttempts`)를 응답 본문에 담는지 맞춘다. B/common/exception의 오류 응답에 추가 필드를 담는 기존 방식이 없으면 `ServiceException` 상세 맵으로 담는다 (US2-AC1~AC6)
-- [ ] T030 [P] [US2] AuthMailTemplates의 코드 메일 본문을 US2-AC7대로 다듬는다: 6자리 코드, "10분 안에 입력", 쓰임(가입/비밀번호 재설정), "요청하지 않았다면 이 메일을 무시해 주세요"
-- [ ] T031 [US2] F/components/auth/email-code-step.tsx에서 서버 `retryAfterSeconds`로 다시 받기 남은 초를 맞추고, B502면 다시 받기 단추를 바로 켠다 (US2-AC1·AC2)
+- [X] T029 [US2] T017의 제한이 contracts 오류(`retryAfterSeconds`, `remainingAttempts`)를 응답 본문에 담는지 맞춘다. B/common/exception의 오류 응답에 추가 필드를 담는 기존 방식이 없으면 `ServiceException` 상세 맵으로 담는다 (US2-AC1~AC6) — **이번 구현**: T017에서 이미 `ServiceException.withDetails`로 B504 `retryAfterSeconds`, B501 `remainingAttempts`를 `ErrorResponse.details`에 담고 있어 코드는 그대로 두고 인수 테스트만 더했다(EmailSignupAcceptanceTest US2-AC1·AC2·AC4·AC5·AC6). **US2-AC3**(가입·재설정 합산)은 재설정 API가 생기는 US3(T032·T033) 때 같은 파일에 더한다
+- [X] T030 [P] [US2] AuthMailTemplates의 코드 메일 본문을 US2-AC7대로 다듬는다: 6자리 코드, "10분 안에 입력", 쓰임(가입/비밀번호 재설정), "요청하지 않았다면 이 메일을 무시해 주세요" — **이번 구현**: T017의 본문이 이미 네 가지를 담고 있어 고치지 않았다. 단위 테스트 BT/common/mail/AuthMailTemplatesTest(US2-AC7, build에서 돈다)
+- [X] T031 [US2] F/components/auth/email-code-step.tsx에서 서버 `retryAfterSeconds`로 다시 받기 남은 초를 맞추고, B502면 다시 받기 단추를 바로 켠다 (US2-AC1·AC2) — **이번 구현**: B502·B503이면 다시 받기를 바로 켠다. "이메일 바꾸기" 뒤 같은 이메일로 받다가 B504면 앞선 코드 단계로 돌아가고 `retryAfterSeconds`로 단추를 맞춘다. tests/unit/sign-up-page.dom.test.tsx: US2-AC1은 준비값(다시 받기 간격 0→60)만 바꿔 단추가 바로 켜지는지 보게 했고 단언은 그대로, US2-AC2는 B504 확인을 끝에 더했다
 
 ---
 

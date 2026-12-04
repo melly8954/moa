@@ -1,6 +1,7 @@
 package com.moa.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 import java.io.UnsupportedEncodingException;
 import java.util.List;
@@ -204,6 +205,86 @@ class EmailSignupAcceptanceTest extends AcceptanceTest {
 		assertThat(memberCount()).isZero();
 	}
 
+	// ---------- US2 인증 코드의 만료·재발송·시도 제한 (US2-AC3 가입·재설정 합산은 재설정 API와 함께 US3에서 더한다) ----------
+
+	@Test
+	@DisplayName("US2-AC1 받은 지 10분이 지난 코드를 넣으면 인증되지 않고 B502다")
+	void expiredCodeIsRejected() {
+		requestCode(EMAIL);
+		String code = waitForMail(EMAIL).code();
+		jdbcTemplate.update("update tb_email_verification set expires_at = date_sub(now(), interval 1 second)");
+
+		MvcTestResult result = verify(EMAIL, code);
+
+		assertThat(result).hasStatus(400).bodyJson().extractingPath("$.code").isEqualTo("B502");
+		assertThat(result.getResponse().getCookie("email_signup")).isNull();
+	}
+
+	@Test
+	@DisplayName("US2-AC2 받은 지 60초가 지나지 않아 다시 받으면 메일이 가지 않고 B504와 남은 초(retryAfterSeconds)를 준다")
+	void resendTooSoonIsRejected() {
+		requestCode(EMAIL);
+		waitForMail(EMAIL);
+
+		MvcTestResult result = requestCode(EMAIL);
+
+		assertThat(result).hasStatus(429).bodyJson().extractingPath("$.code").isEqualTo("B504");
+		assertThat(result).bodyJson().extractingPath("$.details.retryAfterSeconds").asNumber().satisfies(
+			seconds -> assertThat(seconds.intValue()).isBetween(1, 60));
+		pauseMillis(300);
+		assertThat(mailSender.mails()).hasSize(1);
+	}
+
+	@Test
+	@DisplayName("US2-AC4 코드를 다시 받은 뒤 앞서 받은 코드를 넣으면 인증되지 않는다 (마지막 코드만 쓴다)")
+	void previousCodeIsRevoked() {
+		requestCode(EMAIL);
+		String first = waitForMail(EMAIL).code();
+		jdbcTemplate.update("update tb_email_verification set created_at = date_sub(created_at, interval 2 minute)");
+		mailSender.clear();
+		requestCode(EMAIL);
+		String second = waitForMail(EMAIL).code();
+		assumeFalse(first.equals(second), "두 코드가 우연히 같다");
+
+		MvcTestResult result = verify(EMAIL, first);
+
+		assertThat(result).hasStatus(400).bodyJson().extractingPath("$.code").isEqualTo("B501");
+		assertThat(verify(EMAIL, second)).hasStatus(200);
+	}
+
+	@Test
+	@DisplayName("US2-AC5 틀린 코드를 5번 넣으면 다섯째부터 B503이고, 그 뒤에는 맞는 코드도 쓸 수 없다")
+	void codeLocksAfterFiveMisses() {
+		requestCode(EMAIL);
+		String code = waitForMail(EMAIL).code();
+		String wrong = code.equals("000000") ? "111111" : "000000";
+
+		for (int attempt = 1; attempt <= 4; attempt++) {
+			MvcTestResult miss = verify(EMAIL, wrong);
+			assertThat(miss).hasStatus(400).bodyJson().extractingPath("$.code").isEqualTo("B501");
+			assertThat(miss).bodyJson().extractingPath("$.details.remainingAttempts").isEqualTo(5 - attempt);
+		}
+		MvcTestResult fifth = verify(EMAIL, wrong);
+		MvcTestResult correct = verify(EMAIL, code);
+
+		assertThat(fifth).hasStatus(400).bodyJson().extractingPath("$.code").isEqualTo("B503");
+		assertThat(correct).hasStatus(400).bodyJson().extractingPath("$.code").isEqualTo("B503");
+		assertThat(correct.getResponse().getCookie("email_signup")).isNull();
+	}
+
+	@Test
+	@DisplayName("US2-AC6 맞는 코드로 한 번 인증한 뒤 같은 코드를 다시 넣으면 쓰이지 않는다")
+	void verifiedCodeIsNotReused() {
+		requestCode(EMAIL);
+		String code = waitForMail(EMAIL).code();
+		assertThat(verify(EMAIL, code)).hasStatus(200);
+
+		MvcTestResult again = verify(EMAIL, code);
+
+		assertThat(again).hasStatus(400).bodyJson().extractingPath("$.code").isEqualTo("B501");
+		assertThat(again.getResponse().getCookie("email_signup")).isNull();
+	}
+
 	@Test
 	@ExtendWith(OutputCaptureExtension.class)
 	@DisplayName("Edge 같은 이메일로 두 가입을 함께 보내면 회원은 하나만 생기고 다른 쪽은 B506이다. 로그에 이메일 원문·점유 해시가 없다 (T044)")
@@ -283,6 +364,16 @@ class EmailSignupAcceptanceTest extends AcceptanceTest {
 			pause();
 		}
 		throw new AssertionError("메일이 오지 않았습니다");
+	}
+
+	/** 비동기 메일이 더 오지 않는지 볼 때 잠깐 기다린다 */
+	private static void pauseMillis(long millis) {
+		try {
+			Thread.sleep(millis);
+		} catch (InterruptedException ex) {
+			Thread.currentThread().interrupt();
+			throw new IllegalStateException(ex);
+		}
 	}
 
 	private static void pause() {
