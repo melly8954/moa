@@ -10,7 +10,7 @@ import { CodeSelect } from "@/components/code/code-select"
 import { LinkButton } from "@/components/kit/link-button"
 import { PageHeader } from "@/components/kit/page-header"
 import { QueryState } from "@/components/kit/query-state"
-import { PartyCard } from "@/components/party/party-card"
+import { PartyRow, PartyRowHeader } from "@/components/party/party-card"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader } from "@/components/ui/empty"
 import { Field, FieldLabel } from "@/components/ui/field"
@@ -158,13 +158,16 @@ export default function RecruitPage() {
             )
           return (
             <>
-              <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {items.map((party) => (
-                  <li key={party.id}>
-                    <PartyCard party={party} />
-                  </li>
-                ))}
-              </ul>
+              <div className="rounded-lg border">
+                <PartyRowHeader />
+                <ul className="divide-y">
+                  {items.map((party) => (
+                    <li key={party.id}>
+                      <PartyRow party={party} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
               <div ref={sentinel} />
               {hasNextPage && (
                 <div className="flex justify-center">

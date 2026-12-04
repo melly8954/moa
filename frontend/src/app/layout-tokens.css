@@ -40,7 +40,7 @@
   --aside-width: 20rem;
   /* 본문 열 최대 폭 (피드·채팅·상세), 넓은 화면(프로필·격자) 최대 폭 */
   --feed-max-width: 37.5rem;
-  --wide-max-width: 58.5rem;
+  --wide-max-width: 72rem;
   /* 767px 이하 아래 탭 줄 높이 (기기 아래 안전 여백은 따로 더한다) */
   --tabbar-height: 3.5rem;
   /* 랜딩·로그인 화면 단추 열 폭 */

@@ -1,6 +1,4 @@
-import { UserShell } from "@/components/shell/app-shell"
-import { MemberOnly } from "@/components/shell/member-only"
-import { SilentAuth } from "@/providers/silent-auth"
+import { UserFrame } from "@/components/shell/user-frame"
 import { ThemeArea } from "@/providers/theme-area"
 
 // 사용자 셸 화면 (첫 화면, 공지). 로그인 없이도 열린다 (specs/001-admin-menus FR-005, 006 FR-010)
@@ -10,11 +8,7 @@ import { ThemeArea } from "@/providers/theme-area"
 export default function UserLayout({ children }: { children: React.ReactNode }) {
   return (
     <ThemeArea area="moa">
-      <SilentAuth>
-        <MemberOnly>
-          <UserShell>{children}</UserShell>
-        </MemberOnly>
-      </SilentAuth>
+      <UserFrame>{children}</UserFrame>
     </ThemeArea>
   )
 }

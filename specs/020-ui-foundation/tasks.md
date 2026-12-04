@@ -122,18 +122,18 @@ description: "UI 기반 (ui-foundation) 작업 목록"
 
 **Independent Test**: `npm run check`가 통과하고, 사용자 화면 파일에 `bg-gradient-to-r`나 `rounded-xl`을 넣으면 `check:style`이 실패한다
 
-- [ ] T016 [P] [US1] `frontend/scripts/check-style.mjs`를 만든다 (research.md R12 표, FR-020)
+- [x] T016 [P] [US1] `frontend/scripts/check-style.mjs`를 만든다 (research.md R12 표, FR-020)
   - 찾는 것: 그라디언트(`bg-(gradient|linear|radial|conic)-`, `from-`/`via-`/`to-` 색 클래스, `bg-clip-text`), `backdrop-`, `shadow-(md|lg|xl|2xl)`·`shadow-[`, 모서리 `rounded(-[trbl]{1,2})?-(md|xl|2xl|3xl|4xl)`·`rounded-[`, 따옴표 안 글꼴 이름(`Inter`, `Pretendard`, `Geist`, `Poppins`, `Roboto`, `Noto Sans`), `font-[`, 코드의 이모지 `\p{Extended_Pictographic}`(주석 제외, `check-i18n.mjs`의 `stripComments` 방식)
   - 보지 않는 곳: `GENERATED`, `src/components/ui`, `src/components/kit`, `src/app/(admin)`, `src/app/(dev)`, `src/components/shell/{admin-shell,sidebar-shell,account-bar,theme-menu}.tsx`, 글꼴 이름은 `src/app/layout.tsx`도. 목록은 스크립트 머리에 둔다
   - 실패하면 `파일:줄: 무엇 → 대신 쓸 것`을 출력한다 (`check-colors.mjs`와 같은 꼴)
-- [ ] T017 [P] [US1] `frontend/scripts/check-i18n.mjs`에 `messages/*.json` 값의 이모지 검사(`\p{Extended_Pictographic}`)를 더한다
-- [ ] T018 [US1] `frontend/package.json`에 `"check:style": "node scripts/check-style.mjs"`를 더하고 `check`의 `check:colors` 뒤에 넣는다 (T016에 의존)
-- [ ] T019 [US1] 지금 사용자 화면을 새 규칙에 맞춘다 (T016에 의존). `rounded-md`·`rounded-xl` 이상을 DS 5장 표대로 `rounded-sm`(배지·칩) 또는 `rounded-lg`(그 밖)로 바꾼다
+- [x] T017 [P] [US1] `frontend/scripts/check-i18n.mjs`에 `messages/*.json` 값의 이모지 검사(`\p{Extended_Pictographic}`)를 더한다
+- [x] T018 [US1] `frontend/package.json`에 `"check:style": "node scripts/check-style.mjs"`를 더하고 `check`의 `check:colors` 뒤에 넣는다 (T016에 의존)
+- [x] T019 [US1] 지금 사용자 화면을 새 규칙에 맞춘다 (T016에 의존). `rounded-md`·`rounded-xl` 이상을 DS 5장 표대로 `rounded-sm`(배지·칩) 또는 `rounded-lg`(그 밖)로 바꾼다
   - `FE/app/(account)/notifications/page.tsx`, `FE/app/(public)/sign-up/nickname/page.tsx`, `FE/app/(user)/(signed-in)/my-party/page.tsx`, `FE/app/(user)/(signed-in)/support/inquiries/[id]/page.tsx`, `FE/app/(user)/parties/[id]/member-list.tsx`(2곳), `FE/app/(user)/support/page.tsx`, `FE/components/legal/legal-document.tsx`(2곳), `FE/components/legal/legal-versions.tsx`, `FE/components/party/party-card.tsx`, `FE/components/support/image-thumbnails.tsx`
   - 모임 아바타가 있으면 `rounded-lg`, 사람 아바타는 `rounded-full` (DS 7장 아바타)
   - 수(인원 "3/5" 제외, 그것은 `font-display`)·숫자 시각은 `font-mono`로, `font-semibold`는 `font-bold`나 `font-medium`으로 (DS 2장)
   - `npm run check`가 통과할 때까지
-- [ ] T020 [P] [US1] `specs/020-ui-foundation/design-system.md` 15장 "AI 도구에게 주는 규칙"을 `frontend/AGENTS.md`(있으면 그 끝, 없으면 `CLAUDE.md`의 프론트 절)가 가리키게 한 줄 더한다. 규칙을 복사하지 않고 경로만 적는다 (FR-021)
+- [x] T020 [P] [US1] `specs/020-ui-foundation/design-system.md` 15장 "AI 도구에게 주는 규칙"을 `frontend/AGENTS.md`(있으면 그 끝, 없으면 `CLAUDE.md`의 프론트 절)가 가리키게 한 줄 더한다. 규칙을 복사하지 않고 경로만 적는다 (FR-021)
 
 **Checkpoint**: 검사가 금지 목록을 막고 지금 화면이 통과한다
 
@@ -145,47 +145,47 @@ description: "UI 기반 (ui-foundation) 작업 목록"
 
 **Independent Test**: `/notices`와 `/dev/ui`를 1920·1440·1100·900·375px로 열어 contracts/user-shell.md "폭별 배치" 표대로인지 본다 (quickstart.md 2)
 
-- [ ] T021 [P] [US2] `FE/components/shell/moa/moa-shell.tsx`를 만든다 (contracts/user-shell.md "틀"·"폭별 배치", DS 6.2절)
+- [x] T021 [P] [US2] `FE/components/shell/moa/moa-shell.tsx`를 만든다 (contracts/user-shell.md "틀"·"폭별 배치", DS 6.2절)
   - props `menu: MenuItem[]`, `aside?: AsideModule[]`, `footer?: ReactNode`, `wide?: boolean`, `children`
   - 틀: 메뉴 띠(`md` 이상, `sticky top-0 h-svh`) + 남은 공간. 남은 공간 안에서 본문 열(`w-full max-w-(--feed-max-width)`, `wide`면 `max-w-(--wide-max-width)`)과 곁줄(`xl` 이상이고 `aside`가 있을 때 `w-(--aside-width)`, 사이 `gap-(--content-gap)`)을 `mx-auto`로 가운데에 둔다
   - 본문 열: `<main id="main">`, 맨 아래 `footer`(본문이 짧으면 화면 맨 아래, `min-h-svh flex flex-col` + `mt-auto`)
   - 첫 요소 "본문으로 건너뛰기" 링크(`sr-only focus:not-sr-only`, `shell.skipToMain`, `#main`)
   - 보이고 숨기기는 CSS 폭 클래스만. `useIsMobile`로 배치를 고르지 않는다 (research.md R6)
   - `AsideModule` 타입을 이 파일에서 내보낸다 (data-model.md 6)
-- [ ] T022 [P] [US2] `FE/components/shell/moa/nav-band.tsx`를 만든다 (contracts/user-shell.md "메뉴 띠", DS 6.2절)
+- [x] T022 [P] [US2] `FE/components/shell/moa/nav-band.tsx`를 만든다 (contracts/user-shell.md "메뉴 띠", DS 6.2절)
   - `<nav aria-label={t("shell.nav")}>`, `bg-sidebar`, 폭 `lg` 이상 `w-(--nav-width)`, `md`~`lg` `w-(--nav-width-compact)`
   - 위에서부터 표지(`font-display`, `/`), 고정 메뉴(`shrink-0`), 크루 목록 자리(이번에는 그리지 않음, 주석으로 자리만), 프로필 줄(`shrink-0`, `mt-auto`). 높이가 모자라면 전체 `overflow-y-auto`
   - 항목: 링크, 높이 48px, `rounded-lg px-3 gap-4`, 아이콘 24px + `text-base` 이름. 지금 화면이면 `aria-current="page"`, `font-bold`, 아이콘 `strokeWidth` 2.5. 바탕색으로 고름을 나타내지 않는다. `hover:bg-sidebar-accent`
   - 배지: `item.badge`(공지 새 글 점, 006 그대로), 알림 수(T026)는 DS 7장 수 배지(`rounded-sm bg-signal font-mono text-xs font-medium`), 99 넘으면 `99+`
   - 잠긴 메뉴(`locked`)는 지금 `SidebarShell`과 같게(흐리게 + 자물쇠, 누르면 토스트)
   - `md`~`lg`: 이름 숨김, `aria-label` + `Tooltip`(오른쪽)
-- [ ] T023 [P] [US2] `FE/components/shell/moa/profile-row.tsx`를 만든다 (FR-023, DS 6.2절)
+- [x] T023 [P] [US2] `FE/components/shell/moa/profile-row.tsx`를 만든다 (FR-023, DS 6.2절)
   - 로그인함: 줄 전체가 `DropdownMenu` 단추(`aria-haspopup`), 높이 64px, `rounded-lg px-3 gap-3 hover:bg-sidebar-accent`, 아바타 40px 원(`avatar-image.tsx`) + 닉네임 `text-sm font-bold` + 태그 `font-mono text-meta text-muted-foreground` + `Ellipsis` 16px. 위에 `border-t`·바탕 차이를 두지 않는다(MUST NOT)
   - 메뉴(위로 연다): 내 프로필(`/account/profile`), 설정(`/settings`), 구분선, 로그아웃(`useSignOut`)
   - 로그인 안 함: 로그인 링크 단추(`signInPath(지금 주소)`)
   - `md`~`lg`: 아바타만, `aria-label`
   - 계정 줄의 벨·톱니·로그아웃 단추는 두지 않는다
-- [ ] T024 [P] [US2] `FE/components/shell/moa/body-header.tsx`를 만든다 (contracts/user-shell.md "본문 머리 줄")
+- [x] T024 [P] [US2] `FE/components/shell/moa/body-header.tsx`를 만든다 (contracts/user-shell.md "본문 머리 줄")
   - 지금 1단계 메뉴(`isActive`)의 `children`이 있으면 같은 폭 탭(`<nav>` 안 링크, 높이 48px, 고름 `font-bold text-foreground` + 아래 3px `bg-signal-strong` 모서리 없음 + `aria-current`). 없으면 아무것도 그리지 않는다
   - h1을 두지 않는다
-- [ ] T025 [P] [US2] `FE/components/shell/moa/mobile-nav.tsx`를 만든다: 머리 줄·아래 탭 줄·서랍 (contracts/user-shell.md "767px 이하")
+- [x] T025 [P] [US2] `FE/components/shell/moa/mobile-nav.tsx`를 만든다: 머리 줄·아래 탭 줄·서랍 (contracts/user-shell.md "767px 이하")
   - 머리 줄 `md:hidden h-(--header-height)`: 표지, `screenTitle(menu, pathname)`, 프로필 줄과 같은 메뉴를 여는 아바타(로그인 안 함이면 로그인 단추)
   - 아래 탭 줄 `<nav aria-label={t("shell.tabbar")}>` `md:hidden fixed bottom-0 h-(--tabbar-height) pb-[env(safe-area-inset-bottom)]`: 고정 메뉴 앞 넷 + "더보기". 배지 같음, `aria-current`
   - 서랍: `Sheet side="left"`, 안에 `NavBand`와 같은 내용(표지, 고정 메뉴, 크루 자리, 프로필 줄, 이름 보임). 메뉴를 고르면 닫힌다. 열림 상태만 클라이언트 상태다
   - 본문 열은 탭 줄 높이만큼 아래 여백을 둔다
-- [ ] T026 [US2] `FE/components/shell/use-menu.ts`의 `useUserMenu()`에서 주소가 `/notifications`인 메뉴에 안 읽은 수(`useUnreadCount()`, `components/notification/use-notifications.ts`)를 단다. 0이면 없음. `MenuItem`에 `count?: number`를 더하고(`FE/components/shell/menu.ts`) 기존 `badge`(점)와 나눈다 (research.md R7)
-- [ ] T027 [P] [US2] `FE/components/shell/moa/aside.tsx`를 만든다 (FR-007, research.md R8, DS 6.2절)
+- [x] T026 [US2] `FE/components/shell/use-menu.ts`의 `useUserMenu()`에서 주소가 `/notifications`인 메뉴에 안 읽은 수(`useUnreadCount()`, `components/notification/use-notifications.ts`)를 단다. 0이면 없음. `MenuItem`에 `count?: number`를 더하고(`FE/components/shell/menu.ts`) 기존 `badge`(점)와 나눈다 (research.md R7)
+- [x] T027 [P] [US2] `FE/components/shell/moa/aside.tsx`를 만든다 (FR-007, research.md R8, DS 6.2절)
   - `<aside aria-label={t("shell.aside")}>`, 묶음마다 `rounded-lg border bg-card`, 제목 `text-title-sm px-4 pt-3 pb-2`, 줄 최대 5개 `px-4 py-2.5 hover:bg-accent`, "더 보기" `text-sm text-signal-strong px-4 py-3`
   - 묶음이 없으면 `MoaShell`이 그리지 않는다
-- [ ] T028 [US2] `FE/components/legal/legal-footer.tsx`를 넓힌다 (FR-024, research.md R9, DS 6.7절)
+- [x] T028 [US2] `FE/components/legal/legal-footer.tsx`를 넓힌다 (FR-024, research.md R9, DS 6.7절)
   - 링크 순서: 소개(`/about`), 이용약관, 개인정보처리방침(`font-bold text-foreground`, 지금 `font-semibold`를 바꾼다), 고객센터(`/support`), 공지사항(`/notices`). 끝에 `© {지금 해} moa`(링크 아님)
   - `<footer>` 안 `<nav aria-label={t("legal.footer")}>`, 링크는 `<ul>`, 가운뎃점은 `aria-hidden`, `flex flex-wrap gap-x-3 gap-y-1 px-4 py-3 text-xs text-muted-foreground`, 올림·포커스는 밑줄
   - `newTab`(가입 화면) 동작은 그대로. 인쇄 때 숨김 그대로
   - `/about` 화면은 PR 2(T063)에서 만든다. 그 전까지 없는 주소를 가리키지 않게 `about` 링크는 T063과 함께 켠다(지금은 상수로 끔)
-- [ ] T029 [US2] `FE/components/shell/user-shell.tsx`가 `MoaShell`(+ `NavBand`, `MobileNav`, `BodyHeader`)을 그리게 바꾼다. `menu={useUserMenu()}`, `footer={<LegalFooter />}`, `aside={[]}`. 주석에 "사용자 셸은 020 메뉴 띠 셸, 관리 셸은 SidebarShell 그대로 (FR-005, FR-022)" (T021~T028에 의존)
-- [ ] T030 [P] [US2] `FE/components/shell/user-frame.tsx`를 만든다: `SilentAuth` + `MemberOnly` + `UserShell`. `FE/app/(user)/layout.tsx`가 이것을 쓴다(PR 2의 `/` 홈도 쓴다, research.md R3)
-- [ ] T031 [US2] `frontend/messages/ko.json`에 `shell.nav`("메뉴"), `shell.aside`("추천"), `shell.tabbar`("빠른 메뉴"), `shell.skipToMain`("본문으로 건너뛰기"), `shell.more`("더보기"), `shell.profileMenu.*`(내 프로필, 설정, 로그아웃), `legal.footerLinks.*`(소개, 고객센터, 공지사항), `legal.copyright`를 더한다. 해요체, 느낌표·이모지 없음 (DS 9장)
-- [ ] T032 [US2] `FE/app/(sample)/dev/ui/page.tsx`와 `layout.tsx`를 만든다 (research.md R16, contracts/areas-and-routes.md)
+- [x] T029 [US2] `FE/components/shell/user-shell.tsx`가 `MoaShell`(+ `NavBand`, `MobileNav`, `BodyHeader`)을 그리게 바꾼다. `menu={useUserMenu()}`, `footer={<LegalFooter />}`, `aside={[]}`. 주석에 "사용자 셸은 020 메뉴 띠 셸, 관리 셸은 SidebarShell 그대로 (FR-005, FR-022)" (T021~T028에 의존)
+- [x] T030 [P] [US2] `FE/components/shell/user-frame.tsx`를 만든다: `SilentAuth` + `MemberOnly` + `UserShell`. `FE/app/(user)/layout.tsx`가 이것을 쓴다(PR 2의 `/` 홈도 쓴다, research.md R3)
+- [x] T031 [US2] `frontend/messages/ko.json`에 `shell.nav`("메뉴"), `shell.aside`("추천"), `shell.tabbar`("빠른 메뉴"), `shell.skipToMain`("본문으로 건너뛰기"), `shell.more`("더보기"), `shell.profileMenu.*`(내 프로필, 설정, 로그아웃), `legal.footerLinks.*`(소개, 고객센터, 공지사항), `legal.copyright`를 더한다. 해요체, 느낌표·이모지 없음 (DS 9장)
+- [x] T032 [US2] `FE/app/(sample)/dev/ui/page.tsx`와 `layout.tsx`를 만든다 (research.md R16, contracts/areas-and-routes.md)
   - `layout.tsx`: `ThemeArea area="moa"` + `UserFrame`이 아니라 `MoaShell`을 직접(시험 묶음을 넘기려고). 시험 곁줄 묶음 둘(각 5줄)
   - `page.tsx`: 셸 견본과 상태 견본(T041의 자리 표시·빈 결과·오류). 글자는 `messages/ko.json`의 `sample.*`
   - 검색 엔진에 올리지 않는다(`robots: { index: false }`)
@@ -200,8 +200,8 @@ description: "UI 기반 (ui-foundation) 작업 목록"
 
 **Independent Test**: `/notices`, `/dev/ui`를 두 모드에서 axe로 돌려 색 대비 위반 0
 
-- [ ] T033 [US3] DS 4.2절 대비 표를 T004의 실제 값으로 다시 잰다. `frontend/scripts/contrast.mjs`(작은 스크립트, `check`에는 넣지 않는다)로 글자·바탕 짝 4.5:1, 테두리·포커스·선택 짝 3:1을 계산해 표와 다르면 DS를 먼저 고치고 값을 맞춘다 (SC-003)
-- [ ] T034 [P] [US3] 상태 표시를 점검한다: `FE/components/kit/status-text.tsx`와 사용자 화면의 상태 배지가 색과 함께 글자나 아이콘을 보이는지 본다. 모자라면 사용자 화면 쪽(배지를 쓰는 화면 파일)에 글자·아이콘을 더한다. `kit` 파일의 기존 모양은 바꾸지 않는다 (FR-011, US3-AC3)
+- [x] T033 [US3] DS 4.2절 대비 표를 T004의 실제 값으로 다시 잰다. `frontend/scripts/contrast.mjs`(작은 스크립트, `check`에는 넣지 않는다)로 글자·바탕 짝 4.5:1, 테두리·포커스·선택 짝 3:1을 계산해 표와 다르면 DS를 먼저 고치고 값을 맞춘다 (SC-003)
+- [x] T034 [P] [US3] 상태 표시를 점검한다: `FE/components/kit/status-text.tsx`와 사용자 화면의 상태 배지가 색과 함께 글자나 아이콘을 보이는지 본다. 모자라면 사용자 화면 쪽(배지를 쓰는 화면 파일)에 글자·아이콘을 더한다. `kit` 파일의 기존 모양은 바꾸지 않는다 (FR-011, US3-AC3)
 
 ---
 
@@ -211,9 +211,9 @@ description: "UI 기반 (ui-foundation) 작업 목록"
 
 **Independent Test**: 사용자 셸에서 Tab 첫 번째가 "본문으로 건너뛰기", 영역 목록에 메뉴 띠·본문·곁줄이 이름과 함께 있다
 
-- [ ] T035 [US6] 셸의 영역 이름과 h1 하나를 점검한다: `MoaShell`·`NavBand`·`MobileNav`·`Aside`의 `aria-label`이 contracts/user-shell.md "영역 이름" 표와 같은지, 머리 줄이 h1을 두지 않는지, 사용자 화면마다 `PageHeader`의 h1이 하나인지 (FR-014)
-- [ ] T036 [P] [US6] 아이콘만 있는 단추에 이름과 툴팁을 단다: `NavBand` 아이콘만 폭, `MobileNav` 아바타·더보기, `ProfileRow` 아바타만 폭 (US6-AC3)
-- [ ] T037 [US6] 서랍(`Sheet`)·창(`Dialog`)이 범위 안에서 동작 줄이기를 따르는지 본다. T005의 규칙으로 부족하면 `MobileNav`의 `Sheet`에 `motion-reduce:` 클래스를 더한다. `components/ui`의 기존 클래스는 바꾸지 않는다 (US6-AC4, FR-015)
+- [x] T035 [US6] 셸의 영역 이름과 h1 하나를 점검한다: `MoaShell`·`NavBand`·`MobileNav`·`Aside`의 `aria-label`이 contracts/user-shell.md "영역 이름" 표와 같은지, 머리 줄이 h1을 두지 않는지, 사용자 화면마다 `PageHeader`의 h1이 하나인지 (FR-014)
+- [x] T036 [P] [US6] 아이콘만 있는 단추에 이름과 툴팁을 단다: `NavBand` 아이콘만 폭, `MobileNav` 아바타·더보기, `ProfileRow` 아바타만 폭 (US6-AC3)
+- [x] T037 [US6] 서랍(`Sheet`)·창(`Dialog`)이 범위 안에서 동작 줄이기를 따르는지 본다. T005의 규칙으로 부족하면 `MobileNav`의 `Sheet`에 `motion-reduce:` 클래스를 더한다. `components/ui`의 기존 클래스는 바꾸지 않는다 (US6-AC4, FR-015)
 
 ---
 
@@ -223,10 +223,11 @@ description: "UI 기반 (ui-foundation) 작업 목록"
 
 **Independent Test**: `/notices` 목록을 느린·빈·오류 응답으로 바꿔 본다
 
-- [ ] T038 [US7] `FE/components/kit/query-state.tsx`, `FE/components/kit/error-view.tsx`, `FE/components/ui/empty.tsx`가 DS 8장(처음은 같은 모양 자리 표시, 다시 불러올 때 있던 내용 유지, 빈 결과 한 줄 + 할 일 하나, 오류는 문구·"다시 시도"·문의 번호 `font-mono`)과 맞는지 비교해 차이를 적는다. `kit`의 기존 모양을 바꾸지 않고, 모자란 것은 사용자 화면 쪽 사용(`loading`·`empty` props)으로 맞춘다
-- [ ] T039 [US7] `FE/app/(user)/notices/page.tsx`(공지 목록)를 T038 결과대로 맞춘다: 목록 줄과 같은 높이의 `Skeleton`, 빈 결과 한 줄, 오류 다시 시도. 이 화면이 US7 AC 테스트 대상이다
-- [ ] T040 [US7] 저장 단추 진행 중 상태(US7-AC4)는 지금 폼(`FE/components/profile/profile-form.tsx`)이 이미 하는지 본다. 하면 그대로, 아니면 `disabled` + 진행 표시를 더한다
-- [ ] T041 [P] [US7] T032 견본 화면의 상태 견본 칸에 자리 표시·빈 결과·오류 세 가지를 둔다
+- [x] T038 [US7] `FE/components/kit/query-state.tsx`, `FE/components/kit/error-view.tsx`, `FE/components/ui/empty.tsx`가 DS 8장(처음은 같은 모양 자리 표시, 다시 불러올 때 있던 내용 유지, 빈 결과 한 줄 + 할 일 하나, 오류는 문구·"다시 시도"·문의 번호 `font-mono`)과 맞는지 비교해 차이를 적는다. `kit`의 기존 모양을 바꾸지 않고, 모자란 것은 사용자 화면 쪽 사용(`loading`·`empty` props)으로 맞춘다
+  - 결과(2026-12-05): 처음 자리 표시·다시 불러올 때 유지·오류 다시 시도는 맞다. 다른 점 둘: `QueryState` 오류의 문의 번호가 `font-mono`가 아니고, `Empty`에 할 일 단추 자리가 없다(문구 한 줄). 둘 다 `kit`·`ui`라 관리 셸과 함께 바뀌므로 고치지 않고 키트에 넘긴다. 할 일이 필요한 화면은 `empty`에 문구와 단추를 함께 넘긴다
+- [x] T039 [US7] `FE/app/(user)/notices/page.tsx`(공지 목록)를 T038 결과대로 맞춘다: 목록 줄과 같은 높이의 `Skeleton`, 빈 결과 한 줄, 오류 다시 시도. 이 화면이 US7 AC 테스트 대상이다
+- [x] T040 [US7] 저장 단추 진행 중 상태(US7-AC4)는 지금 폼(`FE/components/profile/profile-form.tsx`)이 이미 하는지 본다. 하면 그대로, 아니면 `disabled` + 진행 표시를 더한다
+- [x] T041 [P] [US7] T032 견본 화면의 상태 견본 칸에 자리 표시·빈 결과·오류 세 가지를 둔다
 
 ---
 
@@ -239,10 +240,10 @@ description: "UI 기반 (ui-foundation) 작업 목록"
 
 ### 테스트 지원
 
-- [ ] T042 [P] `frontend/e2e/support/api.ts`
+- [x] T042 [P] `frontend/e2e/support/api.ts`
   - `USER_MENUS`에 `{ id: 106, name: "알림", path: "/notifications", icon: "bell", children: [] }`을 모집 뒤 자리에 더하고, 모집·내 파티 메뉴가 없으면 001 FR-007 표 순서로 더한다
   - 알림 안 읽은 수 API(`**/api/v1/notifications/unread-count`, 실제 경로는 `FE/api/notification.ts`에서 확인)를 가로채는 값 옵션을 더한다
-- [ ] T043 [P] `frontend/e2e/support/layout.ts`에 폭 배열 `[1920, 1440, 1100, 900, 375, 320]`과 `setWidth(page, w)` 도우미를 더한다
+- [x] T043 [P] `frontend/e2e/support/layout.ts`에 폭 배열 `[1920, 1440, 1100, 900, 375, 320]`과 `setWidth(page, w)` 도우미를 더한다
 
 ### 백엔드
 
@@ -253,13 +254,13 @@ description: "UI 기반 (ui-foundation) 작업 목록"
 
 ### 프론트 단위
 
-- [ ] T045 [P] `frontend/tests/unit/check-style.test.ts`: T016 스크립트의 판정 함수를 내보내고, 금지 문자열(그라디언트, `backdrop-blur`, `shadow-lg`, `rounded-xl`, `rounded-t-2xl`, `font-["Inter"]`, 이모지)은 걸리고 허용 문자열(`rounded-lg`, `rounded-full`, `shadow-xs`, 주석 안 이모지)은 통과하는지 본다. 이름에 `US1-AC2`, `SC-007`
-- [ ] T046 [P] `frontend/tests/unit/messages.test.ts`(있음)에 문구 파일 이모지 없음 테스트를 더한다
+- [x] T045 [P] `frontend/tests/unit/check-style.test.ts`: T016 스크립트의 판정 함수를 내보내고, 금지 문자열(그라디언트, `backdrop-blur`, `shadow-lg`, `rounded-xl`, `rounded-t-2xl`, `font-["Inter"]`, 이모지)은 걸리고 허용 문자열(`rounded-lg`, `rounded-full`, `shadow-xs`, 주석 안 이모지)은 통과하는지 본다. 이름에 `US1-AC2`, `SC-007`
+- [x] T046 [P] `frontend/tests/unit/messages.test.ts`(있음)에 문구 파일 이모지 없음 테스트를 더한다
 
 ### e2e
 
-- [ ] T047 [P] `frontend/e2e/ui-standard.spec.ts`: US1-AC1(사용자 화면 계산된 `font-family`에 Plex, 색은 범위 값), US1-AC3(범위 표시가 있는 화면의 `--signal`이 테마 파일 값과 같다), US1-AC2는 T045가 맡는다고 주석
-- [ ] T048 [P] `frontend/e2e/ui-shell.spec.ts`: US2-AC1~AC10. `/dev/ui`(곁줄 있음)와 `/notices`를 T043 폭으로
+- [x] T047 [P] `frontend/e2e/ui-standard.spec.ts`: US1-AC1(사용자 화면 계산된 `font-family`에 Plex, 색은 범위 값), US1-AC3(범위 표시가 있는 화면의 `--signal`이 테마 파일 값과 같다), US1-AC2는 T045가 맡는다고 주석
+- [x] T048 [P] `frontend/e2e/ui-shell.spec.ts`: US2-AC1~AC10. `/dev/ui`(곁줄 있음)와 `/notices`를 T043 폭으로
   - AC1·AC2: 1440·1920에서 본문 열과 곁줄의 `boundingBox` 폭이 같고, 왼쪽 여백과 오른쪽 여백이 같다(±1px)
   - AC3: 시험 메뉴 `children`으로 탭이 보이고 고른 메뉴에 `aria-current`
   - AC4~AC6: 1100·900·375에서 곁줄·이름·탭 줄·서랍. AC6은 `expectNoHorizontalOverflow`
@@ -267,20 +268,20 @@ description: "UI 기반 (ui-foundation) 작업 목록"
   - AC8: 프로필 줄 위에 `border-top-width` 0, 바탕색이 메뉴 띠와 같다, 누르면 메뉴 셋
   - AC9: 안 읽은 수 3을 가로채 "알림" 항목과 375의 탭 줄에 "3"
   - AC10: 짧은 화면은 푸터 줄 아래 끝이 화면 아래 끝, 긴 화면은 본문 끝
-- [ ] T049 [P] `frontend/e2e/ui-modes.spec.ts`: US3-AC1(두 모드 `expectNoSeriousA11yViolations`, `/notices`·`/dev/ui`), US3-AC2(Tab으로 옮긴 요소의 `outline-width` 2px), US3-AC3(상태 배지에 글자가 있다)
-- [ ] T050 [P] `frontend/e2e/ui-access.spec.ts`: US6-AC1(첫 Tab 건너뛰기 → `#main` 포커스), AC2(`navigation`·`main`·`complementary` 이름, h1 하나), AC3(900 폭 아이콘 단추 `aria-label`과 툴팁), AC4(`reducedMotion: "reduce"`로 서랍을 열고 `transform` 변화 없음), AC5(프로필 줄 메뉴나 서랍에서 Tab이 안에서 돌고 Esc로 닫으면 연 단추로 포커스)
-- [ ] T051 [P] `frontend/e2e/ui-states.spec.ts`: US7-AC1~AC4. `/notices` 목록을 느린(`route` 지연)·빈·오류(500) 응답으로, AC4는 프로필 저장 단추
-- [ ] T052 `frontend/e2e/screens.spec.ts` 등 기존 e2e가 새 셸에서 깨지는 곳(사이드바 선택자, 계정 줄 벨·톱니)을 새 셸의 같은 역할 요소로 바꾼다. 기대 동작(AC)은 바꾸지 않는다 (원칙 V). 관리 셸 e2e는 고치지 않는다
-- [ ] T053 [P] `frontend/e2e/admin-unchanged.spec.ts`: US1-AC4·SC-008. 관리자로 사용자 관리·메뉴 관리·관리자 `/settings`를 두 모드로 열어 T002 기준값과 계산된 값이 같고, `font-family`에 Geist, `[data-ui="moa"]`가 없다. 메뉴 지우기 확인 창과 토스트의 `--popover`도 같은 값 (research.md R13)
+- [x] T049 [P] `frontend/e2e/ui-modes.spec.ts`: US3-AC1(두 모드 `expectNoSeriousA11yViolations`, `/notices`·`/dev/ui`), US3-AC2(Tab으로 옮긴 요소의 `outline-width` 2px), US3-AC3(상태 배지에 글자가 있다)
+- [x] T050 [P] `frontend/e2e/ui-access.spec.ts`: US6-AC1(첫 Tab 건너뛰기 → `#main` 포커스), AC2(`navigation`·`main`·`complementary` 이름, h1 하나), AC3(900 폭 아이콘 단추 `aria-label`과 툴팁), AC4(`reducedMotion: "reduce"`로 서랍을 열고 `transform` 변화 없음), AC5(프로필 줄 메뉴나 서랍에서 Tab이 안에서 돌고 Esc로 닫으면 연 단추로 포커스)
+- [x] T051 [P] `frontend/e2e/ui-states.spec.ts`: US7-AC1~AC4. `/notices` 목록을 느린(`route` 지연)·빈·오류(500) 응답으로, AC4는 프로필 저장 단추
+- [x] T052 `frontend/e2e/screens.spec.ts` 등 기존 e2e가 새 셸에서 깨지는 곳(사이드바 선택자, 계정 줄 벨·톱니)을 새 셸의 같은 역할 요소로 바꾼다. 기대 동작(AC)은 바꾸지 않는다 (원칙 V). 관리 셸 e2e는 고치지 않는다
+- [x] T053 [P] `frontend/e2e/admin-unchanged.spec.ts`: US1-AC4·SC-008. 관리자로 사용자 관리·메뉴 관리·관리자 `/settings`를 두 모드로 열어 T002 기준값과 계산된 값이 같고, `font-family`에 Geist, `[data-ui="moa"]`가 없다. 메뉴 지우기 확인 창과 토스트의 `--popover`도 같은 값 (research.md R13)
 
 ### 추적
 
-- [ ] T054 `grep -rhoE 'US(1|2|3|6|7)-AC[0-9]+' frontend/e2e frontend/tests | sort -u | wc -l`이 26인지 본다
+- [x] T054 `grep -rhoE 'US(1|2|3|6|7)-AC[0-9]+' frontend/e2e frontend/tests | sort -u | wc -l`이 26인지 본다
 
 ## Phase 9: PR 1 마무리
 
-- [ ] T055 frontend/에서 `npm run format`, `npm run check`. backend/에서 `./gradlew spotlessApply`, `./gradlew build`
-- [ ] T056 마이그레이션 번호를 정한다: dev를 받은 뒤 마지막 번호 + 1로 T015 파일 이름을 맞춘다
+- [x] T055 frontend/에서 `npm run format`, `npm run check`. backend/에서 `./gradlew spotlessApply`, `./gradlew build`
+- [x] T056 마이그레이션 번호를 정한다: dev를 받은 뒤 마지막 번호 + 1로 T015 파일 이름을 맞춘다
 - [ ] T057 quickstart.md 2·4·6·7을 사람이 본다. 시험 계정 비밀번호가 필요하므로 에이전트는 하지 않는다 (원칙 VI)
 
 ---

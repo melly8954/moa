@@ -45,7 +45,7 @@ export default function InvitePage() {
   if (invalid)
     return (
       <div className="flex flex-col items-start gap-3">
-        <h1 className="text-xl font-semibold">{t("invalidTitle")}</h1>
+        <h1 className="text-xl font-bold">{t("invalidTitle")}</h1>
         <p className="text-sm text-muted-foreground">{t("invalidDescription")}</p>
         <LinkButton href="/recruit" variant="outline">
           {t("toRecruit")}
@@ -55,7 +55,7 @@ export default function InvitePage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-xl font-semibold">{t("title")}</h1>
+      <h1 className="text-xl font-bold">{t("title")}</h1>
       <QueryState query={preview}>
         {(data) => (memberPartyId != null ? null : <InviteEntry code={code} preview={data} />)}
       </QueryState>

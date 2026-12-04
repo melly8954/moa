@@ -52,7 +52,7 @@ export function LegalVersionPage({ document, version }: { document: LegalDocumen
   if (query.isError && toApiError(query.error).code === "R001") {
     return (
       <div className="flex flex-col items-start gap-3">
-        <h1 className="text-xl font-semibold">{t("versionNotFound")}</h1>
+        <h1 className="text-xl font-bold">{t("versionNotFound")}</h1>
         <LinkButton href={legalPath(document)} variant="outline">
           {t("viewCurrent")}
         </LinkButton>

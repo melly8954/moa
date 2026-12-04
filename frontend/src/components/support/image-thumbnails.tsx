@@ -21,7 +21,7 @@ export function ImageThumbnails({ urls, onRemove }: { urls: string[]; onRemove?:
           <li key={url} className="relative">
             <button
               type="button"
-              className="block overflow-hidden rounded-md border bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="block overflow-hidden rounded-lg border bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               aria-label={t("imageOpen", { number: index + 1 })}
               onClick={() => setOpened(index)}
             >

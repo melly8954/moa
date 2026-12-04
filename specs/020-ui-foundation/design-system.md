@@ -162,7 +162,7 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 
 ### 4.2 대비 (계산값, WCAG 2.x 상대 휘도)
 
-글자는 4.5:1, 큰 글자·아이콘·테두리·포커스는 3:1 이상이어야 한다. 새 짝을 쓰면 이 표에 더한다.
+글자는 4.5:1, 큰 글자·아이콘·테두리·포커스는 3:1 이상이어야 한다. 새 짝을 쓰면 이 표에 더한다. 값은 `frontend/scripts/contrast.mjs`로 theme.css에서 다시 잰다(연한 바탕은 의미 색을 바탕에 밝게 10%·어둡게 20% 섞은 값).
 
 | 짝 | 밝게 | 어둡게 |
 |---|---|---|
@@ -185,13 +185,13 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 | `input` / `background` (3:1) | 3.41 | 3.45 |
 | `input` / `card` (3:1) | 3.41 | 3.22 |
 | `destructive-strong` / `background` | 6.57 | 8.94 |
-| `destructive-strong` / `destructive` 연한 바탕 | 5.65 | 7.04 |
+| `destructive-strong` / `destructive` 연한 바탕 | 5.65 | 6.56 |
 | `success-strong` / `background` | 5.69 | 9.07 |
-| `success-strong` / 연한 바탕 | 5.02 | 6.44 |
+| `success-strong` / 연한 바탕 | 5.02 | 6.05 |
 | `warning-strong` / `background` | 5.43 | 9.43 |
-| `warning-strong` / 연한 바탕 | 4.84 | 6.61 |
+| `warning-strong` / 연한 바탕 | 4.84 | 6.16 |
 | `info-strong` / `background` | 5.82 | 6.71 |
-| `info-strong` / 연한 바탕 | 5.12 | 5.10 |
+| `info-strong` / 연한 바탕 | 5.12 | 4.79 |
 | `success`·`warning` 아이콘 / `background` (3:1) | 3.91 · 3.49 | 9.07 · 9.43 |
 | `discord-foreground` / `discord` | 4.61 | 4.61 |
 | `google-foreground` / `google` | 16.48 | 14.47 |
@@ -271,7 +271,7 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 | `--content-gap` (새) | `1.5rem` (24px) | - | 본문 열과 곁줄 사이 |
 | `--aside-width` (새) | `20rem` (320px) | - | 곁줄 |
 | `--feed-max-width` (새) | `37.5rem` (600px) | - | 본문 열 최대 폭 (피드·채팅·상세) |
-| `--wide-max-width` (새) | `58.5rem` (936px) | - | 프로필, 탐색 격자, 모집 카드 격자 (본문 열 + 곁줄 자리) |
+| `--wide-max-width` (새) | `72rem` (1152px) | - | 프로필, 탐색 격자, 목록·표 화면(모집, 공지 목록, 고객센터·문의 목록). 2026-12-05: 936px이 목록에 좁아 넓혔다 |
 | `--header-height` | `3rem` (48px) | 3.5rem | 본문 열 머리 줄, 좁은 화면 머리 줄 |
 | `--tabbar-height` (새) | `3.5rem` (56px) | - | 좁은 화면 아래 탭 줄 (기기 아래 안전 여백은 더한다) |
 | `--landing-column` (새) | `18.75rem` (300px) | - | 랜딩·로그인 단추 열 (6.4, 6.6) |
@@ -328,7 +328,7 @@ const mono = IBM_Plex_Mono({ variable: "--font-plex-mono", weight: ["400", "500"
 - 곁줄(`<aside aria-label>` "추천", 1280px 이상만): 폭 `w-(--aside-width) shrink-0`, `sticky top-0 h-svh overflow-y-auto py-3 gap-4`
   - 맨 위 검색 칸(검색 기능이 생기면). 그 아래 기능 묶음들. 푸터 줄은 두지 않는다(본문 열 맨 아래에 있다)
   - 묶음: `rounded-lg border bg-card`, 제목 `text-title-sm px-4 pt-3 pb-2`, 줄 `px-4 py-2.5 hover:bg-accent`(최대 5줄), 아래 "더 보기" `text-sm text-signal-strong px-4 py-3`
-- 넓은 화면(`--wide-max-width`)을 쓰는 화면(프로필, 탐색, 모집)은 본문 열과 곁줄 자리를 합친 폭을 남은 공간 가운데에 두고 곁줄을 두지 않는다
+- 넓은 화면(`--wide-max-width`)을 쓰는 화면(프로필, 탐색, 목록·표 화면)은 본문 열과 곁줄 자리를 합친 폭을 남은 공간 가운데에 두고 곁줄을 두지 않는다
 
 1024~1279px: 곁줄이 없다. 메뉴 띠는 그대로(아이콘과 이름), 본문 열은 남은 공간 가운데.
 
@@ -815,7 +815,7 @@ AI가 만든 듯한 흔한 화면을 만드는 것들이다. 아래는 하지 �
   본문 열을 넓혀 여백을 채우지 마라. 1280 이상 셋, 1024~1279 곁줄 없음, 768~1023 메뉴 띠 아이콘만 72px, 767 이하 머리 줄+아래 탭 줄+서랍.
 - 메뉴 띠: 표지 → 고정 메뉴(스크롤 안 됨) → 크루 목록(이 칸만 스크롤) → 프로필 줄(위에 선 금지). 2단계 메뉴는 본문 머리 줄 탭.
 - 푸터 줄은 본문 열 맨 아래(곁줄에 두지 마라). 랜딩·로그인·문서 화면도 같은 컴포넌트.
-- 프로필·탐색·모집 격자는 max-w-(--wide-max-width), 곁줄 없음. 격자는 grid-cols-3 gap-0.5, 칸 aspect-[3/4].
+- 프로필·탐색 격자와 목록·표 화면(모집, 공지 목록, 고객센터)은 max-w-(--wide-max-width), 곁줄 없음. 글 읽는 화면(공지 본문, 문의 상세)은 본문 열 폭. 격자는 grid-cols-3 gap-0.5, 칸 aspect-[3/4].
 - 본문 열 머리 줄: h-(--header-height) sticky top-0 bg-background border-b, 제목이 h1. 흐림 금지.
 - 피드 항목: article, border-b, px-4 py-3, 아바타 40px 원, 카드로 감싸지 마라.
 - 가로 스크롤 금지. 크기는 배치 상수(--page-padding 등)를 쓴다.

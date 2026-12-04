@@ -11,6 +11,7 @@ import { toApiError } from "@/api/error"
 import { useUnsavedChanges } from "@/components/kit/use-unsaved-changes"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { Spinner } from "@/components/ui/spinner"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
   Field,
@@ -326,7 +327,9 @@ export function ProfileForm({ profile }: { profile: MyProfile }) {
           />
 
           <div className="flex justify-end">
-            <Button type="submit" disabled={form.formState.isSubmitting}>
+            {/* moa 020: 저장 중에는 단추를 막고 진행 표시를 보인다 (specs/020-ui-foundation US7-AC4) */}
+            <Button type="submit" disabled={form.formState.isSubmitting} aria-busy={form.formState.isSubmitting}>
+              {form.formState.isSubmitting && <Spinner data-icon="inline-start" />}
               {t("save")}
             </Button>
           </div>
