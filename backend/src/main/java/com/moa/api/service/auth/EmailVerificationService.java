@@ -163,6 +163,24 @@ public class EmailVerificationService {
 		return emailVerificationWriter.consume(verificationId, purpose, now, now.minus(properties.verifiedTtl()));
 	}
 
+	/**
+	 * 쿠키의 인증 코드 행을 한 번 쓴다 (research R4). 가입·재설정 제출의 첫 단계다.
+	 *
+	 * @param verificationId 쿠키에서 읽은 행 id. 쿠키가 없거나 만료·위조면 null
+	 * @return 코드를 맞힌 시각 (회원 이메일의 verified_at)
+	 * @throws ServiceException 쿠키가 없거나, 맞힌 뒤 정한 시간이 지났거나, 이미 썼으면 가입 A502·재설정 A503
+	 */
+	public LocalDateTime requireConsumed(@Nullable Long verificationId, VerificationPurpose purpose) {
+		ErrorCode expired = purpose == VerificationPurpose.SIGNUP ? ErrorCode.EMAIL_SIGNUP_EXPIRED
+			: ErrorCode.PASSWORD_RESET_EXPIRED;
+		if (verificationId == null || !consume(verificationId, purpose)) {
+			throw new ServiceException(expired);
+		}
+		return emailVerificationReader.find(verificationId, purpose)
+			.map(EmailVerification::getVerifiedAt)
+			.orElseThrow(() -> new ServiceException(expired));
+	}
+
 	/** 맞힌 뒤 가입·재설정을 마칠 수 있는 시간 (쿠키 수명) */
 	public Duration verifiedTtl() {
 		return properties.verifiedTtl();
