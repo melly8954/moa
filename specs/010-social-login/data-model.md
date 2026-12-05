@@ -92,9 +92,12 @@ DB에 두지 않고 서명한 짧은 쿠키로 둔다 ([research.md](./research.
 |---|---|---|
 | `oauth_state` | 제공자, state, nonce(구글), PKCE verifier, 모드(`LOGIN`/`LINK`), `next`, (연결이면) 회원 id | 10분, Path `/api/v1/auth/oauth`, HttpOnly, SameSite `Lax`. 콜백에서 지움 |
 | `oauth_signup` | 제공자, subject, 이메일(정규화), 제공자 이름, `next` | 10분, Path `/api/v1/auth/oauth`, HttpOnly, SameSite `Strict`. 가입 완료 때 지움 |
+| `oauth_connect` (2026-12-05, US5 결정 D9) | 제공자, subject, 이메일(정규화), 제공자 이름, 시작한 회원 id | 10분, Path `/api/v1/users/me/social-accounts`, HttpOnly, SameSite `Strict`. LINK 콜백이 심고, 계정 관리 탭의 로그인한 `complete`가 회원 id를 맞춰 본 뒤 지운다 |
 | `oauth_link` (2026-12-04) | 제공자, subject, 이메일(정규화), 제공자 이름, 대상 회원 id, `next` | 10분, Path `/api/v1/auth/oauth`, HttpOnly, SameSite `Strict`. 연동 성공 때 지움. 한 번 쓰기는 연결 행의 `(provider, subject)` 유일 제약이 지킨다 (research R15) |
 
 ## 규칙과 상태 변화
+
+- 계정 관리 탭의 연결·해제 (US5, 2026-12-05): 연결은 `tb_user_social_account` 행 하나와, 그 이메일의 점유가 없으면 `tb_email_claim` 행 하나(이 회원)를 한 트랜잭션에 넣는다. 해제는 연결 행을 지우고, 그 이메일을 이 회원의 `tb_user_email`·남은 연결이 쓰지 않으면 점유 행도 지운다. 파기 이력은 없다 (결정 D2~D5)
 
 ```text
 [연결 없음 소셜 계정] --콜백(LOGIN), 가입 확인 통과--> [가입 대기 쿠키] --닉네임 + 약관 동의 제출, 다시 확인--> [회원 + 프로필(태그) + 연결 + 약관 동의 2행] (USER, 비밀번호 없음)

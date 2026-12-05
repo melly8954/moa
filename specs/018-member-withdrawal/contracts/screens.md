@@ -5,7 +5,7 @@
 | 주소 | 셸 | 내용 |
 |---|---|---|
 | `/account/profile` (기존) | account | 머리 "마이페이지" 아래 탭 "프로필"(지금)·"계정 관리". 내용은 009 그대로 (US1-AC1) |
-| `/account/profile/manage` (새) | account | 같은 머리와 탭. 더해진 항목이 순서대로, 맨 아래 오른쪽에 빨간 "탈퇴하기". 항목이 없으면 그 영역만 (US1-AC1, US4-AC1·AC2). 관리자 계정이면 009와 같은 권한 없음 안내 |
+| `/account/profile/manage` (새) | account | 같은 머리와 탭. 더해진 항목이 순서대로(첫 항목은 `010-social-login` US5의 "소셜 계정" 연결·해제, 2026-12-05), 맨 아래 오른쪽에 빨간 "탈퇴하기". 항목이 없으면 그 영역만 (US1-AC1, US4-AC1·AC2). 관리자 계정이면 009와 같은 권한 없음 안내 |
 | `/sign-in/recover` (새) | public | 탈퇴한 계정이라는 안내, 완전 삭제 예정 시각, "복구하기", "취소". 복구 쿠키가 없으면(A403) 로그인 화면으로 (US2-AC1·AC5) |
 | `/sign-in` (기존) | public | `?withdrawnUntil=<시각>`이면 "탈퇴했어요. {시각}까지 다시 로그인하면 복구할 수 있어요." (US1-AC5). `oauthError=purgePending`과 A402 문구 |
 | `/admin/purge-logs` (기존) | admin | 종류 "회원" |
