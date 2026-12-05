@@ -25,23 +25,27 @@ export const normalizeLoginId = (value: string) => value.trim().toLowerCase()
 const hasLetter = (v: string) => /[A-Za-z]/.test(v)
 const hasDigit = (v: string) => /\d/.test(v)
 
+const loginIdField = z
+  .string()
+  .refine((v) => normalizeLoginId(v).length > 0, "emailAuth.signUp.loginIdRequired")
+  .refine(
+    (v) => normalizeLoginId(v).length === 0 || LOGIN_ID_PATTERN.test(normalizeLoginId(v)),
+    "emailAuth.signUp.loginIdRule",
+  )
+
 // 비밀번호는 자르지 않는다 (공백도 글자다)
+const passwordField = z
+  .string()
+  .refine((v) => v.length > 0, "emailAuth.signUp.passwordRequired")
+  .refine(
+    (v) => v.length === 0 || (v.length >= 8 && v.length <= 100 && hasLetter(v) && hasDigit(v)),
+    "emailAuth.signUp.passwordRule",
+  )
+
 export const emailSignUpSchema = z
   .object({
-    loginId: z
-      .string()
-      .refine((v) => normalizeLoginId(v).length > 0, "emailAuth.signUp.loginIdRequired")
-      .refine(
-        (v) => normalizeLoginId(v).length === 0 || LOGIN_ID_PATTERN.test(normalizeLoginId(v)),
-        "emailAuth.signUp.loginIdRule",
-      ),
-    password: z
-      .string()
-      .refine((v) => v.length > 0, "emailAuth.signUp.passwordRequired")
-      .refine(
-        (v) => v.length === 0 || (v.length >= 8 && v.length <= 100 && hasLetter(v) && hasDigit(v)),
-        "emailAuth.signUp.passwordRule",
-      ),
+    loginId: loginIdField,
+    password: passwordField,
     passwordConfirm: z.string(),
     nickname: z
       .string()
@@ -62,6 +66,20 @@ export const emailSignUpSchema = z
   })
 
 export type EmailSignUpInput = z.infer<typeof emailSignUpSchema>
+
+// moa: 소셜 계정에 아이디·비밀번호 더하기 (specs/019-basic-signup FR-025, US5-AC7~AC10). 규칙은 가입과 같고 닉네임·약관은 없다
+export const emailCredentialsSchema = z
+  .object({ loginId: loginIdField, password: passwordField, passwordConfirm: z.string() })
+  .refine((v) => v.password.length === 0 || v.password.toLowerCase() !== normalizeLoginId(v.loginId), {
+    message: "emailAuth.signUp.passwordSameAsLoginId",
+    path: ["password"],
+  })
+  .refine((v) => v.password === v.passwordConfirm, {
+    message: "emailAuth.signUp.passwordMismatch",
+    path: ["passwordConfirm"],
+  })
+
+export type EmailCredentialsInput = z.infer<typeof emailCredentialsSchema>
 
 // moa: 비밀번호 재설정 2단계 (specs/019-basic-signup US3-AC3·AC4). 규칙은 가입 비밀번호와 같다(FR-004)
 // 아이디는 코드를 맞힌 뒤 서버가 알려 준 값이다. 같은 비밀번호를 막는다

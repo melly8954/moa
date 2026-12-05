@@ -72,6 +72,28 @@ describe("이메일 가입 1단계", () => {
     expect(sessionStorage.getItem("moa.signUp.email")).toBe(EMAIL)
   })
 
+  it("US5-AC7 소셜 회원의 이메일이면(next ADD_CREDENTIALS) 그 계정 정보를 들고 아이디·비밀번호 더하기 화면으로 간다", async () => {
+    emailSignup.verifyCode.mockResolvedValue({
+      email: EMAIL,
+      next: "ADD_CREDENTIALS",
+      nickname: "모아킴",
+      nicknameTag: "0421",
+      providers: ["GOOGLE"],
+    })
+    await requestCode()
+    await typeCode("123456")
+    await userEvent.click(screen.getByRole("button", { name: "확인" }))
+
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/sign-up/add-credentials"))
+    expect(router.push).not.toHaveBeenCalledWith("/sign-up/account")
+    expect(sessionStorage.getItem("moa.signUp.email")).toBe(EMAIL)
+    expect(JSON.parse(sessionStorage.getItem("moa.signUp.credentialTarget") ?? "null")).toEqual({
+      nickname: "모아킴",
+      nicknameTag: "0421",
+      providers: ["GOOGLE"],
+    })
+  })
+
   it("US1-AC12 로그인한 사람이 열면 가입 화면 대신 로그인 뒤 첫 화면으로 간다", async () => {
     useAuthStore.setState({ accessToken: "token", status: "signedIn", signedOutByUser: false })
     landing.fetchLandingPath.mockResolvedValue("/home")

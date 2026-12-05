@@ -7,7 +7,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.moa.api.dto.user.SocialLoginUserDto;
@@ -16,14 +18,17 @@ import com.moa.api.dto.user.TermsAgreementDto;
 import com.moa.api.dto.user.UserDto;
 import com.moa.api.entity.user.User;
 import com.moa.api.entity.user.UserSocialAccount;
+import com.moa.api.repository.reader.user.UserEmailReader;
 import com.moa.api.repository.reader.user.UserReader;
 import com.moa.api.repository.reader.user.UserSocialAccountReader;
 import com.moa.api.repository.writer.user.UserSocialAccountWriter;
 import com.moa.api.repository.writer.user.UserWriter;
 import com.moa.common.exception.ErrorCode;
 import com.moa.common.exception.ServiceException;
+import com.moa.common.security.LoginAttemptedEvent;
 import com.moa.common.security.Role;
 import com.moa.common.security.oauth.OAuthIdentity;
+import com.moa.common.security.oauth.OAuthLinkPending;
 import com.moa.common.security.oauth.OAuthSignup;
 import com.moa.common.security.oauth.SocialProvider;
 import com.moa.common.terms.TermsType;
@@ -44,8 +49,15 @@ public class SocialAccountService {
 	private static final String LOGIN_ID_CHARS = "abcdefghijklmnopqrstuvwxyz0123456789";
 	private static final String SOCIAL_ACCOUNT_CONSTRAINT = "uk_user_social_account_provider_subject";
 	private static final SecureRandom RANDOM = new SecureRandom();
+	/** moa 010 FR-016: 대상을 찾지 못해도 비교 시간을 같게 하는 해시 (키트 UserService와 같은 값) */
+	private static final String DUMMY_HASH = "{bcrypt}$2a$10$Q6j5vCfAfvKEAvADya60o.e0YeVnlmy.w1oEXksje43SQt56/PWli";
 
 	private final UserReader userReader;
+	// moa 019 T039·010 FR-016: 이메일 점유, 회원 이메일, 연동 비밀번호 확인
+	private final EmailClaims emailClaims;
+	private final UserEmailReader userEmailReader;
+	private final PasswordEncoder passwordEncoder;
+	private final ApplicationEventPublisher eventPublisher;
 	private final UserWriter userWriter;
 	private final UserSocialAccountReader userSocialAccountReader;
 	private final UserSocialAccountWriter userSocialAccountWriter;
@@ -77,10 +89,96 @@ public class SocialAccountService {
 		if (email == null || !identity.emailVerified()) {
 			return new SocialSignUpCheck(SocialSignUpCheck.Result.EMAIL_UNVERIFIED, email);
 		}
+		// moa 019 T039: 회원 이메일(019)과 소셜 이메일을 함께 붙잡는 이메일 점유 표로 본다 (019 research R2)
+		Optional<EmailClaims.Owner> owner = emailClaims.ownerOf(email);
+		if (owner.isPresent()) {
+			// moa 010 FR-016: 연동할 수 있는 기본 회원의 회원 이메일이면 막지 않고 연동 화면으로 (research R15, 2026-12-04)
+			if (owner.get().memberEmail() && findLinkTarget(owner.get().userId()).isPresent()) {
+				return new SocialSignUpCheck(SocialSignUpCheck.Result.LINK_REQUIRED, email, owner.get().userId());
+			}
+			return new SocialSignUpCheck(SocialSignUpCheck.Result.EMAIL_IN_USE, email);
+		}
 		if (userSocialAccountReader.existsByEmail(email)) {
 			return new SocialSignUpCheck(SocialSignUpCheck.Result.EMAIL_IN_USE, email);
 		}
 		return new SocialSignUpCheck(SocialSignUpCheck.Result.ALLOWED, email);
+	}
+
+	/**
+	 * moa 010 FR-016: 연동 대상 회원을 지금 상태로 다시 확인한다 (연동 화면을 열 때, 비밀번호를 보기 전).
+	 * 회원 이메일이 쿠키의 이메일이고, 연동할 수 있는 기본 회원이어야 한다.
+	 *
+	 * @return 그 회원의 로그인 아이디
+	 * @throws ServiceException 대상이 연동할 수 없게 되었으면 A015 (사유를 가리지 않는다, US6-AC6·AC8)
+	 */
+	public String requireLinkTarget(Long userId, String email) {
+		return findLinkTarget(userId)
+			.filter(user -> isMemberEmailOf(user.getId(), email))
+			.map(User::getLoginId)
+			.orElseThrow(() -> new ServiceException(ErrorCode.SOCIAL_EMAIL_IN_USE));
+	}
+
+	/**
+	 * moa 010 FR-016: 연동 대기 쿠키가 있어야 한다.
+	 *
+	 * @throws ServiceException 쿠키가 없거나 만료·위조면 A009
+	 */
+	public OAuthLinkPending requireLinkPending(Optional<OAuthLinkPending> pending) {
+		return pending.orElseThrow(() -> new ServiceException(ErrorCode.OAUTH_FAILED));
+	}
+
+	/**
+	 * moa 010 FR-016: 연동할 회원의 비밀번호를 확인한다. 대상 자격은 부르기 전에 {@link #requireLinkTarget}으로,
+	 * 임시 잠금은 부르는 쪽이 019 LoginFailureService로 먼저 본다 (research R15).
+	 * 대상을 찾지 못해도 더미 해시와 비교해 걸리는 시간을 같게 한다. 틀리면 아이디·비밀번호 로그인과 같은 실패 이력(A006)을 남긴다.
+	 *
+	 * @param loginId 대상 회원의 아이디 (실패 이력과 실패 기록의 키)
+	 * @throws ServiceException 비밀번호가 틀리면 A006
+	 */
+	public void requirePassword(Long userId, String loginId, String rawPassword) {
+		Optional<User> user = userReader.find(userId).filter(User::hasPassword);
+		String hash = user.map(User::getPassword).orElse(DUMMY_HASH);
+		boolean matches = passwordEncoder.matches(rawPassword, hash);
+		if (user.isEmpty() || !matches) {
+			eventPublisher.publishEvent(LoginAttemptedEvent.failed(loginId, ErrorCode.INVALID_CREDENTIALS.getCode()));
+			throw new ServiceException(ErrorCode.INVALID_CREDENTIALS);
+		}
+	}
+
+	/**
+	 * moa 010 FR-016: 비밀번호를 맞힌 뒤 소셜 계정을 그 회원에 잇는다. 부르는 쪽의 트랜잭션에서 부른다.
+	 * 연결 직전에 대상 회원 행을 잠그고 자격·회원 이메일·이메일 점유·소셜 계정이 아직 어디에도 연결되지 않았는지를 다시 본다.
+	 *
+	 * @throws ServiceException 대상이 그사이 연동할 수 없게 됨 A015, 그 소셜 계정이 그사이 다른 회원에 연결됨 A012
+	 */
+	public UserDto link(Long userId, SocialProvider provider, String subject, String email, String name) {
+		User user = userReader.findForUpdateIncludingWithdrawn(userId)
+			.filter(SocialAccountService::isLinkable)
+			.filter(found -> isMemberEmailOf(found.getId(), email))
+			.orElseThrow(() -> new ServiceException(ErrorCode.SOCIAL_EMAIL_IN_USE));
+		boolean claimedBySameUser = emailClaims.ownerOf(email).map(owner -> owner.userId().equals(userId))
+			.orElse(false);
+		if (!claimedBySameUser) {
+			throw new ServiceException(ErrorCode.SOCIAL_EMAIL_IN_USE);
+		}
+		if (userSocialAccountReader.findByProviderAndSubject(provider, subject).isPresent()) {
+			throw new ServiceException(ErrorCode.SOCIAL_ACCOUNT_IN_USE);
+		}
+		saveSocialAccount(new UserSocialAccount(userId, provider, subject, email, name, LocalDateTime.now()));
+		return UserDto.from(user);
+	}
+
+	/** 연동할 수 있는 기본 회원: 활동 중(탈퇴·지움 아님), USER, 비밀번호 있음, 관리자 잠금 아님 (research R15) */
+	private Optional<User> findLinkTarget(Long userId) {
+		return userReader.find(userId).filter(SocialAccountService::isLinkable);
+	}
+
+	private static boolean isLinkable(User user) {
+		return !user.isWithdrawn() && user.getRole() == Role.USER && user.hasPassword() && !user.isLocked();
+	}
+
+	private boolean isMemberEmailOf(Long userId, String email) {
+		return userEmailReader.findByUserId(userId).map(found -> found.getEmail().equals(email)).orElse(false);
 	}
 
 	/**
@@ -106,7 +204,7 @@ public class SocialAccountService {
 		boolean lastAttempt) {
 		String nickname = NicknamePolicy.validate(rawNickname);
 		Map<TermsType, String> agreed = memberSignupSupport.requireCurrentTerms(agreements);
-		if (userSocialAccountReader.existsByEmail(signup.email())) {
+		if (emailClaims.ownerOf(signup.email()).isPresent() || userSocialAccountReader.existsByEmail(signup.email())) {
 			throw new ServiceException(ErrorCode.SOCIAL_EMAIL_IN_USE);
 		}
 		LocalDateTime now = LocalDateTime.now();
@@ -115,6 +213,10 @@ public class SocialAccountService {
 		memberSignupSupport.saveProfile(user.getId(), nickname, lastAttempt);
 		saveSocialAccount(new UserSocialAccount(user.getId(), signup.provider(), signup.subject(), signup.email(),
 			signup.name(), now));
+		// moa 019 T039: 이메일을 점유한다. 같은 소셜 계정의 동시 가입은 위 연결 유일 제약(A012)이 먼저 막는다
+		if (!emailClaims.claim(user.getId(), signup.email())) {
+			throw new ServiceException(ErrorCode.SOCIAL_EMAIL_IN_USE);
+		}
 		memberSignupSupport.saveAgreements(user.getId(), agreed, now);
 		return UserDto.from(user);
 	}

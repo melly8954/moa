@@ -20,6 +20,7 @@ import com.moa.common.exception.ErrorCode;
 import com.moa.common.security.LoginAttemptedEvent;
 import com.moa.common.security.oauth.OAuthCookies;
 import com.moa.common.security.oauth.OAuthIdentity;
+import com.moa.common.security.oauth.OAuthLinkPending;
 import com.moa.common.security.oauth.OAuthMode;
 import com.moa.common.security.oauth.OAuthNextPath;
 import com.moa.common.security.oauth.OAuthProviderClient;
@@ -55,6 +56,8 @@ public class SocialLoginApplication {
 
 	static final String SIGN_IN_PATH = "/sign-in";
 	static final String SIGN_UP_PATH = "/sign-up/nickname";
+	/** moa 010 FR-016: 연동 화면 (research R15, 2026-12-04) */
+	static final String LINK_PATH = "/sign-in/link";
 	static final String DONE_PATH = "/auth/oauth/done";
 	/** moa 018: 탈퇴한 계정 복구 화면 (specs/018-member-withdrawal research R5) */
 	static final String RECOVER_PATH = "/sign-in/recover";
@@ -103,6 +106,7 @@ public class SocialLoginApplication {
 	 *   <li>moa 018 연결된 회원이 탈퇴함: 유예 중이면 복구 쿠키 + /sign-in/recover, 유예가 지났으면 oauthError=purgePending</li>
 	 *   <li>연결 없음: 가입 확인에 막히면 oauthError=emailUnverified|emailInUse, 통과하면 회원을 만들지 않고
 	 *       oauth_signup 쿠키를 심어 닉네임 화면</li>
+	 *   <li>moa 010 FR-016 연결 없음: 연동할 수 있는 기본 회원의 회원 이메일이면 oauth_link 쿠키를 심어 연동 화면</li>
 	 * </ul>
 	 *
 	 * @return 이동할 주소
@@ -159,6 +163,14 @@ public class SocialLoginApplication {
 				oauthCookies.writeSignup(response, new OAuthSignup(verified.provider(), verified.subject(),
 					check.email(), verified.name(), next));
 				yield withNext(SIGN_UP_PATH, next);
+			}
+			// moa 010 FR-016: 연동할 수 있는 기본 회원의 회원 이메일이다. 아직 moa 로그인 시도(비밀번호)가 아니라
+			// 접속 이력을 남기지 않고, 연동 대기 쿠키를 심어 연동 화면으로 보낸다 (research R15, US6-AC1)
+			case LINK_REQUIRED -> {
+				OAuthIdentity verified = identity.get();
+				oauthCookies.writeLink(response, new OAuthLinkPending(verified.provider(), verified.subject(),
+					check.email(), verified.name(), check.linkUserId(), next));
+				yield withNext(LINK_PATH, next);
 			}
 		};
 	}

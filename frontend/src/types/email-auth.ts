@@ -24,8 +24,19 @@ export type EmailCodeVerifyRequest = {
 }
 
 // POST /api/v1/auth/sign-up/email-codes/verify. email_signup 쿠키가 붙는다
+// next: ACCOUNT면 새 가입, ADD_CREDENTIALS면 그 소셜 계정에 아이디·비밀번호 더하기 (FR-025, 2026-12-04)
 export type SignUpEmailVerified = {
   email: string
+  next: "ACCOUNT" | "ADD_CREDENTIALS"
+  nickname?: string | null
+  nicknameTag?: string | null
+  providers: ("GOOGLE" | "DISCORD")[]
+}
+
+// POST /api/v1/auth/sign-up/credentials. 응답은 로그인과 같다 (TokenResponse)
+export type EmailCredentialsRequest = {
+  loginId: string
+  password: string
 }
 
 // POST /api/v1/auth/sign-up. 응답은 로그인과 같다 (TokenResponse)

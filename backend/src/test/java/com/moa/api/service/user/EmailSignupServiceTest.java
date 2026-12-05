@@ -21,7 +21,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.moa.api.dto.user.TermsAgreementDto;
 import com.moa.api.entity.user.User;
+import com.moa.api.repository.reader.user.UserProfileReader;
 import com.moa.api.repository.reader.user.UserReader;
+import com.moa.api.repository.reader.user.UserSocialAccountReader;
 import com.moa.api.repository.writer.user.UserEmailWriter;
 import com.moa.api.repository.writer.user.UserWriter;
 import com.moa.common.exception.ErrorCode;
@@ -53,8 +55,9 @@ class EmailSignupServiceTest {
 		when(user.getId()).thenReturn(USER_ID);
 		when(userReader.findByLoginId(any())).thenReturn(Optional.empty());
 		when(userWriter.save(any())).thenReturn(user);
+		// moa 2026-12-04: 더하기(FR-025) 대상 조회용 reader 두 개가 생성자에 더해졌다. 이 테스트는 쓰지 않는다
 		service = new EmailSignupService(userReader, userWriter, userEmailWriter, emailClaims, memberSignupSupport,
-			passwordEncoder);
+			passwordEncoder, mock(UserProfileReader.class), mock(UserSocialAccountReader.class));
 	}
 
 	@Test

@@ -18,3 +18,13 @@ export type OAuthSignUpRequest = {
   nickname: string
   agreements: { type: TermsType; version: string }[]
 }
+
+// moa: 로그인 연동 (specs/010-social-login FR-016, contracts "GET/POST /api/v1/auth/oauth/link"). 이메일은 싣지 않는다
+export type SocialLinkPending = {
+  provider: "GOOGLE" | "DISCORD"
+  loginId: string
+}
+
+export type SocialLinkRequest = {
+  password: string
+}

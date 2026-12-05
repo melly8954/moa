@@ -4,12 +4,15 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import com.moa.api.application.v1.auth.command.EmailCredentialsCommand;
 import com.moa.api.application.v1.auth.command.EmailSignUpCommand;
+import com.moa.api.dto.user.CredentialTarget;
 import com.moa.api.dto.user.UserDto;
 import com.moa.api.entity.auth.MailKind;
 import com.moa.api.entity.auth.VerificationPurpose;
@@ -65,8 +68,9 @@ public class EmailSignupApplication {
 	public CodeRequested requestCode(String email) {
 		String normalized = EmailNormalizer.normalize(email);
 		Requested requested = transactionTemplate.execute(status -> {
-			MailKind mailKind = emailSignupService.isEmailInUse(normalized) ? MailKind.ALREADY_REGISTERED
-				: MailKind.CODE;
+			// moa 2026-12-04: 더할 수 있는 소셜 회원의 이메일도 코드 메일이다 (FR-025, research R2 "메일 종류와 연동")
+			MailKind mailKind = emailSignupService.sendsCode(normalized) ? MailKind.CODE
+				: MailKind.ALREADY_REGISTERED;
 			return emailVerificationService.request(VerificationPurpose.SIGNUP, normalized, mailKind, null);
 		});
 		return new CodeRequested(requested.expiresInSeconds(), requested.resendAfterSeconds());
@@ -78,16 +82,28 @@ public class EmailSignupApplication {
 	}
 
 	/**
-	 * 코드를 확인한다. 맞으면 가입 쿠키에 담을 값을 준다.
+	 * 코드 확인 결과.
+	 *
+	 * @param target 아이디·비밀번호를 더할 소셜 회원. 새 가입이면 null (FR-025)
+	 */
+	public record CodeVerified(SignupTicket ticket, @Nullable CredentialTarget target) {
+	}
+
+	/**
+	 * 코드를 확인한다. 맞으면 가입 쿠키에 담을 값과 다음 화면을 준다. 다음 화면은 코드를 맞힌 시점의 이메일 점유 주인으로 정한다
+	 * (contracts "코드 확인", T040·T064).
 	 *
 	 * @param email 요청 이메일 (정규화 전)
 	 */
-	public SignupTicket verifyCode(String email, String code) {
+	public CodeVerified verifyCode(String email, String code) {
 		String normalized = EmailNormalizer.normalize(email);
 		VerifyOutcome outcome = transactionTemplate.execute(
 			status -> emailVerificationService.verify(VerificationPurpose.SIGNUP, normalized, code));
 		Verified verified = emailVerificationService.requireVerified(outcome);
-		return new SignupTicket(verified.verificationId(), normalized);
+		CredentialTarget target = transactionTemplate.execute(
+			status -> emailSignupService.requireSignupTarget(normalized).orElse(null));
+		Long userId = target == null ? null : target.userId();
+		return new CodeVerified(new SignupTicket(verified.verificationId(), normalized, userId), target);
 	}
 
 	/**
@@ -96,7 +112,9 @@ public class EmailSignupApplication {
 	 * @param ticket email_signup 쿠키에서 읽은 값. 없거나 만료·위조면 A502
 	 */
 	public IssuedTokens signUp(Optional<SignupTicket> ticket, EmailSignUpCommand command) {
-		Long verificationId = ticket.map(SignupTicket::verificationId).orElse(null);
+		// moa 2026-12-04: 더하기 쿠키(대상 회원 있음)는 새 가입에 쓰지 않는다. 행 id가 없으면 requireConsumed가 A502다
+		Long verificationId = ticket.filter(found -> found.userId() == null).map(SignupTicket::verificationId)
+			.orElse(null);
 		String email = ticket.map(SignupTicket::email).orElse(null);
 		UserDto user = null;
 		for (int attempt = 1; user == null; attempt++) {
@@ -114,6 +132,27 @@ public class EmailSignupApplication {
 				}
 			}
 		}
+		IssuedTokens tokens = authTokenService.issue(user.toPrincipal());
+		eventPublisher.publishEvent(LoginAttemptedEvent.succeeded(user.loginId(), user.id()));
+		return tokens;
+	}
+
+	/**
+	 * moa 019 FR-025: 소셜 회원에 아이디·비밀번호를 더하고 로그인시킨다 (research R9 "아이디·비밀번호 더하기", US5-AC8).
+	 * 코드 한 번 쓰기와 더하기를 한 트랜잭션에서 한다. 실패하면 한 번 쓰기도 되돌아가 같은 쿠키로 다시 할 수 있다(30분 안).
+	 *
+	 * @param ticket email_signup 쿠키에서 읽은 값. 대상 회원이 없는 쿠키(새 가입)면 A502
+	 */
+	public IssuedTokens addCredentials(Optional<SignupTicket> ticket, EmailCredentialsCommand command) {
+		Optional<SignupTicket> adding = ticket.filter(found -> found.userId() != null);
+		Long verificationId = adding.map(SignupTicket::verificationId).orElse(null);
+		UserDto user = transactionTemplate.execute(status -> {
+			LocalDateTime verifiedAt = emailVerificationService.requireConsumed(verificationId,
+				VerificationPurpose.SIGNUP);
+			SignupTicket found = adding.orElseThrow();
+			return emailSignupService.addCredentials(found.userId(), found.email(), verifiedAt, command.loginId(),
+				command.password());
+		});
 		IssuedTokens tokens = authTokenService.issue(user.toPrincipal());
 		eventPublisher.publishEvent(LoginAttemptedEvent.succeeded(user.loginId(), user.id()));
 		return tokens;

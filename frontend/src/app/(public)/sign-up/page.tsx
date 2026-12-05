@@ -64,6 +64,16 @@ export default function SignUpPage() {
               verifyCode={(email, code) => api.v1.emailSignup.verifyCode({ email, code })}
               onVerified={(verified) => {
                 signUpEmail.save(verified.email)
+                // moa 2026-12-04: 소셜 회원의 이메일이면 새 가입 대신 그 계정에 아이디·비밀번호를 더한다 (FR-025, US5-AC7)
+                if (verified.next === "ADD_CREDENTIALS" && verified.nickname) {
+                  signUpEmail.saveTarget({
+                    nickname: verified.nickname,
+                    nicknameTag: verified.nicknameTag,
+                    providers: verified.providers,
+                  })
+                  router.push("/sign-up/add-credentials")
+                  return
+                }
                 router.push("/sign-up/account")
               }}
               sentMessage={(email) => t("signUp.codeSent", { email })}
