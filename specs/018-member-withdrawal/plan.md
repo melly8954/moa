@@ -12,6 +12,8 @@
 "다음 요청부터 인증 거부"는 JWT 필터 뒤에 요청마다 PK 조회 한 번을 하는 필터로 한다. 키트 코드는 고치지 않는다 (R2).
 복구는 본인 확인에 성공한 자리에서만 주는 10분짜리 서명 쿠키로 한다 (R5). 파기는 회원마다 한 트랜잭션으로 하고 `PersonalDataPurgedEvent`를 낸다. 관리자가 지운 지 30일이 지난 회원도 같은 정리가 파기한다 (R6, FR-019).
 
+**2026-12-05 더함 (US5)**: 관리자가 지울 때 사유를 `tb_user.deleted_reason`에 남기고(R14), 저장된 뒤 019 메일 길로 회원 이메일 → 소셜 이메일에 알린다(R15). 운영 이메일은 새 설정 `app.mail.support-address`(R16). 지운 지 30일 안이면 관리자가 "삭제된 계정" 보기에서 복구한다(R17). 지운 계정으로 본인 확인에 성공하면 A404 "관리자가 삭제한 계정" 안내다(R18). 002 화면·API에는 더하기만 한다(haily 승인).
+
 ## Technical Context
 
 **Language/Version**: Java 21 (Spring Boot 4.1.2), TypeScript 5 (Next 16.3)
@@ -28,9 +30,9 @@
 
 **Performance Goals**: 인증된 요청마다 PK 조회 1회 추가. 파기 정리는 인덱스로 대상만 읽는다
 
-**Constraints**: 키트 코드와 관리자 기능 코드를 고치지 않는다 (원칙 III, FR-019). Service는 자기 도메인만, 트랜잭션은 Application만 (`ArchitectureTest`). 로그에 이메일 원문·비밀번호·토큰·소셜 식별자 금지 (FR-020). 유예 뒤 5일 안 파기
+**Constraints**: 키트 코드를 고치지 않는다 (원칙 III). 관리자 기능(002) 코드는 US5를 더하는 것 말고는 고치지 않는다 (FR-019, 2026-12-05 정정). Service는 자기 도메인만, 트랜잭션은 Application만 (`ArchitectureTest`). 로그에 이메일 원문·비밀번호·토큰·소셜 식별자 금지 (FR-020). 유예 뒤 5일 안 파기
 
-**Scale/Scope**: API 3개 추가(탈퇴 1, 복구 2), 기존 API 2개의 응답이 늘어남(로그인, 소셜 콜백), 화면 2개 추가와 3개 변경, AC 48개
+**Scale/Scope**: API 3개 추가(탈퇴 1, 복구 2), 기존 API 2개의 응답이 늘어남(로그인, 소셜 콜백), 화면 2개 추가와 3개 변경, AC 48개. 2026-12-05 US5: API 2개 추가(관리자 복구, 운영 이메일), 기존 API 5개 변경(지우기, 한꺼번에 지우기, 목록, 하나, 로그인·콜백), 메일 2종, 마이그레이션 1개(`V18`), AC 13개
 
 ## Constitution Check
 
@@ -116,6 +118,11 @@ frontend/
 | `application.yaml` | `app.withdrawal.*` |
 | `SocialLoginApplication.java`, `SocialAccountService.java`, `SocialLoginUserDto` (010) | 탈퇴한 회원의 갈 곳 |
 | `sign-in/page.tsx`, `oauth-error-alert.tsx`, `next-path.ts`, `api/index.ts`, `ko.json` | 복구 안내, 경로, 문구 |
+| (2026-12-05 US5) `User.java`(키트) | `deleted_reason` 칸, `delete(actorId, reason)`, `restoreDeleted()` 더하기만 |
+| (US5) `UserService.authenticate`(키트), `UserRepository` | 지운 계정의 비밀번호를 맞혔을 때 A404 (R18) |
+| (US5) `SocialLoginApplication` 콜백 분기, `SocialAccountService.findLinkedUser`(010) | 지운 회원이면 `deletedByAdmin` (R18) |
+| (US5) `ErrorCode.java`, `application.yaml`(`app.mail.support-address` 한 줄), `.env.example` | A404·B401, 운영 이메일 |
+| (US5) `sign-in/page.tsx`, `oauth-error-alert.tsx`, `ko.json`(`loginHistory.failure.A404`, 관리자·로그인 문구 더하기만) | 안내 문구 |
 
 **haily(melly8954) 코드** (2026-11-25 사용자 승인. 기존 동작은 바꾸지 않고 더하기만 한다)
 
@@ -127,7 +134,15 @@ frontend/
 | `PurgeTarget`, `admin/purge-logs/page.tsx`, `types/purge-log.ts`, `ko.json` `purgeLog` (013) | 대상 종류 "회원" | 2026-11-25 승인 |
 | `tb_purge_log.target` COMMENT (013 테이블, 우리 마이그레이션) | 값 목록에 `MEMBER` | 2026-11-25 승인 |
 
-- 사용자 관리(002)·권한 관리(003) 코드는 고치지 않는다
+- 사용자 관리(002)·권한 관리(003) 코드는 고치지 않는다 (US1~US4)
+
+**haily 코드, 2026-12-05 US5** (사용자가 haily 승인을 전달함: 002 화면·API에 더하기만. 고치기 직전에 diff)
+
+| 파일 | 바꿀 것 |
+|---|---|
+| `ApiAdminUserController`, `UserAdminApplication`, `UserAdminService`, 요청·응답 DTO(`UserIdsRequest`, `UserSearchRequest`, `UserAdminResponse`), `UserAdminReader`·repository | 지우기 사유, "삭제된 계정" 조건, 지운 칸, `noticeChannel`, 복구 API |
+| `admin/users` 화면(목록·드로어·확인 창), `api/user-admin.ts`, `types/user-admin.ts` | 사유 칸, 받는 주소 안내, "삭제된 계정" 보기, 복구 |
+| `AdminUsersAcceptanceTest`, 키트 `UserAdminAcceptanceTest` (기존 테스트) | 지우기 요청 본문에 사유만 더한다. 단언은 바꾸지 않는다 (D1 정함, 사용자 승인. 파일 머리 주석에 근거 한 줄) |
 
 ## 담당자 알림 목록
 
@@ -163,6 +178,23 @@ frontend/
 | `docs/privacy.md` 푸시 구독 줄 | "탈퇴할 때"를 더함 (이 문서 PR) |
 | `docs/privacy.md` 보관 기간 표의 상태 칸 | "회원 탈퇴 스펙"이 `018`을 가리키게 (구현 PR) |
 | `specs/README.md` | 018 상태 (구현 PR) |
+| (2026-12-05) `002-admin-users` FR-006·FR-007 | 지우기 사유, "삭제된 계정" 보기, 복구 (haily 승인, 이 문서 PR에서 줄만 더함) |
+| (2026-12-05) `005-admin-login-history` | 실패 사유 "관리자가 삭제한 계정" (A404) |
+| (2026-12-05) `010-social-login` contracts 콜백 표 | 연결된 회원이 지운 상태 → `deletedByAdmin` |
+| (2026-12-05) `docs/privacy.md` 보관 기간 표 | "관리자 삭제 사유" 줄 (팀 문서, 고치기 직전에 diff) |
+
+## 결정 (2026-12-05 US5, 2026-12-05 사용자가 모두 추천안으로 정함)
+
+| # | 무엇 | 추천 | 다른 안 | 정함 |
+|---|---|---|---|---|
+| D1 | 사유가 필수라 기존 테스트의 지우기 요청이 400이 된다: `AdminUsersAcceptanceTest`의 `bulkDelete` 도우미(5번 씀, 기대 204·403·409·404)와 직접 DELETE 1곳(351줄), 키트 `UserAdminAcceptanceTest`의 직접 DELETE 2곳(119·124줄, 기대 204·409). 요청 본문 검증(V001)이 권한·상태 확인보다 먼저라 403·409·404를 기대한 것도 400이 된다 | 단언(204 등)은 그대로 두고 요청에 사유만 더한다. 원칙 V의 "단언을 바꾸지 않는다"는 지키고, 요청 변경을 승인받는다 | API에서는 사유를 선택으로 두고 화면만 필수로 (FR-023의 "서버도 확인"과 어긋남) | 정함: 추천안 |
+| D2 | "보낼 주소가 없으면 응답에 표시"를 어떻게 | 지우기 응답은 지금처럼 204로 두고(기존 204 단언 그대로), 하나 조회에 `noticeChannel`을 더해 확인 창이 지우기 전에 알린다 | 지우기 응답을 200 + `{ noticeSent }`로 바꿈 (기존 204 단언이 깨짐: AdminUsers 283줄, UserAdmin 119줄) | 정함: 추천안 |
+| D3 | 지운 계정을 관리자가 어디서 보는가 | 목록 위 "계정"·"삭제된 계정" 보기 전환(`deleted=true`) | 기본 목록에 지운 계정을 섞어 상태 열로 표시 (지금 동작이 바뀜) | 정함: 추천안 |
+| D4 | 관리자 계정(`ADMIN`)을 지운 것도 복구하는가 | 회원(`USER`)만. 관리자 계정은 파기 대상이 아니라 30일 기준이 없고, 다시 만들면 된다 | 30일 안이면 관리자 계정도 복구 | 정함: 추천안 |
+| D5 | 30일이 지났지만 아직 파기 전(최대 5일)인 계정의 복구 | 막는다(B401). 스스로 탈퇴의 A402와 같은 기준 | 파기 전이면 허용 | 정함: 추천안 |
+| D6 | 소셜 로그인 안내에 운영 이메일을 어떻게 넘기는가 | 공개 API `GET /api/v1/auth/support-contact` | 콜백 주소(`?support=`)에 넣음 | 정함: 추천안 |
+| D7 | 지운 회원과 같은 이메일의 **다른** 소셜 계정으로 처음 로그인 | 지금처럼 A015 "다른 방식으로 가입된 이메일" (그 계정 주인 확인이 없음) | 삭제 안내 (상태 노출) | 정함: 추천안 |
+| D8 | 삭제 안내(A404)를 어느 상태까지 보이는가. 기존 단언 둘이 지금 동작을 본다: `MemberWithdrawalAcceptanceTest` US2-AC11(탈퇴 뒤 관리자가 지움, 맞는 비밀번호 → A006), `MemberPurgeAcceptanceTest` US3-AC16(지운 지 31일, 소셜 → `emailInUse`) | 지운 지 30일 안이고 스스로 탈퇴하지 않은 계정만 A404. 그 밖은 지금처럼. 기존 단언 둘을 그대로 둔다 | 파기 전이면 모두 A404 (기존 단언 둘을 바꿔야 함, 원칙 V 승인 필요) | 정함: 추천안 |
 
 ## Complexity Tracking
 
