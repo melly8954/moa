@@ -33,8 +33,10 @@ export function MoaShell({
   const showAside = !wide && aside.length > 0
   return (
     <div className="flex min-h-svh bg-background">
+      {/* 주소 조각 이동만으로는 브라우저·빌드에 따라 포커스가 본문으로 가지 않아 직접 옮긴다(href는 스크립트 없이도 쓰게 둔다) */}
       <a
         href="#main"
+        onClick={() => document.getElementById("main")?.focus()}
         className="sr-only z-50 rounded-lg bg-popover px-3 py-2 text-sm focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
       >
         {t("skipToMain")}
