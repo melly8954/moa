@@ -193,6 +193,19 @@ class SocialLinkAcceptanceTest extends AcceptanceTest {
 	}
 
 	@Test
+	@DisplayName("US6-AC7 연동 화면에서 취소하면(DELETE /link) 연동 대기 쿠키가 바로 지워지고 연결도 회원도 없다")
+	void cancelDiscardsLinkCookie() {
+		Cookie link = linkCookie(callback("code-1", SUBJECT, EMAIL, null));
+
+		MvcTestResult cancel = mvc.delete().uri(LINK).cookie(link).exchange();
+
+		assertThat(cancel).hasStatus(204);
+		assertThat(cancel.getResponse().getCookie("oauth_link").getMaxAge()).isZero();
+		assertThat(socialAccountCount()).isZero();
+		assertThat(memberCount()).isEqualTo(1);
+	}
+
+	@Test
 	@DisplayName("US6-AC8 연동 대기가 없거나(만료로 쿠키가 사라짐·위조) 그사이 계정이 잠기거나 탈퇴했거나 소셜 계정이 다른 회원에 "
 		+ "연결되었으면 맞는 비밀번호여도 연결되지 않는다")
 	void staleLinkIsRejected() {

@@ -43,6 +43,7 @@
 |---|---|
 | `tb_user_profile_play_time`, `tb_user_profile`, `tb_user_game_profile`, `tb_user_social_account`, `tb_user_terms_agreement` | 그 회원의 행 DELETE |
 | `tb_notification`, `tb_push_subscription`, `tb_notice_read`, `tb_refresh_token` | 그 회원의 행 DELETE |
+| `tb_user_email`, `tb_email_claim`, `tb_email_verification` | 그 회원의 행 DELETE. 인증 코드는 회원 ID 행과, 회원 이메일·소셜 연결 이메일의 해시(`EmailHasher`) 행. 이메일은 소셜 연결을 지우기 전에 읽는다 (`019-basic-signup` FR-022, 2026-12-05) |
 | `tb_user` | `login_id` = `withdrawn_<id>`, `password` = NULL, `name` = `탈퇴한 회원`, `purged_at` = 지금, `deleted_at`·`deleted_by`는 비었을 때만 지금·시스템 계정, `updated_at` = 지금, `updated_by` = 시스템 계정 |
 | `tb_purge_log` | `MEMBER`, `COLUMN_ERASE`, 1건, `SCHEDULER`, `target_user_id` = 그 회원 (`PersonalDataPurgedEvent`) |
 | `tb_login_history` | 그대로 (보관 기간 365일) |

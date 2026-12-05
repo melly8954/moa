@@ -9,11 +9,14 @@ import { renderWithIntl } from "../intl"
 
 // moa: 로그인 연동 화면 (specs/010-social-login US6, contracts/users-me-and-screens.md "/sign-in/link", tasks T075)
 // 연결·실패 세기·잠금 규칙은 SocialLinkAcceptanceTest가 본다. 여기서는 화면에 보이는 것과 이동만 본다
+// 2026-12-05: 단추 이름을 "연결하고 로그인" → "연동하고 로그인"으로 바꿨다 (spec 010 US6-AC1 변경, 사용자 승인)
 const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }))
-const oauth = vi.hoisted(() => ({ linkPending: vi.fn(), link: vi.fn() }))
+const oauth = vi.hoisted(() => ({ linkPending: vi.fn(), link: vi.fn(), discardLink: vi.fn() }))
+const toast = vi.hoisted(() => ({ success: vi.fn() }))
 const landing = vi.hoisted(() => ({ fetchLandingPath: vi.fn() }))
 
 vi.mock("next/navigation", () => ({ useRouter: () => router }))
+vi.mock("sonner", () => ({ toast }))
 vi.mock("@/components/shell/landing", () => landing)
 vi.mock("@/api", () => ({
   api: { v1: { oauth, auth: { refresh: () => Promise.reject(new Error("no session")) } } },
@@ -27,7 +30,7 @@ function apiError(status: number, code: string, details: Record<string, string> 
 
 async function submit(password: string) {
   await userEvent.type(await screen.findByLabelText("비밀번호"), password)
-  await userEvent.click(screen.getByRole("button", { name: "연결하고 로그인" }))
+  await userEvent.click(screen.getByRole("button", { name: "연동하고 로그인" }))
 }
 
 describe("로그인 연동 화면", () => {
@@ -64,7 +67,7 @@ describe("로그인 연동 화면", () => {
     await submit("wrong1234")
 
     expect(await screen.findByText("아이디 또는 비밀번호가 맞지 않아요.")).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "연결하고 로그인" })).toBeEnabled()
+    expect(screen.getByRole("button", { name: "연동하고 로그인" })).toBeEnabled()
     expect(useAuthStore.getState().status).not.toBe("signedIn")
   })
 
@@ -94,7 +97,38 @@ describe("로그인 연동 화면", () => {
     await submit("moa12345")
 
     expect(await screen.findByText(/연결할 수 없어요. 처음부터 다시 로그인해 주세요./)).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "연결하고 로그인" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "연동하고 로그인" })).toBeDisabled()
     expect(useAuthStore.getState().status).not.toBe("signedIn")
+  })
+
+  it("US6-AC1 맨 위 안내 상자에 이 이메일의 moa 계정 아이디와 비밀번호 한 번이면 연동된다는 것이 보인다", async () => {
+    renderWithIntl(<SocialLinkPage />)
+
+    expect(
+      await screen.findByText(
+        "이 이메일로 가입한 moa 계정(kim_user)이 있어요. 비밀번호를 한 번 입력하면 구글 계정을 연동해요.",
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it("US6-AC7 취소하면 연결하지 않고 연동 대기 쿠키를 지우고 로그인 화면으로 간다", async () => {
+    oauth.discardLink.mockResolvedValue(undefined)
+    renderWithIntl(<SocialLinkPage />)
+    await screen.findByLabelText("비밀번호")
+
+    await userEvent.click(screen.getByRole("link", { name: "취소" }))
+
+    expect(oauth.discardLink).toHaveBeenCalledTimes(1)
+    expect(oauth.link).not.toHaveBeenCalled()
+  })
+
+  it("US6-AC2 연동하면 첫 화면에서 그 제공자 계정과 연동됐다는 토스트가 보인다", async () => {
+    oauth.link.mockResolvedValue({ accessToken: "linked-token" })
+    landing.fetchLandingPath.mockResolvedValue("/home")
+    renderWithIntl(<SocialLinkPage />)
+    await submit("moa12345")
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/home"))
+    expect(toast.success).toHaveBeenCalledWith("구글 계정과 연동됐어요. 이제 두 방법으로 로그인할 수 있어요")
   })
 })

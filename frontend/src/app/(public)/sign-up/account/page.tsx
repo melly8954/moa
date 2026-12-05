@@ -46,10 +46,13 @@ export default function SignUpAccountPage() {
   const t = useTranslations("emailAuth.signUp")
   const tSignUp = useTranslations("signUp")
   const tAuth = useTranslations("emailAuth")
+  const tLinks = useTranslations("emailAuth.signInLinks")
   const fieldErrorText = useFieldErrorText()
   const { describeError } = useErrorMessages()
   const [formError, setFormError] = useState<string>()
   const [mustRestart, setMustRestart] = useState(false)
+  // 그사이 이메일을 다른 회원이 씀(B506·B507, US5-AC5): 찾기·로그인 길을 함께 보인다 (T041)
+  const [takenCode, setTakenCode] = useState<"B506" | "B507">()
   const [done, setDone] = useState(false)
   const signedIn = useRedirectIfSignedIn(!done)
   const terms = useSignUpTerms()
@@ -79,6 +82,7 @@ export default function SignUpAccountPage() {
 
   const onSubmit = async (values: EmailSignUpInput) => {
     setFormError(undefined)
+    setTakenCode(undefined)
     setMustRestart(false)
     try {
       const token = await api.v1.emailSignup.signUp({
@@ -127,9 +131,11 @@ export default function SignUpAccountPage() {
           setFormError(t("expired"))
           return
         case "B506":
+          setTakenCode("B506")
           setFormError(t("emailAlreadyRegistered"))
           return
         case "B507":
+          setTakenCode("B507")
           setFormError(t("emailUsedBySocial"))
           return
         default:
@@ -192,6 +198,18 @@ export default function SignUpAccountPage() {
                       <Link href="/sign-up" className="ml-1 underline">
                         {t("title")}
                       </Link>
+                    )}
+                    {takenCode && (
+                      <span className="mt-1 flex flex-wrap gap-x-3">
+                        {takenCode === "B506" && (
+                          <Link href="/sign-in/find" className="underline">
+                            {tLinks("find")}
+                          </Link>
+                        )}
+                        <Link href="/sign-in" className="underline">
+                          {tSignUp("backToSignIn")}
+                        </Link>
+                      </span>
                     )}
                   </AlertDescription>
                 </Alert>

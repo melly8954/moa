@@ -33,4 +33,8 @@ public class EmailVerificationWriter {
 	public void markSendFailed(Long id) {
 		repository.markSendFailed(id);
 	}
+
+	public int deleteFinishedBefore(LocalDateTime before) {
+		return repository.deleteFinishedBefore(before);
+	}
 }

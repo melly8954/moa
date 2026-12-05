@@ -2,6 +2,7 @@ package com.moa.api.controller.v1.auth;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -143,5 +144,14 @@ public class ApiEmailSignupController {
 		emailFlowCookies.clearSignup(httpResponse);
 		String bodyRefreshToken = refreshTokenTransport.write(httpRequest, httpResponse, tokens);
 		return ResponseEntity.ok(AuthRefreshResponse.from(tokens, bodyRefreshToken));
+	}
+
+	@Operation(summary = "가입 인증 버리기",
+		description = "email_signup 쿠키를 지운다. 아이디·비밀번호 더하기 화면의 \"내 계정이 아니에요\"가 부른다. 계정은 바꾸지 않는다 (FR-025)",
+		responses = @ApiResponse(responseCode = "204", description = "지움(쿠키가 없어도 같다)"))
+	@DeleteMapping("/ticket")
+	public ResponseEntity<Void> discardTicket(HttpServletResponse httpResponse) {
+		emailFlowCookies.clearSignup(httpResponse);
+		return ResponseEntity.noContent().build();
 	}
 }

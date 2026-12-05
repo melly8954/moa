@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { useState } from "react"
 import { Controller, useForm } from "react-hook-form"
+import { toast } from "sonner"
 import { z } from "zod"
 import { api } from "@/api"
 import { type ApiError, NETWORK_ERROR, toApiError } from "@/api/error"
@@ -50,6 +51,8 @@ export default function SocialLinkPage() {
   const pending = useQuery({ queryKey: ["oauth", "linkPending"], queryFn: api.v1.oauth.linkPending, retry: false })
   const form = useForm<LinkInput>({ resolver: zodResolver(schema), defaultValues: { password: "" } })
 
+  const provider = pending.data ? t(`providers.${pending.data.provider}`) : ""
+
   const messageOf = (apiError: ApiError) => {
     if (RESTART_CODES.has(apiError.code)) return t("restart")
     const lockedUntil = apiError.details.lockedUntil
@@ -68,6 +71,8 @@ export default function SocialLinkPage() {
       setDone(true)
       queryClient.clear()
       useAuthStore.getState().signIn(token.accessToken)
+      // 연동됐다는 것을 첫 화면에서 알린다 (2026-12-05 사용자 확인: 연동이 됐는지 보이지 않았다)
+      toast.success(t("linked", { provider }))
       // 로그인이 필요한 화면에서 왔으면 그 화면으로, 아니면 첫 화면 규칙 (001-admin-menus FR-006)
       router.replace(currentNextPath() ?? (await fetchLandingPath(queryClient)))
     } catch (error) {
@@ -78,12 +83,16 @@ export default function SocialLinkPage() {
     }
   }
 
+  // 취소: 연결도 회원도 만들지 않고 연동 대기 쿠키만 지운다 (US6-AC7)
+  const discard = () => {
+    void api.v1.oauth.discardLink().catch(() => undefined)
+  }
+
   if (signedIn && !done) return null
 
   const pendingError = pending.error ? toApiError(pending.error) : undefined
   const restart = mustRestart || (pendingError !== undefined && RESTART_CODES.has(pendingError.code))
   const shownError = formError ?? (pendingError ? messageOf(pendingError) : undefined)
-  const provider = pending.data ? t(`providers.${pending.data.provider}`) : ""
 
   return (
     <>
@@ -95,6 +104,13 @@ export default function SocialLinkPage() {
           {pending.data && <CardDescription className="break-keep">{t("description", { provider })}</CardDescription>}
         </CardHeader>
         <CardContent>
+          {pending.data && (
+            <Alert className="mb-4">
+              <AlertDescription className="[overflow-wrap:anywhere] break-keep">
+                {t("notice", { loginId: pending.data.loginId, provider })}
+              </AlertDescription>
+            </Alert>
+          )}
           <form noValidate onSubmit={form.handleSubmit(onSubmit)}>
             <FieldGroup>
               {shownError && (
@@ -147,7 +163,7 @@ export default function SocialLinkPage() {
             <Link href="/sign-in/find" className="underline underline-offset-4">
               {t("forgotPassword")}
             </Link>
-            <Link href="/sign-in" className="underline underline-offset-4">
+            <Link href="/sign-in" onClick={discard} className="underline underline-offset-4">
               {t("cancel")}
             </Link>
           </p>

@@ -17,7 +17,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -27,8 +30,13 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import com.jayway.jsonpath.JsonPath;
+import com.moa.api.application.v1.auth.AuthRecordCleanupApplication;
 import com.moa.api.application.v1.user.MemberPurgeApplication;
+import com.moa.api.service.user.EmailNormalizer;
 import com.moa.api.service.user.MemberPurgeService;
+import com.moa.common.mail.AuthMail;
+import com.moa.common.mail.FakeAuthMailSender;
+import com.moa.common.mail.FakeAuthMailSender.OutboxMail;
 import com.moa.common.security.Role;
 import com.moa.common.security.recovery.RecoveryCookies;
 import com.moa.common.security.recovery.RecoveryTicket;
@@ -55,6 +63,12 @@ class MemberPurgeAcceptanceTest extends AcceptanceTest {
 	private static final long DELETED_ADMIN_ID = 15L;
 	private static final String PASSWORD = "member1234!";
 	private static final String OAUTH = "/api/v1/auth/oauth";
+	// moa 019 US6: 이메일 회원 (specs/019-basic-signup)
+	private static final String SIGN_UP = "/api/v1/auth/sign-up";
+	private static final String RESET = "/api/v1/auth/password-reset";
+	private static final String EMAIL = "kim@example.com";
+	private static final String EMAIL_PASSWORD = "moa12345";
+	private static final String NEW_PASSWORD = "newpass789";
 
 	/** docs/privacy.md 보관 기간 표에서 회원 파기 때 지우는 행 */
 	private static final List<String> OWNED_TABLES = List.of("tb_user_profile", "tb_user_profile_play_time",
@@ -85,9 +99,16 @@ class MemberPurgeAcceptanceTest extends AcceptanceTest {
 	@Autowired
 	private TransactionTemplate transactionTemplate;
 
+	@Autowired
+	private FakeAuthMailSender mailSender;
+
+	@Autowired
+	private AuthRecordCleanupApplication authRecordCleanupApplication;
+
 	@BeforeEach
 	void setUp() {
 		databaseCleaner.clean();
+		mailSender.clear();
 		testUsers.create(SYSTEM_ID, "system", null, Role.USER);
 	}
 
@@ -287,6 +308,218 @@ class MemberPurgeAcceptanceTest extends AcceptanceTest {
 		assertThat(erased).isFalse();
 		assertThat(userRow(DUE_ID).get("purged_at")).isNull();
 		assertThat(rowCount("tb_user_profile", DUE_ID)).isOne();
+	}
+
+	// ---------- 019 US6 이메일 회원의 탈퇴와 파기 (specs/019-basic-signup US6, FR-021·FR-022, tasks T054) ----------
+
+	@Test
+	@DisplayName("019 US6-AC1 탈퇴 유예 중인 이메일 회원의 이메일로 코드를 받으면 응답은 같고 코드가 아닌 안내 메일이 가며 그 회원은 복구할 수 있다")
+	void graceMemberEmailCannotSignUp() {
+		long userId = emailMember("kim_user", EMAIL, "모아킴");
+		withdraw(userId, "모아킴");
+		mailSender.clear();
+		backdateVerifications();
+		MvcTestResult fresh = requestSignupCode("new@example.com");
+
+		MvcTestResult result = requestSignupCode(EMAIL);
+
+		assertThat(result).hasStatus(202);
+		assertThat(body(result)).isEqualTo(body(fresh));
+		assertThat(waitForMail(EMAIL).mail()).isEqualTo(AuthMail.ALREADY_REGISTERED);
+		assertThat(mvc.post().uri("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+			.content("{\"loginId\":\"kim_user\",\"password\":\"" + EMAIL_PASSWORD + "\"}").exchange())
+			.bodyJson().extractingPath("$.code").isEqualTo("A401");
+	}
+
+	@Test
+	@DisplayName("019 US6-AC2 탈퇴 유예 중인 이메일 회원의 아이디로 가입하면 B508로 막힌다")
+	void graceMemberLoginIdIsTaken() {
+		long userId = emailMember("kim_user", EMAIL, "모아킴");
+		withdraw(userId, "모아킴");
+
+		MvcTestResult result = signUpWithEmail("other@example.com", "kim_user", "다른회원");
+
+		assertThat(result).hasStatus(409).bodyJson().extractingPath("$.code").isEqualTo("B508");
+	}
+
+	@Test
+	@DisplayName("019 US6-AC3 탈퇴 유예 중인 이메일 회원이 비밀번호 재설정을 요청하면 응답은 같고 메일이 가지 않는다")
+	void graceMemberGetsNoResetMail() {
+		long userId = emailMember("kim_user", EMAIL, "모아킴");
+		withdraw(userId, "모아킴");
+		mailSender.clear();
+		backdateVerifications();
+
+		MvcTestResult result = requestResetCode(EMAIL);
+
+		assertThat(result).hasStatus(202);
+		pauseMillis(500);
+		assertThat(mailSender.mails()).isEmpty();
+	}
+
+	@Test
+	@DisplayName("019 US6-AC4 탈퇴한 지 30일이 지난 이메일 회원을 파기하면 회원 이메일·이메일 점유·인증 코드 행이 모두 지워진다")
+	void purgeErasesEmailRows() {
+		long userId = emailMember("kim_user", EMAIL, "모아킴");
+		withdrawnAt(userId, LocalDateTime.now().minusDays(31));
+
+		assertThat(memberPurgeApplication.purgeDue()).isOne();
+
+		assertThat(rowCount("tb_user_email", userId)).isZero();
+		assertThat(rowCount("tb_email_claim", userId)).isZero();
+		assertThat(count("select count(*) from tb_email_verification")).isZero();
+		assertThat(userRow(userId).get("login_id")).isEqualTo("withdrawn_" + userId);
+		assertThat(userRow(userId).get("password")).isNull();
+	}
+
+	@Test
+	@DisplayName("019 US6-AC5 파기된 이메일 회원의 아이디와 이메일로 새로 가입할 수 있다")
+	void purgedEmailMemberCanBeReused() {
+		long userId = emailMember("kim_user", EMAIL, "모아킴");
+		withdrawnAt(userId, LocalDateTime.now().minusDays(31));
+		memberPurgeApplication.purgeDue();
+		mailSender.clear();
+
+		MvcTestResult result = signUpWithEmail(EMAIL, "kim_user", "새모아킴");
+
+		assertThat(result).hasStatus(201);
+		assertThat(count("select count(*) from tb_user_email where email = ?", EMAIL)).isOne();
+	}
+
+	@Test
+	@ExtendWith(OutputCaptureExtension.class)
+	@DisplayName("019 US6-AC6 가입·재설정·탈퇴·파기를 거치는 동안 로그에 이메일 원문·인증 코드·비밀번호·이메일 해시가 없다")
+	void lifecycleLeavesNoSecretsInLog(CapturedOutput output) {
+		List<String> codes = new ArrayList<>();
+		long userId = emailMember("kim_user", EMAIL, "모아킴");
+		codes.add(lastCode(EMAIL));
+		mailSender.clear();
+		backdateVerifications();
+		assertThat(requestResetCode(EMAIL)).hasStatus(202);
+		String resetCode = waitForMail(EMAIL).code();
+		codes.add(resetCode);
+		MvcTestResult verified = mvc.post().uri(RESET + "/email-codes/verify").contentType(MediaType.APPLICATION_JSON)
+			.content("{\"email\":\"" + EMAIL + "\",\"code\":\"" + resetCode + "\"}").exchange();
+		assertThat(mvc.post().uri(RESET).cookie(verified.getResponse().getCookie("password_reset"))
+			.contentType(MediaType.APPLICATION_JSON).content("{\"newPassword\":\"" + NEW_PASSWORD + "\"}")
+			.exchange()).hasStatus(204);
+		withdraw(userId, "모아킴");
+		withdrawnAt(userId, LocalDateTime.now().minusDays(31));
+		assertThat(memberPurgeApplication.purgeDue()).isOne();
+
+		assertThat(output.getAll()).doesNotContain(EMAIL).doesNotContain(EmailNormalizer.sha256Hex(EMAIL))
+			.doesNotContain(EMAIL_PASSWORD).doesNotContain(NEW_PASSWORD);
+		for (String code : codes) {
+			assertThat(output.getAll()).as("인증 코드").doesNotContain("code=" + code).doesNotContain("\"" + code + "\"");
+		}
+	}
+
+	@Test
+	@DisplayName("019 R11 정리기는 만료·사용 뒤 1일 지난 인증 코드와 마지막 시도 뒤 1일 지난 실패 기록만 지우고 건수를 파기 이력에 남긴다")
+	void cleanersDeleteOnlyOldRowsAndRecordCounts() {
+		insertVerification("old-expired", "date_sub(now(6), interval 25 hour)", "null");
+		insertVerification("old-consumed", "now(6) + interval 1 hour", "date_sub(now(6), interval 25 hour)");
+		insertVerification("fresh", "date_sub(now(6), interval 23 hour)", "date_sub(now(6), interval 23 hour)");
+		insertFailure("old_key", "date_sub(now(6), interval 25 hour)");
+		insertFailure("fresh_key", "date_sub(now(6), interval 23 hour)");
+
+		assertThat(authRecordCleanupApplication.deleteFinishedVerifications()).isEqualTo(2);
+		assertThat(authRecordCleanupApplication.deleteStaleLoginFailures()).isOne();
+
+		assertThat(jdbcTemplate.queryForList("select email_hash from tb_email_verification", String.class))
+			.containsExactly(hashLike("fresh"));
+		assertThat(jdbcTemplate.queryForList("select login_key from tb_login_failure", String.class))
+			.containsExactly("fresh_key");
+		assertThat(jdbcTemplate.queryForList("select concat(target, ':', purge_method, ':', purged_count, ':', "
+			+ "actor_type) from tb_purge_log order by target", String.class))
+			.containsExactly("EMAIL_VERIFICATION:ROW_DELETE:2:SCHEDULER", "LOGIN_FAILURE:ROW_DELETE:1:SCHEDULER");
+	}
+
+	/** 019 가입 흐름 그대로 만든 이메일 회원. 회원 ID */
+	private long emailMember(String loginId, String email, String nickname) {
+		assertThat(signUpWithEmail(email, loginId, nickname)).hasStatus(201);
+		return jdbcTemplate.queryForObject("select id from tb_user where login_id = ?", Long.class, loginId);
+	}
+
+	/** 코드 받기 → 우편함의 코드 → 확인 → 계정 만들기. 계정 만들기 응답 */
+	private MvcTestResult signUpWithEmail(String email, String loginId, String nickname) {
+		assertThat(requestSignupCode(email)).hasStatus(202);
+		MvcTestResult verified = mvc.post().uri(SIGN_UP + "/email-codes/verify")
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"email\":\"" + email + "\",\"code\":\"" + waitForMail(email).code() + "\"}").exchange();
+		assertThat(verified).hasStatus(200);
+		return mvc.post().uri(SIGN_UP).cookie(verified.getResponse().getCookie("email_signup"))
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"loginId\":\"" + loginId + "\",\"password\":\"" + EMAIL_PASSWORD + "\",\"nickname\":\""
+				+ nickname + "\",\"agreements\":[{\"type\":\"SERVICE\",\"version\":\"draft\"},"
+				+ "{\"type\":\"PRIVACY\",\"version\":\"draft\"}]}")
+			.exchange();
+	}
+
+	private MvcTestResult requestSignupCode(String email) {
+		return mvc.post().uri(SIGN_UP + "/email-codes").contentType(MediaType.APPLICATION_JSON)
+			.content("{\"email\":\"" + email + "\"}").exchange();
+	}
+
+	private MvcTestResult requestResetCode(String email) {
+		return mvc.post().uri(RESET + "/email-codes").contentType(MediaType.APPLICATION_JSON)
+			.content("{\"email\":\"" + email + "\"}").exchange();
+	}
+
+	private void withdraw(long userId, String nickname) {
+		assertThat(
+			mvc.post().uri("/api/v1/users/me/withdrawal").header(HttpHeaders.AUTHORIZATION, bearer(userId, "USER"))
+				.contentType(MediaType.APPLICATION_JSON).content("{\"nickname\":\"" + nickname + "\"}").exchange())
+			.hasStatus2xxSuccessful();
+	}
+
+	/** 다시 받기 간격(60초)만 지나게 한다 */
+	private void backdateVerifications() {
+		jdbcTemplate.update("update tb_email_verification set created_at = date_sub(created_at, interval 2 minute)");
+	}
+
+	private String lastCode(String to) {
+		return waitForMail(to).code();
+	}
+
+	private void insertVerification(String hashSeed, String expiresAt, String consumedAt) {
+		jdbcTemplate.update("insert into tb_email_verification (email_hash, purpose, mail_kind, user_id, code_hash, "
+			+ "status, failed_attempts, expires_at, verified_at, consumed_at, created_at) values (?, 'SIGNUP', 'CODE', "
+			+ "null, ?, 'PENDING', 0, " + expiresAt + ", null, " + consumedAt + ", now(6))", hashLike(hashSeed),
+			hashLike("code-" + hashSeed));
+	}
+
+	private void insertFailure(String loginKey, String lastFailedAt) {
+		jdbcTemplate.update("insert into tb_login_failure (login_key, failed_count, last_failed_at, locked_until) "
+			+ "values (?, 1, " + lastFailedAt + ", null)", loginKey);
+	}
+
+	/** 64자 해시 모양의 값 (정리기 테스트용) */
+	private static String hashLike(String seed) {
+		return EmailNormalizer.sha256Hex(seed);
+	}
+
+	/** 메일은 커밋 뒤 따로 보낸다(@Async). 우편함에 올 때까지 기다린다 */
+	private OutboxMail waitForMail(String to) {
+		long deadline = System.currentTimeMillis() + 5_000;
+		while (System.currentTimeMillis() < deadline) {
+			for (OutboxMail mail : mailSender.mails()) {
+				if (mail.to().equals(to)) {
+					return mail;
+				}
+			}
+			pauseMillis(20);
+		}
+		throw new AssertionError("메일이 오지 않았습니다");
+	}
+
+	private static void pauseMillis(long millis) {
+		try {
+			Thread.sleep(millis);
+		} catch (InterruptedException ex) {
+			Thread.currentThread().interrupt();
+			throw new IllegalStateException(ex);
+		}
 	}
 
 	// ---------- 도우미 ----------

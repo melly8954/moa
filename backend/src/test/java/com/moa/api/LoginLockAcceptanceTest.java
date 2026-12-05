@@ -251,6 +251,36 @@ class LoginLockAcceptanceTest extends AcceptanceTest {
 		assertThat(((Number)row.get("locked")).intValue()).isEqualTo(1);
 	}
 
+	@Test
+	@DisplayName("D2 관리자가 잠근 계정도 임시 잠금 중에는 A501이 먼저고, 풀린 뒤 맞는 비밀번호면 A007이며 실패 기록이 지워진다")
+	void temporaryLockComesBeforeAdminLock() {
+		jdbcTemplate.update("update tb_user set locked_at = now(6) where id = ?", MEMBER_ID);
+		missTimes(LOGIN_ID, 5);
+
+		MvcTestResult whileLocked = login(LOGIN_ID, PASSWORD);
+		jdbcTemplate.update("update tb_login_failure set locked_until = date_sub(now(6), interval 1 second)");
+		MvcTestResult afterLock = login(LOGIN_ID, PASSWORD);
+
+		assertThat(whileLocked).hasStatus(401).bodyJson().extractingPath("$.code").isEqualTo("A501");
+		assertThat(afterLock).hasStatus(401).bodyJson().extractingPath("$.code").isEqualTo("A007");
+		assertThat(failureRows(LOGIN_ID)).isZero();
+	}
+
+	@Test
+	@DisplayName("R7 탈퇴 유예 회원도 틀리면 A006으로 세고, 맞히면 A401(복구 길)이며 실패 기록이 지워진다 (018 순서)")
+	void withdrawnMemberFollowsSameOrder() {
+		jdbcTemplate.update("update tb_user set withdrawn_at = now(6) where id = ?", MEMBER_ID);
+
+		MvcTestResult miss = login(LOGIN_ID, WRONG);
+		Integer countAfterMiss = failedCount(LOGIN_ID);
+		MvcTestResult correct = login(LOGIN_ID, PASSWORD);
+
+		assertThat(miss).hasStatus(401).bodyJson().extractingPath("$.code").isEqualTo("A006");
+		assertThat(countAfterMiss).isEqualTo(1);
+		assertThat(correct).hasStatus(401).bodyJson().extractingPath("$.code").isEqualTo("A401");
+		assertThat(failureRows(LOGIN_ID)).isZero();
+	}
+
 	private MvcTestResult login(String loginId, String password) {
 		return mvc.post().uri(LOGIN).contentType(MediaType.APPLICATION_JSON)
 			.content("{\"loginId\":\"" + loginId + "\",\"password\":\"" + password + "\"}").exchange();
