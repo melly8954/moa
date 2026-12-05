@@ -10,6 +10,7 @@ import java.util.function.Function;
 
 import javax.crypto.SecretKey;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Component;
@@ -44,8 +45,15 @@ public class EmailFlowCookies {
 	static final String RESET_PATH = "/api/v1/auth/password-reset";
 	private static final String TYP = "typ";
 
-	/** @param email 정규화한 이메일 */
-	public record SignupTicket(Long verificationId, String email) {
+	/**
+	 * @param email 정규화한 이메일
+	 * @param userId moa 019 FR-025: 아이디·비밀번호를 더할 소셜 회원 ID. 새 가입이면 null (2026-12-04)
+	 */
+	public record SignupTicket(Long verificationId, String email, @Nullable Long userId) {
+
+		public SignupTicket(Long verificationId, String email) {
+			this(verificationId, email, null);
+		}
 	}
 
 	public record ResetTicket(Long verificationId, Long userId) {
@@ -65,6 +73,7 @@ public class EmailFlowCookies {
 		String value = sign(SIGNUP_COOKIE, Jwts.claims()
 			.add("vid", ticket.verificationId())
 			.add("email", ticket.email())
+			.add("uid", ticket.userId())
 			.build(), ttl);
 		write(response, SIGNUP_COOKIE, SIGNUP_PATH, value, ttl);
 	}
@@ -72,7 +81,7 @@ public class EmailFlowCookies {
 	/** 서명·만료·용도가 맞지 않으면 빈 값 */
 	public Optional<SignupTicket> readSignup(HttpServletRequest request) {
 		return read(request, SIGNUP_COOKIE, claims -> new SignupTicket(
-			claims.get("vid", Long.class), claims.get("email", String.class)));
+			claims.get("vid", Long.class), claims.get("email", String.class), claims.get("uid", Long.class)));
 	}
 
 	public void clearSignup(HttpServletResponse response) {

@@ -4,14 +4,15 @@
 머리 주석: `-- moa: 회원 이메일, 이메일 점유(소셜 이메일 백필), 이메일 인증 코드, 로그인 실패 잠금. 스펙 specs/019-basic-signup (FR-005~FR-008, FR-015, FR-021, research.md R1·R2·R3·R6)`.
 엔진·문자셋·정렬은 `V1__schema.sql`의 다른 테이블과 같다. `DEFAULT`와 외래 키는 두지 않는다.
 
-## 회원 — `tb_user` (키트, 바꾸지 않음)
+## 회원 — `tb_user` (키트, 구조는 바꾸지 않음)
 
 - 이 스펙으로 가입한 회원: `login_id`(소문자, FR-003), `password`(bcrypt), `name`(닉네임), `role` = `USER`, `password_change_required` = false
+- FR-025로 아이디·비밀번호를 더한 소셜 회원 (2026-12-04): `login_id`가 010의 무작위 값(`s_…`)에서 회원이 정한 값으로 바뀌고 `password`가 채워진다. `name`·`role`은 그대로다. 키트 `User` 엔터티에 아이디를 바꾸는 메서드가 없어 하나 더한다([공용], research R9 "아이디·비밀번호 더하기")
 - 이미 쓰는 아이디는 `uk_user_login_id_active_key`가 막는다. 탈퇴 유예 중에도 `active_key`=1이라 붙잡힌다 (018 research R1)
 
 ## 회원 이메일 — `tb_user_email` (새 테이블, research R1)
 
-엔터티 `UserEmail`은 `BaseTimeEntity` + `@HardDelete`다. 가입할 때 만들고, 이번 범위에서는 바꾸지 않는다. 018 파기 때 행을 지운다.
+엔터티 `UserEmail`은 `BaseTimeEntity` + `@HardDelete`다. 가입할 때, 또는 소셜 회원에 아이디·비밀번호를 더할 때(FR-025, 2026-12-04) 만들고, 이번 범위에서는 바꾸지 않는다. 018 파기 때 행을 지운다. 010 로그인 연동(010 FR-016)은 이 행의 `email`이 소셜 이메일과 같은지로 같은 사람을 본다.
 
 | 열 | 타입 | 뜻 | COMMENT |
 |---|---|---|---|
@@ -38,6 +39,8 @@
 - 유니크 `uk_email_claim_email_hash (email_hash)`, 인덱스 `idx_email_claim_user_id (user_id)`
 - 테이블 COMMENT `'이메일 점유 (감사 열 없음: 가입·연결 때 넣고 파기·연결 해제 때 삭제)'`
 - 넣는 때: 이메일 가입(019)의 계정 만들기, 소셜 가입(010 `signUp`), 소셜 연결(010 US5). 같은 해시의 행이 이미 그 회원 것이면 넣지 않는다. 남의 것이면 중복 키로 막힌다
+- 아이디·비밀번호 더하기(FR-025)와 010 로그인 연동(010 FR-016)은 점유 주인이 이미 그 회원이라 새 행을 넣지 않는다. 대신 저장할 때 주인이 그 회원인지 다시 본다 (2026-12-04)
+- 메일 종류·연동 판단도 이 표의 주인으로 한다: 주인 없음 / 연동할 수 있는 회원 / 그 밖 (research R2 "메일 종류와 연동")
 - 지우는 때: 회원 파기(018), 소셜 연결 해제(010 US5)에서 그 회원의 회원 이메일·다른 소셜 연결이 그 이메일을 더 쓰지 않을 때
 - 유예 중·관리자가 지운 회원의 행은 파기 때까지 남아 이메일을 붙잡는다 (FR-023)
 - 백필 (같은 마이그레이션): `INSERT INTO tb_email_claim (email_hash, user_id, created_at) SELECT SHA2(email, 256), MIN(user_id), MIN(created_at) FROM tb_user_social_account GROUP BY email COLLATE utf8mb4_bin`. 한 이메일을 여러 회원이 쓰는 행이 있으면 가장 작은 회원 ID가 점유한다
@@ -63,6 +66,7 @@
 | `consumed_at` | DATETIME(6) NULL | 가입·재설정에 쓴 시각 | `'가입·재설정에 쓴 시각 (NULL: 안 씀)'` |
 | `created_at` | DATETIME(6) NOT NULL | 보낸(요청한) 시각 | `'요청 시각'` |
 
+- `mail_kind`의 값은 그대로다(COMMENT 바꿀 것 없음). 2026-12-04부터 가입의 `CODE`는 새 이메일과 연동할 수 있는 소셜 회원의 이메일 둘 다다. 가입 행의 `user_id`는 그대로 NULL이다: 더하기 대상은 코드를 맞힌 시점에 정하므로(contracts) 요청 행에 묶지 않는다
 - 인덱스 `idx_email_verification_email_hash_created_at (email_hash, created_at)`: 발송 제한 세기, 마지막 행 찾기
 - 인덱스 `idx_email_verification_user_id (user_id)`: 회원 파기 때 지우기
 - 인덱스 `idx_email_verification_expires_at (expires_at)`: 정리기
@@ -105,7 +109,7 @@ VERIFIED도 새 코드 요청이면 REVOKED. 맞힌 뒤 30분이 지나면 쓸 �
 
 | 상태 | 둘 곳 | 근거 |
 |---|---|---|
-| 인증된 가입(30분, 한 번) | 서명 쿠키 `email_signup` (`verificationId`, `email`) + 행 `VERIFIED`→`CONSUMED` | research R4 |
+| 인증된 가입(30분, 한 번) | 서명 쿠키 `email_signup` (`verificationId`, `email`, 더하기면 대상 회원 `userId`(2026-12-04, 없으면 새 가입)) + 행 `VERIFIED`→`CONSUMED` | research R4, R9 |
 | 재설정 허락(30분, 한 번) | 서명 쿠키 `password_reset` (`verificationId`, `userId`) + 같은 행 상태 | research R4 |
 | 보낼 메일 주소·코드 원문 | 커밋 뒤 비동기 이벤트의 메모리에만 | research R3·R5 |
 
@@ -129,3 +133,4 @@ VERIFIED도 새 코드 요청이면 REVOKED. 맞힌 뒤 30분이 지나면 쓸 �
 | 이메일 정규화, 254자 이하, 형식(`@Email`) | FR-005 |
 | 코드 6자리 숫자 | FR-007 |
 | 닉네임은 009 `NicknamePolicy`, 약관은 010 현재 버전 | FR-009 |
+| 아이디·비밀번호 더하기: 대상은 `USER`, 비밀번호 없음, 관리자 잠금·탈퇴 아님, 점유 주인. 아이디·비밀번호 규칙은 가입과 같다. 닉네임·약관은 받지 않는다 | FR-025, US5-AC7~AC10 |

@@ -1,0 +1,24 @@
+package com.moa.api.controller.v1.auth.request;
+
+import com.moa.api.application.v1.auth.command.EmailCredentialsCommand;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+/**
+ * moa 019 FR-025: 소셜 계정에 아이디·비밀번호 더하기 요청 (specs/019-basic-signup contracts/auth-api.md "더하기").
+ * 규칙(LoginIdPolicy, PasswordPolicy)은 서비스가 확인한다. 닉네임·약관은 받지 않는다.
+ */
+@Schema(description = "소셜 계정에 아이디·비밀번호 더하기 요청")
+public record EmailCredentialsRequest(
+	@Schema(requiredMode = Schema.RequiredMode.REQUIRED,
+		description = "로그인 아이디. 영문 소문자로 시작하는 4~20자 영문 소문자·숫자·_ (대문자는 소문자로 바꾼다)",
+		example = "moa_user") @NotNull @Size(max = 50) String loginId,
+	@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "비밀번호. 8~100자, 영문·숫자 각 1개 이상, 아이디와 다름",
+		example = "moa12345") @NotNull @Size(max = 100) String password) {
+
+	public EmailCredentialsCommand toCommand() {
+		return new EmailCredentialsCommand(loginId, password);
+	}
+}

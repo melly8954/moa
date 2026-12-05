@@ -175,6 +175,17 @@
     "sendLimit": "인증 코드를 너무 여러 번 받았어요. 잠시 뒤 다시 해 주세요.",
     "serverError": "잠시 뒤 다시 해 주세요.",
     "changeEmail": "이메일 바꾸기",
+    "addCredentials": {
+      "title": "{providers}로 가입된 계정에 아이디·비밀번호를 더해요",
+      "description": "이 계정에 로그인할 아이디와 비밀번호를 정해 주세요. 닉네임과 약관 동의는 그대로예요.",
+      "account": "계정",
+      "submit": "아이디·비밀번호 더하기",
+      "expired": "인증 시간이 지났거나 지금은 더할 수 없는 계정이에요. 처음부터 다시 해 주세요.",
+      "providers": {
+        "GOOGLE": "구글",
+        "DISCORD": "디스코드"
+      }
+    },
     "signUp": {
       "title": "회원가입",
       "emailStepDescription": "가입에 쓸 이메일을 인증해 주세요. 이메일은 가입 인증과 비밀번호 찾기에만 써요.",
@@ -217,6 +228,22 @@
     "signInNotice": {
       "locked": "로그인을 5번 실패해 {time}까지 로그인할 수 없어요. 비밀번호를 잊었다면 찾기를 이용해 주세요.",
       "resetDone": "비밀번호를 바꿨어요. 새 비밀번호로 로그인해 주세요."
+    }
+  },
+  "socialLink": {
+    "title": "이 이메일로 가입된 계정이 있어요",
+    "description": "{provider} 계정을 이 계정에 연결하려면 비밀번호를 한 번 입력해 주세요.",
+    "loginId": "아이디",
+    "password": "비밀번호",
+    "passwordRequired": "비밀번호를 입력해 주세요.",
+    "submit": "연결하고 로그인",
+    "forgotPassword": "비밀번호를 잊었어요",
+    "cancel": "취소",
+    "restart": "연결할 수 없어요. 처음부터 다시 로그인해 주세요.",
+    "backToSignIn": "로그인 화면으로",
+    "providers": {
+      "GOOGLE": "구글",
+      "DISCORD": "디스코드"
     }
   },
   "oauthDone": {

@@ -1,6 +1,7 @@
 package com.moa.api.repository.writer.user;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.springframework.stereotype.Component;
 
@@ -22,6 +23,20 @@ public class MemberPurgeWriter {
 		memberPurgeRepository.deleteProfile(userId);
 		memberPurgeRepository.deleteSocialAccounts(userId);
 		memberPurgeRepository.deleteTermsAgreements(userId);
+	}
+
+	/**
+	 * moa 019 FR-022: 회원 이메일·이메일 점유·인증 코드 행 (019 tasks T042). 점유를 지우면 그 이메일로 다시 가입·연결할 수 있다
+	 *
+	 * @param emailHashes 그 회원 이메일들의 인증 코드 해시 (EmailHasher). 비어도 된다
+	 */
+	public void deleteEmailRows(Long userId, List<String> emailHashes) {
+		memberPurgeRepository.deleteEmailVerificationsOf(userId);
+		if (!emailHashes.isEmpty()) {
+			memberPurgeRepository.deleteEmailVerificationsByHash(emailHashes);
+		}
+		memberPurgeRepository.deleteEmailClaims(userId);
+		memberPurgeRepository.deleteUserEmail(userId);
 	}
 
 	/** 회원 행의 개인정보 열을 덮는다 */

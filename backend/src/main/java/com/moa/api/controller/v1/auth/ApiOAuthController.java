@@ -13,10 +13,14 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.moa.api.application.v1.auth.SocialLinkApplication;
+import com.moa.api.application.v1.auth.SocialLinkApplication.PendingLink;
 import com.moa.api.application.v1.auth.SocialLoginApplication;
 import com.moa.api.controller.v1.auth.request.OAuthSignUpRequest;
+import com.moa.api.controller.v1.auth.request.SocialLinkRequest;
 import com.moa.api.controller.v1.auth.response.AuthRefreshResponse;
 import com.moa.api.controller.v1.auth.response.OAuthProvidersResponse;
+import com.moa.api.controller.v1.auth.response.SocialLinkPendingResponse;
 import com.moa.common.response.ErrorResponse;
 import com.moa.common.security.oauth.OAuthCookies;
 import com.moa.common.security.oauth.OAuthProviderRegistry;
@@ -51,6 +55,8 @@ public class ApiOAuthController {
 
 	private final OAuthProviderRegistry providerRegistry;
 	private final SocialLoginApplication socialLoginApplication;
+	// moa 010 FR-016: 로그인 연동 (research R15)
+	private final SocialLinkApplication socialLinkApplication;
 	private final OAuthCookies oauthCookies;
 	private final RefreshTokenTransport refreshTokenTransport;
 
@@ -99,6 +105,41 @@ public class ApiOAuthController {
 		HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
 		IssuedTokens tokens = socialLoginApplication.signUp(oauthCookies.readSignup(httpRequest), request.toCommand());
 		oauthCookies.clearSignup(httpResponse);
+		String bodyRefreshToken = refreshTokenTransport.write(httpRequest, httpResponse, tokens);
+		return ResponseEntity.ok(AuthRefreshResponse.from(tokens, bodyRefreshToken));
+	}
+
+	@Operation(summary = "연동 대기", description = "oauth_link 쿠키가 가리키는 계정의 아이디와 제공자. 연동 화면이 보인다. "
+		+ "이메일은 싣지 않는다 (010 FR-016)",
+		responses = {
+			@ApiResponse(responseCode = "200", description = "연동 대기", useReturnTypeSchema = true),
+			@ApiResponse(responseCode = "400", description = "A009 연동 대기 쿠키 없음·만료",
+				content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+			@ApiResponse(responseCode = "409", description = "A015 그사이 연동할 수 없게 됨",
+				content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+		})
+	@GetMapping("/link")
+	public ResponseEntity<SocialLinkPendingResponse> linkPending(HttpServletRequest httpRequest) {
+		PendingLink pending = socialLinkApplication.pending(oauthCookies.readLink(httpRequest));
+		return ResponseEntity.ok(new SocialLinkPendingResponse(pending.provider(), pending.loginId()));
+	}
+
+	@Operation(summary = "연동", description = "oauth_link 쿠키의 계정 비밀번호를 한 번 맞히면 소셜 계정을 그 계정에 잇고 로그인시킨다. "
+		+ "비밀번호 실패는 아이디·비밀번호 로그인과 합쳐 센다(019 임시 잠금). 성공하면 oauth_link 쿠키를 지운다 (010 FR-016)",
+		responses = {
+			@ApiResponse(responseCode = "200", description = "연동·로그인 성공", useReturnTypeSchema = true),
+			@ApiResponse(responseCode = "400", description = "V001 비밀번호 비어 있음, A009 연동 대기 쿠키 없음·만료",
+				content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+			@ApiResponse(responseCode = "401", description = "A006 비밀번호가 틀림, A501 임시 잠금(details.lockedUntil)",
+				content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+			@ApiResponse(responseCode = "409", description = "A015 그사이 연동할 수 없게 됨, A012 그사이 다른 회원에 연결됨",
+				content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+		})
+	@PostMapping("/link")
+	public ResponseEntity<AuthRefreshResponse> link(@Valid @RequestBody SocialLinkRequest request,
+		HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
+		IssuedTokens tokens = socialLinkApplication.link(oauthCookies.readLink(httpRequest), request.password());
+		oauthCookies.clearLink(httpResponse);
 		String bodyRefreshToken = refreshTokenTransport.write(httpRequest, httpResponse, tokens);
 		return ResponseEntity.ok(AuthRefreshResponse.from(tokens, bodyRefreshToken));
 	}

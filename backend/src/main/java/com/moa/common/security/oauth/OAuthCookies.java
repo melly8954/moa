@@ -38,6 +38,8 @@ public class OAuthCookies {
 
 	public static final String STATE_COOKIE = "oauth_state";
 	public static final String SIGNUP_COOKIE = "oauth_signup";
+	/** moa 010 FR-016: 연동 대기 (research R15, 2026-12-04) */
+	public static final String LINK_COOKIE = "oauth_link";
 	static final String PATH = "/api/v1/auth/oauth";
 	static final Duration TTL = Duration.ofMinutes(10);
 	private static final String TYP = "typ";
@@ -102,6 +104,34 @@ public class OAuthCookies {
 
 	public void clearSignup(HttpServletResponse response) {
 		write(response, SIGNUP_COOKIE, "", "Strict", Duration.ZERO);
+	}
+
+	/** moa 010 FR-016: 연동 대기. 가입 대기와 같은 10분, SameSite=Strict (research R15) */
+	public void writeLink(HttpServletResponse response, OAuthLinkPending pending) {
+		String value = sign(LINK_COOKIE, Jwts.claims()
+			.add("provider", pending.provider().name())
+			.add("sub", pending.subject())
+			.add("email", pending.email())
+			.add("name", pending.name())
+			.add("uid", pending.userId())
+			.add("next", pending.next())
+			.build());
+		write(response, LINK_COOKIE, value, "Strict", TTL);
+	}
+
+	/** 서명·만료·용도가 맞지 않으면 빈 값 */
+	public Optional<OAuthLinkPending> readLink(HttpServletRequest request) {
+		return read(request, LINK_COOKIE, claims -> new OAuthLinkPending(
+			SocialProvider.valueOf(claims.get("provider", String.class)),
+			claims.getSubject(),
+			claims.get("email", String.class),
+			claims.get("name", String.class),
+			claims.get("uid", Long.class),
+			claims.get("next", String.class)));
+	}
+
+	public void clearLink(HttpServletResponse response) {
+		write(response, LINK_COOKIE, "", "Strict", Duration.ZERO);
 	}
 
 	private String sign(String typ, Claims claims) {

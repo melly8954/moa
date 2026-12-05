@@ -115,6 +115,14 @@ public class User extends SoftDeleteEntity {
 		this.name = name;
 	}
 
+	/**
+	 * moa 019 FR-025: 소셜 회원(비밀번호 없음)이 아이디·비밀번호를 더할 때 moa가 만든 아이디(s_…)를 회원이 정한 아이디로 바꾼다.
+	 * 규칙(LoginIdPolicy)과 중복 확인은 부르는 쪽이 한다. 유니크(uk_user_login_id_active_key)는 DB가 지킨다
+	 */
+	public void changeLoginId(String loginId) {
+		this.loginId = loginId;
+	}
+
 	public boolean isWithdrawn() {
 		return withdrawnAt != null;
 	}
