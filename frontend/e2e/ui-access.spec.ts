@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 import { setWidth } from "./support/layout"
-import { band, memberShell } from "./support/shell"
+import { band, memberShell, menuLoaded } from "./support/shell"
 
 // 키보드·화면 읽기 도구·움직임 줄이기 (moa: specs/020-ui-foundation US6, contracts/user-shell.md "영역 이름")
 
@@ -11,10 +11,13 @@ test("US6-AC1 처음 Tab을 누르면 본문으로 건너뛰기 링크가 보이
   await setWidth(page, 1440)
   await page.goto("/notices")
   await expect(page.getByRole("heading", { level: 1, name: "공지" })).toBeVisible()
+  // 화면이 다 그려진 뒤(메뉴까지) 첫 Tab을 누른다. 그 전에 누르면 포커스가 문서 밖에 머물 수 있다
+  await menuLoaded(page)
   await page.keyboard.press("Tab")
   const skip = page.getByRole("link", { name: "본문으로 건너뛰기" })
   await expect(skip).toBeFocused()
-  expect((await skip.boundingBox())?.width ?? 0).toBeGreaterThan(1)
+  // 포커스를 받으면 화면 읽기 전용(sr-only)에서 보이는 링크로 바뀐다. 바뀐 뒤의 크기를 본다
+  await expect.poll(async () => (await skip.boundingBox())?.width ?? 0).toBeGreaterThan(1)
   await page.keyboard.press("Enter")
   await expect(page.locator("#main")).toBeFocused()
 })
