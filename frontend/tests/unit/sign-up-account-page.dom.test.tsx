@@ -128,6 +128,19 @@ describe("이메일 가입 2단계", () => {
     expect(screen.getByRole("button", { name: "가입하기" })).toBeDisabled()
   })
 
+  it("US5-AC5 그사이 같은 이메일로 다른 방식의 가입이 생기면(B507) 안내와 로그인 링크가 보이고 찾기 링크는 없다", async () => {
+    emailSignup.signUp.mockRejectedValue(apiError(409, "B507"))
+    await fill()
+    await submit()
+
+    expect(
+      await screen.findByText(/다른 방식으로 가입된 이메일이에요. 가입한 소셜 계정으로 로그인해 주세요./),
+    ).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "로그인 화면으로" })).toHaveAttribute("href", "/sign-in")
+    expect(screen.queryByRole("link", { name: "아이디·비밀번호 찾기" })).not.toBeInTheDocument()
+    expect(useAuthStore.getState().status).not.toBe("signedIn")
+  })
+
   it("US1-AC10 인증 시간이 지났으면(A502) 안내와 함께 이메일 인증으로 돌아가는 길이 보인다", async () => {
     emailSignup.signUp.mockRejectedValue(apiError(401, "A502"))
     await fill()

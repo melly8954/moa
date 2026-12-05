@@ -14,9 +14,10 @@ description: "회원 탈퇴 (member-withdrawal) 작업 목록"
 ## Format: `[ID] [P?] [Story?] Description`
 
 - **[P]**: 병렬 가능 (다른 파일, 의존 없음)
-- **[Story]**: US1 탈퇴, US2 복구, US3 파기, US4 다른 기능이 붙는 자리
+- **[Story]**: US1 탈퇴, US2 복구, US3 파기, US4 다른 기능이 붙는 자리, US5 관리자가 지운 회원 (2026-12-05)
 - **[공용]**: 고치기 전에 바꿀 내용을 보고하고 승인받는다 (plan "공용 파일")
 - **[haily, 승인됨]**: haily(melly8954) 코드. 2026-11-25 사용자 승인. 승인한 범위를 넘으면 멈추고 묻는다
+- **[002, 승인됨]**: 002 사용자 관리(haily) 화면·API. 2026-12-05 haily 승인(사용자 전달): 더하기만. 고치기 직전에 diff를 보인다
 - 백엔드 패키지 `backend/src/main/java/com/moa/`는 `B/`, 테스트 `backend/src/test/java/com/moa/`는 `BT/`, 프론트 `frontend/src/`는 `F/`로 줄여 쓴다
 
 ---
@@ -218,6 +219,56 @@ description: "회원 탈퇴 (member-withdrawal) 작업 목록"
 
 ---
 
+## Phase 9: User Story 5 - 관리자가 지운 회원에게 알리고 복구한다 (Priority: P2, 2026-12-05)
+
+**Goal**: 관리자 지우기에 사유를 받아 남기고, 회원에게 메일로 알리며, 30일 안에 관리자가 복구하고, 지운 계정으로 로그인하면 삭제 안내를 보인다 (FR-023~FR-029)
+
+**Independent Test**: quickstart US5 줄. 회원 이메일 회원·소셜 회원을 사유와 함께 지우고 우편함 → 두 회원으로 로그인해 안내 → 한 명 복구 → 로그인
+
+**결정**: plan "결정" D1~D8 모두 추천안 (2026-12-05 사용자가 정함)
+
+- [X] T063 구현 브랜치(`feat/018-admin-withdrawal-notice`)를 최신 dev에서 딴다. 마이그레이션 마지막 번호(계획 때 `V17`), `ErrorCode`의 A404·B401이 비었는지 확인한다
+  - **이번 구현** (2026-12-05): dev `8bfbf65`(#177)에서 땄다. 마지막 V17, A404·B401 비어 있음. `check-migration-numbers.sh` 통과
+- [X] T064 [US5] [공용] plan "공용 파일"·"haily 코드, 2026-12-05 US5" 표의 바꿀 내용을 diff 초안으로 보고하고 승인받는다 (키트 `User`·`UserService`, `ErrorCode`, `application.yaml`, 010 콜백, 002 파일, `ko.json`)
+  - **이번 구현** (2026-12-05): 공용·002·ko.json·privacy.md 31개 파일을 사본에서 고쳐 패치 하나(`.review/018-shared.patch`, 커밋 안 함)로 보이고 승인받아 그대로 반영했다. 사본으로 build·lint·i18n·단위 테스트를 먼저 돌렸다
+- [X] T065 [US5] backend/src/main/resources/db/migration/V18__admin_deletion_reason.sql: `tb_user.deleted_reason VARCHAR(200) NULL` (COMMENT, `AFTER deleted_by`). B/api/entity/user/User.java [공용]: 칸, `delete(actorId, reason)`, `restoreDeleted()` (data-model, R14)
+  - **이번 구현** (2026-12-05): `User.delete(actorId, reason)`만 더했다. 복구는 키트 `SoftDeleteEntity`를 고치지 않으려고 `UserRepository.restoreDeleted`(native UPDATE)로 한다
+- [X] T066 [US5] B/api/repository/jpa/user/MemberPurgeRepository.java (018 본인): `erase`에 `deleted_reason = NULL` (US3과 같은 한 UPDATE)
+- [X] T067 [P] [US5] [공용] B/common/exception/ErrorCode.java: A404 `ACCOUNT_DELETED_BY_ADMIN`, B401 `ADMIN_RESTORE_NOT_AVAILABLE` (R19)
+- [X] T068 [P] [US5] [공용] 운영 이메일: B/common/mail/AuthMailProperties.java에 `supportAddress`(비면 `from`), application.yaml `app.mail.support-address: ${MAIL_SUPPORT_ADDRESS:}` 더하기만, backend/.env.example 주석 한 줄. 공개 `GET /api/v1/auth/support-contact` (R16)
+  - **이번 구현** (2026-12-05): `AuthMailProperties.supportAddress`와 `supportContact()`(support-address → from → 없음). 공개 API는 `ApiSupportContactController` → `SupportContactApplication` → `AdminDeletionNoticeService.supportContact()`
+- [X] T069 [US5] 메일 (019 본인 파일): B/common/mail/AuthMail.java에 `ACCOUNT_DELETED_BY_ADMIN`·`ACCOUNT_RESTORED_BY_ADMIN`, AuthMailTemplates(사유, 처리 시각·완전 삭제 예정일 Asia/Seoul, 운영 이메일), AuthMailSender·Fake·Smtp·Off에 값 묶음을 받는 발송, 커밋 뒤 비동기 리스너(로그는 종류·예외 이름만) (R15, FR-024·FR-028)
+  - **이번 구현** (2026-12-05): `AuthMailSender.sendNotice(to, mail, AccountNotice)`를 더하고 세 구현이 따른다. `AccountNotice`·`AccountNoticeRequested`는 `toString`에서 주소·사유를 뺀다. 리스너는 `AccountNoticeMailListener`(application/v1/user)
+- [X] T070 [US5] B/api/service/user/AccountNoticeRecipient.java(새 부품): 회원 이메일 → 가장 이른 소셜 연결 이메일 → 없음. `noticeChannel`도 여기서 (R15)
+  - **이번 구현** (2026-12-05): 부품 대신 `AdminDeletionNoticeService`(user 도메인 Service)가 받는 주소 고르기·`noticeChannel`·메일 요청을 함께 한다. Service가 다른 Service를 부르지 않게 UserAdminApplication이 조합한다(ArchitectureTest)
+- [X] T071 [US5] [002, 승인됨] 지우기 사유: `DELETE /admin/users/{id}` 본문 `{ reason }`, `bulk-delete`의 `reason`(2~200자, 칸 `reason`), UserAdminApplication·Service가 `delete(actorId, reason)`을 부르고 회원마다 메일 이벤트 (FR-023·FR-024, US5-AC1~AC5·AC13)
+- [X] T072 [US5] [002, 승인됨] 목록·하나: `UserSearchRequest.deleted`, 지운 계정 조회(native, 파기 전, `deleted_at` 최신 순), `UserAdminResponse`에 `deletedAt`·`deletedReason`·`purgeAt`·`restorable`·`noticeChannel` (US5-AC4·AC6)
+- [X] T073 [US5] [002, 승인됨] 복구: `POST /admin/users/{id}/restore`, 지운 행 잠가 읽기(native `for update`), USER·30일 확인(B401), 같은 아이디(B508, 유일 위반도), 세 칸 비우기, 복구 메일 이벤트 (R17, US5-AC7~AC9)
+- [X] T074 [US5] [공용] 아이디·비밀번호 로그인: 키트 `UserService.authenticate`가 지우지 않은 계정을 못 찾으면 같은 아이디의 지운 계정(파기 전, 최신)을 읽어 비밀번호가 맞을 때만 A404(`details.supportEmail`). 비교는 늘 한 번. 019 실패 잠금 순서에서 "비밀번호를 맞힌 뒤"로 실패 기록을 지운다 (R18, US5-AC10)
+  - **이번 구현** (2026-12-05): 019 `LoginFailureService`의 "비밀번호를 맞힌 뒤의 실패"에 A404를 더해 실패 기록을 지운다
+- [X] T075 [US5] [공용] 소셜: 010 `SocialAccountService.findLinkedUser`가 지운 회원을 알리고, `SocialLoginApplication` 콜백이 접속 이력 A404 + `/sign-in?oauthError=deletedByAdmin` (R18, US5-AC11)
+- [X] T076 [P] [US5] [공용] 프론트 로그인 화면: A404와 `deletedByAdmin` 안내(운영 이메일은 `details` 또는 `GET /auth/support-contact`, 없으면 "운영팀에 문의해 주세요"), `ko.json` 더하기만(`loginHistory.failure.A404` 포함) (US5-AC10~AC12)
+- [X] T077 [US5] [002, 승인됨] 프론트 관리자 사용자 관리: 지우기·한꺼번에 지우기 확인 창의 사유 칸(2~200자, 남은 글자)과 받는 주소 안내, "계정"·"삭제된 계정" 보기 전환, 지운 계정 드로어(사유·예정일·복구·B508/B401 안내). 360px 넘치지 않게 (US5-AC1·AC4·AC6~AC9·AC13)
+
+**Checkpoint**: 관리자가 사유와 함께 지우면 회원이 메일을 받고, 30일 안에 관리자가 되돌리며, 지운 계정의 로그인에 삭제 안내가 보인다
+
+---
+
+## Phase 10: User Story 5 테스트 (맨 끝, CLAUDE.md)
+
+- [X] T078 [US5] BT/api/AdminDeletionNoticeAcceptanceTest.java(새, `@Tag("db")`): US5-AC1~AC13 하나씩. 메일은 019 가짜 발송기 우편함. Edge: 같은 회원 동시 지우기(메일 한 번), 복구 둘 겹침, 복구와 파기 겹침, 지운 회원과 같은 이메일의 다른 소셜 계정은 A015(D7), 지우기·복구·메일 로그에 이메일·사유 없음(`OutputCaptureExtension`)
+  - **이번 구현** (2026-12-05): US5-AC1~AC13, Edge(동시 지우기·동시 복구·복구 뒤 파기 안 됨), D7. 메일 실패는 발송기를 `@MockitoSpyBean`으로 감싸 만든다. 운영 이메일은 `@TestPropertySource`. dbTest는 PR CI. 동시 지우기는 `UserAdminService.delete` 첫머리의 행 잠금(002, 2026-12-05 사용자 승인 018-ab 패치 B)으로 한 번만 지운다
+- [X] T079 [US5] 기존 테스트(`AdminUsersAcceptanceTest`의 `bulkDelete`·직접 DELETE, 키트 `UserAdminAcceptanceTest`의 직접 DELETE)의 요청 본문에 사유만 더한다(D1 정함, 사용자 승인). 단언은 바꾸지 않는다(원칙 V). 두 파일 머리 주석과 이 작업의 "이번 구현"에 근거(spec FR-023 변경, 사용자 승인) 한 줄씩. `MemberWithdrawalAcceptanceTest` US2-AC11(A006)·`MemberPurgeAcceptanceTest` US3-AC16(`emailInUse`)은 D8대로 바꾸지 않는다
+  - **이번 구현** (2026-12-05): 백엔드 두 파일은 승인 패치로 요청 본문에 사유만 더했다(머리 주석에 근거). 프론트 e2e `user-admin.spec.ts` US3-AC6은 확인 창(dialog)·사유 입력·요청 본문 단언을 바꿨다(2026-12-05 사용자 승인 018-ab 패치 A, 머리 주석에 근거)
+- [X] T080 [P] [US5] 프론트 단위: 지우기 확인 창(사유 규칙·주소 없음 안내), "삭제된 계정" 보기·복구(B508·B401 안내), 로그인 화면 A404·`deletedByAdmin`
+  - **이번 구현** (2026-12-05): tests/unit/admin-user-delete.dom.test.tsx(US5-AC1·AC4·AC6·AC7·AC9), tests/unit/sign-in-deleted-by-admin.dom.test.tsx(US5-AC10·AC11, 운영 이메일 없음)
+- [X] T081 [P] [US5] e2e: 관리자가 사유를 적어 지우고 "삭제된 계정"에서 복구하는 흐름 하나, 확인 창 360px 넘침·접근성
+  - **이번 구현** (2026-12-05): e2e/admin-user-deletion.spec.ts(새, 018 파일): 사유로 지우기 → 삭제된 계정 → 복구, 확인 창·드로어 가로 넘침·접근성(세 폭)
+- [X] T082 로컬 `.\gradlew.bat build`, `npm run check`, [공용](로그인 화면·`ko.json`)을 바꾸므로 e2e 전체. dbTest는 PR CI
+  - **결과** (2026-12-05): build 통과, npm run check 통과(197). e2e 전체는 처음 387 통과·3 실패(기존 002 US3-AC6이 옛 확인 창과 요청 본문 `{ ids }`를 단언) → 사용자 승인으로 그 단언을 바꾼 뒤(018-ab 패치 A) 390 통과, 2 건너뜀(기존 폭 조건). dbTest는 PR CI
+- [ ] T083 문서: `docs/privacy.md` "관리자 삭제 사유" 줄(팀 문서, 고치기 직전에 diff), 002·005·010 spec 줄(spec "다른 스펙·문서에 줄 영향"), quickstart US5 수동 확인
+  - **이번 구현** (2026-12-05): `docs/privacy.md` "관리자 삭제 사유" 줄(승인 패치), 010 contracts 콜백 표 `deletedByAdmin` 줄(본인). quickstart US5는 docs PR(#177)에서 이미 더함. 002·005 spec은 haily 담당이라 고치지 않고 PR 설명으로 알린다
+
 ## Dependencies & Execution Order
 
 - T001 → T002 → T003 → Phase 2. T002에서 조인에 조건이 붙지 않으면 멈춘다
@@ -228,6 +279,7 @@ description: "회원 탈퇴 (member-withdrawal) 작업 목록"
 - US4는 T009·T024 뒤
 - Phase 7 → Phase 8 → PR. T058은 PR 바로 전, T060·T061은 push 바로 전, T062는 PR 병합 전
 - [공용] 작업은 T003의 승인 뒤에만 시작한다. [haily, 승인됨] 작업은 승인한 범위 안에서 한다
+- US5(2026-12-05): D1~D8 정함 → T063 → T064 승인 → T065 → T066·T067·T068 → T069 → T070 → T071 → T072 → T073, T074·T075는 T067 뒤, 프론트 T076·T077은 API 뒤 → Phase 10
 
 ## Parallel Example
 

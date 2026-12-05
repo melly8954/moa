@@ -1,11 +1,13 @@
 package com.moa.api.controller.v1.admin.user.response;
 
+import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 
 import com.moa.api.dto.role.GrantBlock;
+import com.moa.api.dto.user.NoticeChannel;
 import com.moa.api.dto.user.UserAdminDto;
 import com.moa.api.dto.user.UserAdminRowDto;
 import com.moa.common.response.ApiTimes;
@@ -31,23 +33,32 @@ public record UserAdminResponse(
 	@Schema(description = "moa: 요청한 사람이 이 계정을 다룰 수 없는 이유 (research R10). 다룰 수 있으면 null. "
 		+ "목록·하나 조회에서만 채운다") @Nullable GrantBlock protection,
 	@Schema(description = "moa: 연결된 소셜 제공자 (specs/002-admin-users FR-004). 없으면 빈 목록. "
-		+ "목록·하나 조회에서만 채우고 바꾸기 응답에서는 비어 있다") List<SocialProvider> socialProviders) {
+		+ "목록·하나 조회에서만 채우고 바꾸기 응답에서는 비어 있다") List<SocialProvider> socialProviders,
+	@Schema(description = "moa 018: 관리자가 지운 시각. 지우지 않았으면 없다") @Nullable OffsetDateTime deletedAt,
+	@Schema(description = "moa 018: 관리자 삭제 사유. 지우지 않았으면 없다") @Nullable String deletedReason,
+	@Schema(description = "moa 018: 완전 삭제 예정 시각 (지운 때 + 30일). 지우지 않았으면 없다") @Nullable OffsetDateTime purgeAt,
+	@Schema(description = "moa 018: 관리자가 복구할 수 있는지 (회원, 지운 지 30일 안)") boolean restorable,
+	@Schema(description = "moa 018: 알림 메일을 보낼 곳 (MEMBER_EMAIL·SOCIAL_EMAIL·NONE). 하나 조회에서만 채운다. 주소 원문은 없다",
+		nullable = true) @Nullable NoticeChannel noticeChannel) {
 
 	public static UserAdminResponse from(UserAdminDto user) {
-		return of(user, List.of(), false, null, List.of());
+		return of(user, List.of(), false, null, List.of(), null, false, null);
 	}
 
 	public static UserAdminResponse from(UserAdminRowDto row) {
 		return of(row.user(),
 			row.accessRoles().stream().map(role -> new AccessRoleRef(role.id(), role.name())).toList(),
-			row.superAdmin(), row.protection(), row.socialProviders());
+			row.superAdmin(), row.protection(), row.socialProviders(), row.purgeAt(), row.restorable(),
+			row.noticeChannel());
 	}
 
 	private static UserAdminResponse of(UserAdminDto user, List<AccessRoleRef> accessRoles, boolean superAdmin,
-		@Nullable GrantBlock protection, List<SocialProvider> socialProviders) {
+		@Nullable GrantBlock protection, List<SocialProvider> socialProviders, @Nullable LocalDateTime purgeAt,
+		boolean restorable, @Nullable NoticeChannel noticeChannel) {
 		return new UserAdminResponse(user.id(), user.loginId(), user.name(), user.role(), user.locked(),
 			ApiTimes.of(user.lockedAt()), user.passwordChangeRequired(), user.hasPassword(),
-			ApiTimes.of(user.createdAt()), accessRoles, superAdmin, protection, socialProviders);
+			ApiTimes.of(user.createdAt()), accessRoles, superAdmin, protection, socialProviders,
+			ApiTimes.of(user.deletedAt()), user.deletedReason(), ApiTimes.of(purgeAt), restorable, noticeChannel);
 	}
 
 	@Schema(description = "역할")

@@ -63,6 +63,8 @@ logging:
     correlation: "[%X{traceId:-}] "
   level:
     org.hibernate.orm.jdbc.error: ERROR
+    # moa 019: MariaDB 드라이버도 서버 오류 문구(Duplicate entry '<값>')를 WARN으로 남긴다. 유니크 위반 때 이메일·점유 해시가 로그에 남지 않게 한다 (docs/privacy.md)
+    org.mariadb.jdbc.message.server.ErrorPacket: ERROR
 
 ---
 # 선택 헬퍼: login-history. apply.sh가 src/main/resources/application.yaml 끝에 문서로 덧붙인다
@@ -145,6 +147,8 @@ app:
     sender: ${MAIL_SENDER:off}
     from: ${MAIL_FROM:}
     from-name: ${MAIL_FROM_NAME:moa}
+    # moa 018: 운영 이메일 (관리자가 지운 회원의 복구·문의를 받는 주소, specs/018-member-withdrawal FR-025). 비면 from을 쓴다
+    support-address: ${MAIL_SUPPORT_ADDRESS:}
   email-verification:
     code-ttl: ${EMAIL_CODE_TTL:10m}
     resend-interval: ${EMAIL_CODE_RESEND_INTERVAL:60s}

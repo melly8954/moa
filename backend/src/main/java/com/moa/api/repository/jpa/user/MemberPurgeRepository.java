@@ -42,7 +42,8 @@ public interface MemberPurgeRepository extends Repository<User, Long> {
 	 */
 	@Modifying(flushAutomatically = true, clearAutomatically = true)
 	@Query(value = "update tb_user set login_id = concat('withdrawn_', id), password = null, name = :name, "
-		+ "purged_at = :now, deleted_by = case when deleted_at is null then :systemId else deleted_by end, "
+		+ "deleted_reason = null, purged_at = :now, "
+		+ "deleted_by = case when deleted_at is null then :systemId else deleted_by end, "
 		+ "deleted_at = coalesce(deleted_at, :now), updated_at = :now, updated_by = :systemId where id = :id",
 		nativeQuery = true)
 	int erase(@Param("id") Long id, @Param("name") String name, @Param("now") LocalDateTime now,
@@ -67,4 +68,33 @@ public interface MemberPurgeRepository extends Repository<User, Long> {
 	@Modifying
 	@Query(value = "delete from tb_user_terms_agreement where user_id = :userId", nativeQuery = true)
 	int deleteTermsAgreements(@Param("userId") Long userId);
+
+	// ---------- moa 019 FR-022: 회원 이메일·이메일 점유·인증 코드 (019 tasks T042, research R11) ----------
+
+	/** 회원 이메일 (019). 둘의 묶음(collation)이 달라 union으로 합치지 않는다 */
+	@Query(value = "select email from tb_user_email where user_id = :userId", nativeQuery = true)
+	List<String> findMemberEmails(@Param("userId") Long userId);
+
+	/** 소셜 연결 이메일 (010). 연결 행을 지우기 전에 읽는다 */
+	@Query(value = "select email from tb_user_social_account where user_id = :userId and email is not null",
+		nativeQuery = true)
+	List<String> findSocialEmails(@Param("userId") Long userId);
+
+	@Modifying
+	@Query(value = "delete from tb_user_email where user_id = :userId", nativeQuery = true)
+	int deleteUserEmail(@Param("userId") Long userId);
+
+	@Modifying
+	@Query(value = "delete from tb_email_claim where user_id = :userId", nativeQuery = true)
+	int deleteEmailClaims(@Param("userId") Long userId);
+
+	/** 재설정 코드처럼 회원 ID가 붙은 인증 코드 */
+	@Modifying
+	@Query(value = "delete from tb_email_verification where user_id = :userId", nativeQuery = true)
+	int deleteEmailVerificationsOf(@Param("userId") Long userId);
+
+	/** 그 회원 이메일로 받은 가입 코드처럼 회원 ID 없이 이메일 해시만 있는 인증 코드. 빈 목록으로 부르지 않는다 */
+	@Modifying
+	@Query(value = "delete from tb_email_verification where email_hash in (:emailHashes)", nativeQuery = true)
+	int deleteEmailVerificationsByHash(@Param("emailHashes") List<String> emailHashes);
 }

@@ -21,6 +21,7 @@ import { Field, FieldError, FieldGroup, FieldLabel, FieldSeparator } from "@/com
 import { Input } from "@/components/ui/input"
 import { useFieldErrorText } from "@/i18n/field-error"
 import { useErrorMessages } from "@/lib/error-messages"
+import { formatDateTime } from "@/lib/format"
 import { currentNextPath, recoverPath } from "@/lib/next-path"
 import { type SignInInput, signInSchema } from "@/lib/schemas/sign-in"
 import { SITE } from "@/lib/site"
@@ -30,6 +31,10 @@ import { useAuthStore } from "@/stores/auth"
 const SOCIAL_PROVIDERS = ["google"] as const
 // moa: 탈퇴한 계정 (specs/018-member-withdrawal research R5)
 const ACCOUNT_WITHDRAWN = "A401"
+// moa: 로그인 실패 임시 잠금 (specs/019-basic-signup US4-AC2·AC3)
+const LOGIN_TEMPORARILY_LOCKED = "A501"
+// moa: 관리자가 지운 계정 (비밀번호를 맞혔을 때만 온다, specs/018-member-withdrawal FR-027)
+const ACCOUNT_DELETED_BY_ADMIN = "A404"
 
 // 폼 만드는 모양의 예시이기도 하다: Zod 스키마 → react-hook-form → shadcn Field → api 호출 → 오류 표시
 export default function SignInPage() {
@@ -38,6 +43,8 @@ export default function SignInPage() {
   const t = useTranslations("signIn")
   // moa: 회원가입·아이디·비밀번호 찾기 링크 (specs/019-basic-signup US1-AC1)
   const tLinks = useTranslations("emailAuth.signInLinks")
+  // moa: 임시 잠금 안내 (specs/019-basic-signup US4-AC2·AC3)
+  const tNotice = useTranslations("emailAuth.signInNotice")
   const fieldErrorText = useFieldErrorText()
   const { describeError } = useErrorMessages()
   const [formError, setFormError] = useState<string>()
@@ -65,6 +72,22 @@ export default function SignInPage() {
       // moa: 비밀번호가 맞은 탈퇴 회원(A401). 서버가 복구 쿠키를 심었다. 복구 화면으로 (specs/018-member-withdrawal US2-AC2)
       if (apiError.code === ACCOUNT_WITHDRAWN) {
         router.replace(recoverPath(currentNextPath()))
+        return
+      }
+      // moa 019: 5번 실패해 잠겼다. 풀리는 시각과 찾기 안내를 폼 위에 보인다 (US4-AC2·AC3)
+      const lockedUntil = apiError.details.lockedUntil
+      if (apiError.code === LOGIN_TEMPORARILY_LOCKED && typeof lockedUntil === "string") {
+        setFormError(tNotice("locked", { time: formatDateTime(lockedUntil) }))
+        return
+      }
+      // moa 018: 관리자가 지운 계정. 운영 이메일이 있으면 함께 보인다 (US5-AC10)
+      if (apiError.code === ACCOUNT_DELETED_BY_ADMIN) {
+        const supportEmail = apiError.details.supportEmail
+        setFormError(
+          typeof supportEmail === "string"
+            ? t("deletedByAdmin", { email: supportEmail })
+            : t("deletedByAdminNoContact"),
+        )
         return
       }
       // 서버 V001: 해당 칸만 오류로 표시하고 공통 문구를 보인다

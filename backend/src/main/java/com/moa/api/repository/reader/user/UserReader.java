@@ -61,6 +61,16 @@ public class UserReader {
 		return userRepository.findIdsWithdrawnBefore(cutoff);
 	}
 
+	/** moa 018 US5: 이 아이디로 cutoff 뒤에 관리자가 지운 계정(스스로 탈퇴하지 않음, 파기 전) 중 가장 최근 것 */
+	public Optional<User> findAdminDeletedByLoginId(String loginId, LocalDateTime cutoff) {
+		return userRepository.findAdminDeletedByLoginId(loginId, cutoff);
+	}
+
+	/** moa 018 US5: 이 회원이 cutoff 뒤에 관리자가 지운 계정(스스로 탈퇴하지 않음, 파기 전)이면 */
+	public Optional<User> findAdminDeletedSince(Long id, LocalDateTime cutoff) {
+		return userRepository.findAdminDeletedSince(id, cutoff);
+	}
+
 	/** 지우지 않은 ADMIN이 하나라도 있는지 */
 	public boolean existsAdmin() {
 		return userRepository.existsByRole(Role.ADMIN);

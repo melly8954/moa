@@ -18,4 +18,13 @@ public interface UserSocialAccountRepository extends JpaRepository<UserSocialAcc
 	List<UserSocialAccount> findAllByUserIdIn(Collection<Long> userIds);
 
 	boolean existsByEmail(String email);
+
+	/** moa 010 US5: 이 회원의 연결 (먼저 연결한 순서, 계정 관리 탭) */
+	List<UserSocialAccount> findAllByUserIdOrderByCreatedAtAscIdAsc(Long userId);
+
+	/** moa 010 US5: 이 회원의 이 제공자 연결 (제공자마다 하나) */
+	Optional<UserSocialAccount> findByUserIdAndProvider(Long userId, SocialProvider provider);
+
+	/** moa 018 US5: 이 회원이 먼저 연결한 소셜 계정 (알림 메일 주소, research R15) */
+	Optional<UserSocialAccount> findFirstByUserIdAndEmailIsNotNullOrderByCreatedAtAscIdAsc(Long userId);
 }

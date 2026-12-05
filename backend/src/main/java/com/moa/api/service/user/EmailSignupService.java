@@ -3,16 +3,21 @@ package com.moa.api.service.user;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import com.moa.api.dto.user.CredentialTarget;
 import com.moa.api.dto.user.TermsAgreementDto;
 import com.moa.api.dto.user.UserDto;
 import com.moa.api.entity.user.User;
 import com.moa.api.entity.user.UserEmail;
+import com.moa.api.entity.user.UserProfile;
+import com.moa.api.repository.reader.user.UserProfileReader;
 import com.moa.api.repository.reader.user.UserReader;
+import com.moa.api.repository.reader.user.UserSocialAccountReader;
 import com.moa.api.repository.writer.user.UserEmailWriter;
 import com.moa.api.repository.writer.user.UserWriter;
 import com.moa.api.service.auth.LoginIdPolicy;
@@ -35,6 +40,7 @@ public class EmailSignupService {
 
 	private static final String PASSWORD_FIELD = "password";
 	private static final String USER_EMAIL_CONSTRAINT = "uk_user_email_email";
+	private static final String LOGIN_ID_CONSTRAINT = "uk_user_login_id_active_key";
 
 	private final UserReader userReader;
 	private final UserWriter userWriter;
@@ -42,10 +48,55 @@ public class EmailSignupService {
 	private final EmailClaims emailClaims;
 	private final MemberSignupSupport memberSignupSupport;
 	private final PasswordEncoder passwordEncoder;
+	// moa 019 FR-025: 아이디·비밀번호를 더할 소셜 회원의 닉네임 태그·제공자 (2026-12-04)
+	private final UserProfileReader userProfileReader;
+	private final UserSocialAccountReader userSocialAccountReader;
 
-	/** 이 이메일을 이미 회원(019 회원 이메일·010 소셜 연결, 탈퇴 유예 포함)이 쓰는지. 코드 받기 때 보낼 메일을 가른다 */
-	public boolean isEmailInUse(String normalizedEmail) {
-		return emailClaims.ownerOf(normalizedEmail).isPresent();
+	/**
+	 * 코드 받기 때 코드 메일을 보낼지 (FR-005, research R2 "메일 종류와 연동"). 아무도 쓰지 않는 이메일과 아이디·비밀번호를 더할 수 있는
+	 * 소셜 회원(FR-025)의 이메일이면 코드, 그 밖(회원 이메일, 탈퇴 유예, 더할 수 없는 회원)이면 안내 메일이다
+	 */
+	public boolean sendsCode(String normalizedEmail) {
+		Optional<EmailClaims.Owner> owner = emailClaims.ownerOf(normalizedEmail);
+		// 메일 종류만 가르면 되므로 닉네임 태그·제공자는 읽지 않는다. 갈래마다 조회 수 차이를 줄여 응답 시간으로 드러나지 않게 한다
+		return owner.isEmpty() || (!owner.get().memberEmail()
+			&& userReader.find(owner.get().userId()).filter(EmailSignupService::isAddable).isPresent());
+	}
+
+	/**
+	 * 코드를 맞힌 뒤 갈 곳을 그 시점의 이메일 점유 주인으로 정한다 (contracts "코드 확인", US5-AC5·AC7).
+	 *
+	 * @return 비었으면 새 가입, 있으면 아이디·비밀번호를 더할 소셜 회원
+	 * @throws ServiceException 그사이 주인이 생겼고 더할 수 없으면 B506(주인의 회원 이메일) 또는 B507
+	 */
+	public Optional<CredentialTarget> requireSignupTarget(String normalizedEmail) {
+		Optional<EmailClaims.Owner> owner = emailClaims.ownerOf(normalizedEmail);
+		if (owner.isEmpty()) {
+			return Optional.empty();
+		}
+		return Optional.of(findCredentialTarget(owner.get()).orElseThrow(() -> emailTaken(owner.get())));
+	}
+
+	/** 더할 수 있는 소셜 회원: 회원 이메일이 아님, 활동 중(탈퇴·지움 아님), USER, 비밀번호 없음, 관리자 잠금 아님 */
+	private Optional<CredentialTarget> findCredentialTarget(EmailClaims.Owner owner) {
+		if (owner.memberEmail()) {
+			return Optional.empty();
+		}
+		return userReader.find(owner.userId())
+			.filter(EmailSignupService::isAddable)
+			.map(user -> new CredentialTarget(user.getId(), user.getName(),
+				userProfileReader.find(user.getId()).map(UserProfile::getNicknameTag).orElse(null),
+				userSocialAccountReader.providersOf(List.of(user.getId())).getOrDefault(user.getId(), List.of())));
+	}
+
+	private static boolean isAddable(User user) {
+		return !user.isWithdrawn() && user.getRole() == Role.USER && !user.hasPassword() && !user.isLocked();
+	}
+
+	/** B506·B507 가르기 (T040): 점유 주인의 회원 이메일이 그 이메일이면 B506, 아니면 B507 */
+	private static ServiceException emailTaken(EmailClaims.Owner owner) {
+		return new ServiceException(owner.memberEmail() ? ErrorCode.EMAIL_ALREADY_REGISTERED
+			: ErrorCode.EMAIL_USED_BY_SOCIAL);
 	}
 
 	/**
@@ -71,16 +122,66 @@ public class EmailSignupService {
 		if (userReader.findByLoginId(loginId).isPresent()) {
 			throw new ServiceException(ErrorCode.LOGIN_ID_TAKEN);
 		}
+		// 그사이 주인이 생겼으면 그 주인으로 B506·B507을 가른다 (T040, US5-AC5)
+		Optional<EmailClaims.Owner> owner = emailClaims.ownerOf(email);
+		if (owner.isPresent()) {
+			throw emailTaken(owner.get());
+		}
 		LocalDateTime now = LocalDateTime.now();
 
 		User user = userWriter.save(new User(loginId, passwordEncoder.encode(password), nickname, Role.USER));
-		// 점유 표가 유일성의 기준이다. 남의 것이면 트랜잭션을 되돌린다 (B506·B507 가르기는 T040)
+		// 점유 표가 유일성의 기준이다. 남의 것이면 트랜잭션을 되돌린다.
+		// 위 확인과 이 사이에 함께 가입한 경우다. 점유 저장이 실패한 세션은 다시 조회하지 않는다(Hibernate는 예외 뒤
+		// flush를 보장하지 않는다). 그래서 주인을 다시 찾지 않고 B506으로 알린다
 		if (!emailClaims.claim(user.getId(), email)) {
 			throw new ServiceException(ErrorCode.EMAIL_ALREADY_REGISTERED);
 		}
 		saveUserEmail(new UserEmail(user.getId(), email, verifiedAt));
 		memberSignupSupport.saveProfile(user.getId(), nickname, lastAttempt);
 		memberSignupSupport.saveAgreements(user.getId(), agreed, now);
+		return UserDto.from(user);
+	}
+
+	/**
+	 * moa 019 FR-025: 소셜 회원(비밀번호 없음)에 아이디·비밀번호와 회원 이메일을 더한다 (research R9 "아이디·비밀번호 더하기").
+	 * 부르는 쪽의 한 트랜잭션에서 부른다. 대상 행을 잠가 두 창이 함께 더해도 하나만 된다.
+	 *
+	 * @param userId 쿠키가 가리키는 더할 대상
+	 * @param email 쿠키의 정규화한 이메일
+	 * @param verifiedAt 코드를 맞힌 시각
+	 * @throws ServiceException 아이디·비밀번호 규칙 V001, 이미 쓰는 아이디 B508, 그사이 대상이 더할 수 없게 됨(비밀번호가 생김, 탈퇴,
+	 *     관리자 잠금, 점유가 바뀜) A502
+	 */
+	public UserDto addCredentials(Long userId, String email, LocalDateTime verifiedAt, String rawLoginId,
+		String password) {
+		String loginId = LoginIdPolicy.validate(rawLoginId);
+		PasswordPolicy.validate(password, loginId, PASSWORD_FIELD);
+		if (userReader.findByLoginId(loginId).isPresent()) {
+			throw new ServiceException(ErrorCode.LOGIN_ID_TAKEN);
+		}
+		User user = userReader.findForUpdateIncludingWithdrawn(userId)
+			.filter(EmailSignupService::isAddable)
+			.orElseThrow(() -> new ServiceException(ErrorCode.EMAIL_SIGNUP_EXPIRED));
+		boolean socialEmailOfUser = emailClaims.ownerOf(email)
+			.map(owner -> owner.userId().equals(userId) && !owner.memberEmail())
+			.orElse(false);
+		if (!socialEmailOfUser) {
+			throw new ServiceException(ErrorCode.EMAIL_SIGNUP_EXPIRED);
+		}
+		user.changeLoginId(loginId);
+		user.changePassword(passwordEncoder.encode(password));
+		// 회원 이메일을 저장하며 함께 flush한다. 아이디 유니크(동시에 같은 아이디)도 여기서 걸린다
+		try {
+			userEmailWriter.save(new UserEmail(userId, email, verifiedAt));
+		} catch (DataIntegrityViolationException ex) {
+			if (mentions(ex, LOGIN_ID_CONSTRAINT)) {
+				throw new ServiceException(ErrorCode.LOGIN_ID_TAKEN);
+			}
+			if (mentions(ex, USER_EMAIL_CONSTRAINT)) {
+				throw new ServiceException(ErrorCode.EMAIL_SIGNUP_EXPIRED);
+			}
+			throw ex;
+		}
 		return UserDto.from(user);
 	}
 

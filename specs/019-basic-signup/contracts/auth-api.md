@@ -12,20 +12,37 @@
 ### `POST /api/v1/auth/sign-up/email-codes` — 코드 받기
 
 - 요청 `{ "email": "a@b.com" }`
-- 202 `{ "expiresInSeconds": 600, "resendAfterSeconds": 60 }`. 이메일이 새 것이든 이미 쓰이든(회원·소셜·탈퇴 유예) **같은 응답**이다. 새 이메일이면 코드 메일, 이미 쓰는 이메일이면 안내 메일을 커밋 뒤 보낸다 (FR-005, US5-AC1·AC2·AC6)
+- 202 `{ "expiresInSeconds": 600, "resendAfterSeconds": 60 }`. 이메일이 새 것이든 이미 쓰이든(회원·소셜·탈퇴 유예) **같은 응답**이다. 메일은 커밋 뒤 보내고 종류는 이메일 점유 주인으로 정한다 (FR-005, US5-AC1·AC2·AC6, research R2 "메일 종류와 연동")
+  - 주인 없음 → 코드 메일
+  - 연동할 수 있는 소셜 회원(비밀번호 없음, `USER`, 관리자 잠금·탈퇴 유예 아님)의 소셜 이메일 → 코드 메일 (2026-12-04, FR-025)
+  - 그 밖(회원 이메일, 탈퇴 유예 회원, 관리자가 잠근 회원·이미 비밀번호가 있는 회원의 소셜 이메일) → 안내 메일
 - 오류: 400 `V001`(형식), 429 `B504` `{ retryAfterSeconds }`(60초 안), 429 `B505`(1시간 5번), 404 `A504`(메일 꺼짐)
 
 ### `POST /api/v1/auth/sign-up/email-codes/verify` — 코드 확인
 
 - 요청 `{ "email": "a@b.com", "code": "123456" }`
-- 200 `{ "email": "a@b.com" }` + `Set-Cookie: email_signup=…; HttpOnly; SameSite=Strict; Path=/api/v1/auth/sign-up; Max-Age=1800`
-- 오류: 400 `B501`(코드가 맞지 않음, 남은 횟수 `remainingAttempts`), 400 `B502`(만료), 400 `B503`(5번 틀려 못 씀), 409 `B506`(이미 가입된 이메일)·409 `B507`(다른 방식으로 가입된 이메일) — 코드를 보낸 뒤 다른 사람이 먼저 가입한 경우만 (US5-AC5)
+- 200 + `Set-Cookie: email_signup=…; HttpOnly; SameSite=Strict; Path=/api/v1/auth/sign-up; Max-Age=1800`. 본문은 다음 화면에 따라 둘 중 하나다. 어느 쪽인지는 **코드를 맞힌 시점**의 이메일 점유 주인으로 정한다 (2026-12-04)
+  - 새 가입: `{ "email": "a@b.com", "next": "ACCOUNT" }` → `/sign-up/account` (US1-AC3)
+  - 소셜 계정에 더하기: `{ "email": "a@b.com", "next": "ADD_CREDENTIALS", "nickname": "모아", "nicknameTag": "0421", "providers": ["GOOGLE"] }` → `/sign-up/add-credentials`. 쿠키에 대상 회원 id를 함께 담는다 (FR-025, US5-AC7)
+- 오류: 400 `B501`(코드가 맞지 않음, 남은 횟수 `remainingAttempts`), 400 `B502`(만료), 400 `B503`(5번 틀려 못 씀), 409 `B506`(이미 가입된 이메일)·409 `B507`(다른 방식으로 가입된 이메일) — 코드를 보낸 뒤 다른 사람이 먼저 가입했거나 그 주인이 더할 수 없게 된 경우만. 점유 주인의 회원 이메일이 그 이메일이면 B506, 아니면 B507 (US5-AC5)
 
 ### `POST /api/v1/auth/sign-up` — 계정 만들기
 
 - 쿠키 `email_signup` 필요. 요청 `{ "loginId": "moa_user", "password": "…", "nickname": "모아", "agreements": [{ "type": "TERMS", "version": "…" }, { "type": "PRIVACY", "version": "…" }] }` (약관 모양은 010 `sign-up`과 같다)
 - 201: 010 `POST /api/v1/auth/oauth/sign-up`과 같은 로그인 응답(액세스 토큰 본문 + 리프레시 쿠키). `email_signup` 쿠키를 지운다
-- 오류: 401 `A502`(쿠키 없음·만료·이미 씀, US1-AC10·AC11), 400 `V001`(칸 오류, `fieldErrors`), 409 `B508`(이미 쓰는 아이디), 409 `B506`·`B507`(그사이 이메일이 쓰임), 409 `B201`(닉네임 태그가 다 참, 010과 같다), 400 `V001`(약관 버전이 현재와 다름, 010과 같다)
+- 오류: 401 `A502`(쿠키 없음·만료·이미 씀, US1-AC10·AC11. 쿠키에 대상 회원이 있으면(`ADD_CREDENTIALS`) 이 API는 받지 않고 A502), 400 `V001`(칸 오류, `fieldErrors`), 409 `B508`(이미 쓰는 아이디), 409 `B506`·`B507`(그사이 이메일이 쓰임), 409 `B201`(닉네임 태그가 다 참, 010과 같다), 400 `V001`(약관 버전이 현재와 다름, 010과 같다)
+
+### `POST /api/v1/auth/sign-up/credentials` — 소셜 계정에 아이디·비밀번호 더하기 (2026-12-04)
+
+- 쿠키 `email_signup`(대상 회원 있음, 코드 확인의 `next = ADD_CREDENTIALS`) 필요. 요청 `{ "loginId": "moa_user", "password": "…" }`. 닉네임·약관은 받지 않는다 (FR-025)
+- 처리 (research R9 "아이디·비밀번호 더하기"): 한 번 쓰기(R4) → 아이디·비밀번호 규칙(FR-003·FR-004) → 아이디 중복(B508) → 대상 회원 행을 잠그고 다시 확인(`USER`, 비밀번호 없음, 관리자 잠금·탈퇴 아님, 이메일 점유 주인이 그 회원) → 아이디·비밀번호 바꾸기 → 회원 이메일 저장 → 토큰 발급, 성공 이력
+- 200: `POST /sign-up`과 같은 로그인 응답(액세스 토큰 본문 + 리프레시 쿠키). 새 회원을 만들지 않으므로 201이 아니다. `email_signup` 쿠키를 지운다 (US5-AC8)
+- 오류: 401 `A502`(쿠키 없음·만료·이미 씀·대상 회원 없음, 또는 그사이 대상이 더할 수 없게 됨 — 비밀번호가 생김, 탈퇴, 관리자 잠금, 점유가 바뀜. US5-AC10), 400 `V001`(칸 오류), 409 `B508`(이미 쓰는 아이디)
+
+### `DELETE /api/v1/auth/sign-up/ticket` — 가입 인증 버리기 (2026-12-05)
+
+- `email_signup` 쿠키를 지운다. 아이디·비밀번호 더하기 화면의 "내 계정이 아니에요"가 부른다. 계정·인증 코드 행은 바꾸지 않는다(코드 행은 정리기가 지운다)
+- 204. 쿠키가 없어도 같다
 
 ## 비밀번호 재설정
 
@@ -51,8 +68,9 @@
 ## 로그인 (기존 `POST /api/v1/auth/login`, 키트)
 
 - 요청·성공 응답은 그대로다
-- 새 오류 401 `A501` `{ "lockedUntil": "2026-11-28T10:15:00" }`: 다섯째로 틀렸을 때와 잠금 중의 모든 시도 (US4-AC2·AC3·AC6). 없는 아이디도 같다
+- 새 오류 401 `A501` `details: { "lockedUntil": "2026-11-28T10:15:00+09:00" }`(시간대 포함, `ApiTimes`): 다섯째로 틀렸을 때와 잠금 중의 모든 시도 (US4-AC2·AC3·AC6). 없는 아이디도 같다. 동시 요청에서 앞선 시도가 이미 5번이면 비밀번호를 보지 않고 A501 (SC-003, research R6)
 - 순서와 접속 이력의 실패 코드는 research R7 표
+- 010 로그인 연동(`POST /api/v1/auth/oauth/link`, 010 FR-016)의 비밀번호 확인도 같은 실패 기록(키는 대상 회원 아이디)과 같은 A006·A501을 쓴다. 로그인 폼과 합쳐 5번이다 (FR-015, 2026-12-04)
 
 ## 로컬 전용
 
@@ -65,7 +83,7 @@
 | 코드 | HTTP | 이름 | 뜻 |
 |---|---|---|---|
 | A501 | 401 | `LOGIN_TEMPORARILY_LOCKED` | 로그인 실패 5번으로 15분 잠김 |
-| A502 | 401 | `EMAIL_SIGNUP_EXPIRED` | 인증된 가입 상태가 없거나 끝남 |
+| A502 | 401 | `EMAIL_SIGNUP_EXPIRED` | 인증된 가입 상태가 없거나 끝남. 쿠키의 쓰임(새 가입 / 더하기)과 다른 API를 부름, 더하기 대상이 그사이 더할 수 없게 됨 (2026-12-04) |
 | A503 | 401 | `PASSWORD_RESET_EXPIRED` | 재설정 허락이 없거나 끝남 |
 | A504 | 404 | `EMAIL_DISABLED` | 이 환경은 메일을 쓰지 않는다 |
 | B501 | 400 | `VERIFICATION_CODE_MISMATCH` | 코드가 맞지 않음 |
@@ -74,7 +92,7 @@
 | B504 | 429 | `VERIFICATION_RESEND_TOO_SOON` | 60초 안에 다시 받음 |
 | B505 | 429 | `VERIFICATION_SEND_LIMIT` | 1시간 5번을 넘음 |
 | B506 | 409 | `EMAIL_ALREADY_REGISTERED` | 회원 이메일로 쓰임 (코드를 맞힌 사람에게만) |
-| B507 | 409 | `EMAIL_USED_BY_SOCIAL` | 소셜 계정 연결의 이메일 (코드를 맞힌 사람에게만) |
+| B507 | 409 | `EMAIL_USED_BY_SOCIAL` | 소셜 계정 연결의 이메일이고 그 회원에 더할 수 없음(이미 비밀번호가 있음, 관리자 잠금, 탈퇴 유예) (코드를 맞힌 사람에게만). 더할 수 있으면 B507이 아니라 `next = ADD_CREDENTIALS` (2026-12-04) |
 | B508 | 409 | `LOGIN_ID_TAKEN` | 이미 쓰는 아이디 |
 
 - 프론트 `messages/ko.json`의 `errors`에 같은 키로 문구를 둔다. 접속 이력 화면의 실패 사유 `loginHistory.failure.A501` = "임시 잠금" (005 화면, plan "다른 담당 코드")

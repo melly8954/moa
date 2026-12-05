@@ -26,10 +26,22 @@ export type AdminUser = {
   protection?: GrantBlock | null
   // moa: 연결된 소셜 제공자 (specs/002-admin-users FR-004, research R17). 목록·하나 조회에서만 온다. 없으면 빈 목록
   socialProviders: SocialProvider[]
+  // moa 018: 관리자가 지운 계정 (specs/018-member-withdrawal FR-023·FR-026). 지우지 않았으면 없다
+  deletedAt?: string | null
+  deletedReason?: string | null
+  // 완전 삭제 예정 시각 (지운 때 + 30일)
+  purgeAt?: string | null
+  // 관리자가 복구할 수 있는지 (회원, 지운 지 30일 안)
+  restorable: boolean
+  // 알림 메일을 보낼 곳. 하나 조회에서만 온다 (주소 원문은 없다, FR-024)
+  noticeChannel?: NoticeChannel | null
 }
 
-// 모두 선택. locked는 "true"·"false"
-export type AdminUserQuery = { keyword?: string; role?: string; locked?: string }
+// moa 018: 관리자 삭제·복구 알림 메일을 보낼 곳
+export type NoticeChannel = "MEMBER_EMAIL" | "SOCIAL_EMAIL" | "NONE"
+
+// 모두 선택. locked는 "true"·"false". moa 018: deleted가 "true"면 관리자가 지운 계정(파기 전)만
+export type AdminUserQuery = { keyword?: string; role?: string; locked?: string; deleted?: string }
 
 export type AdminUserCreateRequest = { loginId: string; name: string; role: Role }
 // 임시 비밀번호는 이 응답에서만 보인다

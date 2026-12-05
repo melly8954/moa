@@ -2,11 +2,13 @@ package com.moa.api.service.user;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 
 import org.springframework.stereotype.Service;
 
 import com.moa.api.repository.reader.user.MemberPurgeReader;
 import com.moa.api.repository.writer.user.MemberPurgeWriter;
+import com.moa.api.service.auth.EmailHasher;
 import com.moa.common.audit.AuditProperties;
 
 import lombok.RequiredArgsConstructor;
@@ -27,6 +29,8 @@ public class MemberPurgeService {
 	private final MemberPurgeWriter memberPurgeWriter;
 	private final WithdrawalProperties withdrawalProperties;
 	private final AuditProperties auditProperties;
+	// moa 019 FR-022: 인증 코드 표의 이메일 해시 (019 research R3)
+	private final EmailHasher emailHasher;
 
 	public List<Long> findDueIds(LocalDateTime now) {
 		return memberPurgeReader.findDueIds(withdrawalProperties.purgeCutoff(now), auditProperties.systemActorId());
@@ -50,7 +54,15 @@ public class MemberPurgeService {
 		if (!memberPurgeReader.lockIfDue(userId, withdrawalProperties.purgeCutoff(now), systemId)) {
 			return false;
 		}
+		// moa 019 FR-022: 소셜 연결 행을 지우기 전에 이메일을 읽어 인증 코드 해시를 구한다 (019 tasks T042)
+		List<String> emailHashes = memberPurgeReader.findEmails(userId).stream()
+			.map(EmailNormalizer::normalize)
+			.filter(Objects::nonNull)
+			.distinct()
+			.map(emailHasher::emailHash)
+			.toList();
 		memberPurgeWriter.deleteOwnedRows(userId);
+		memberPurgeWriter.deleteEmailRows(userId, emailHashes);
 		memberPurgeWriter.erase(userId, MemberDisplay.WITHDRAWN_NAME, now, systemId);
 		return true;
 	}

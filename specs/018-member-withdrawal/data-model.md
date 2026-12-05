@@ -9,6 +9,7 @@
 |---|---|---|
 | `withdrawn_at` | DATETIME(6) NULL | COMMENT `'탈퇴한 시각 (NULL: 탈퇴 안 함)'`. 복구하면 비운다. 파기해도 남긴다 (FR-018) |
 | `purged_at` | DATETIME(6) NULL | COMMENT `'개인정보 파기 시각 (NULL: 파기 안 함)'`. 한 번 채우면 바꾸지 않는다 |
+| `deleted_reason` (2026-12-05) | VARCHAR(200) NULL | COMMENT `'관리자 삭제 사유 (NULL: 관리자가 지우지 않음). 복구·파기 때 지움'`. 앞뒤 공백을 뺀 2~200자. 새 마이그레이션 `V18__admin_deletion_reason.sql`(dev 마지막 V17 다음, PR 직전 다시 확인), `ALTER TABLE … ADD COLUMN … AFTER deleted_by` ([research.md](./research.md) R14) |
 
 - 탈퇴할 때 `tb_push_subscription`의 그 회원 행을 모두 지운다 (FR-021). 파기할 때의 삭제는 남은 것이 있을 때를 위한 것이다
 - 인덱스 `idx_user_purged_at_withdrawn_at` (`purged_at`, `withdrawn_at`), `idx_user_purged_at_deleted_at` (`purged_at`, `deleted_at`): 파기 대상 찾기 (스스로 탈퇴, 관리자가 지움)
@@ -30,10 +31,23 @@
 | 유예 중 | 값 | NULL | NULL | A401, 복구 안내 | A002 | 붙잡음 |
 | 파기 대기 | 값 (30일 지남) | NULL | NULL | A402 | A002 | 붙잡음 |
 | 파기됨 | 값 | 값 | 값 | 없는 아이디 (A006), 소셜은 새 가입 | - | 풀림 |
-| 관리자가 지움 | NULL | NULL | 값 | 지금과 같음 | 지금과 같음 | 지금과 같음 |
+| 관리자가 지움 (30일 안) | NULL | NULL | 값 (+`deleted_reason`) | 비밀번호 맞음·연결된 소셜 → A404 삭제 안내, 틀림 → A006 (2026-12-05) | 지금과 같음 | 이메일·소셜은 붙잡음, 아이디는 풀림(지금과 같음) |
+| 관리자가 지움 (30일 지남, 파기 전) | NULL | NULL | 값 | 지금과 같음 (A006, 소셜 `emailInUse`). 복구는 B401 (plan D8) | - | 지금과 같음 |
 | 관리자가 지움, 30일 지나 파기됨 | NULL | 값 | 값 | 없는 아이디 (A006), 소셜은 새 가입 | - | 풀림 |
 
 - 유예 중·파기 대기인 회원은 기본 조회에 나오지 않는다. 관리자 목록에도 나오지 않아 관리자가 지울 수 없다 (FR-008)
+
+### 관리자가 지운 회원 (2026-12-05, FR-023~FR-027)
+
+```text
+[활동 중] --관리자 지우기(사유)--> [관리자가 지움] --30일 안 관리자 복구--> [활동 중] (사유 지움)
+                                      └--30일 지남--> [파기 대기] --매일 정리--> [파기됨] (사유도 덮음)
+```
+
+- 지우기: `deleted_at`·`deleted_by`·`deleted_reason`을 채운다(엔터티 `delete(actorId, reason)`). 메일 이벤트(받는 주소, 사유, 처리 시각, 완전 삭제 예정일)
+- 복구: 지운 행을 잠가(`for update`) 다시 보고 세 칸을 비운다(`restoreDeleted()`). `uk_user_login_id_active_key`가 같은 아이디의 새 계정과 겹치면 B508
+- 관리자 목록의 "삭제된 계정" 보기: `deleted_at is not null and purged_at is null`, `deleted_at` 최신 순. 완전 삭제 예정일 = `deleted_at + grace-days`
+- 받는 주소는 저장하지 않는다. 보낼 때 `tb_user_email` → `tb_user_social_account`(가장 이른 `created_at`)에서 읽는다
 
 ## 파기할 때 (FR-013·FR-019, 한 회원 = 한 트랜잭션)
 
@@ -43,7 +57,8 @@
 |---|---|
 | `tb_user_profile_play_time`, `tb_user_profile`, `tb_user_game_profile`, `tb_user_social_account`, `tb_user_terms_agreement` | 그 회원의 행 DELETE |
 | `tb_notification`, `tb_push_subscription`, `tb_notice_read`, `tb_refresh_token` | 그 회원의 행 DELETE |
-| `tb_user` | `login_id` = `withdrawn_<id>`, `password` = NULL, `name` = `탈퇴한 회원`, `purged_at` = 지금, `deleted_at`·`deleted_by`는 비었을 때만 지금·시스템 계정, `updated_at` = 지금, `updated_by` = 시스템 계정 |
+| `tb_user_email`, `tb_email_claim`, `tb_email_verification` | 그 회원의 행 DELETE. 인증 코드는 회원 ID 행과, 회원 이메일·소셜 연결 이메일의 해시(`EmailHasher`) 행. 이메일은 소셜 연결을 지우기 전에 읽는다 (`019-basic-signup` FR-022, 2026-12-05) |
+| `tb_user` | `login_id` = `withdrawn_<id>`, `password` = NULL, `name` = `탈퇴한 회원`, `deleted_reason` = NULL (2026-12-05), `purged_at` = 지금, `deleted_at`·`deleted_by`는 비었을 때만 지금·시스템 계정, `updated_at` = 지금, `updated_by` = 시스템 계정 |
 | `tb_purge_log` | `MEMBER`, `COLUMN_ERASE`, 1건, `SCHEDULER`, `target_user_id` = 그 회원 (`PersonalDataPurgedEvent`) |
 | `tb_login_history` | 그대로 (보관 기간 365일) |
 | 파티·글·메시지, 1:1 문의 | 그대로 (각 기능) |

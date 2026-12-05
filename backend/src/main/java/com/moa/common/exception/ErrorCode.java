@@ -30,8 +30,12 @@ public enum ErrorCode {
 	// moa 010 소셜 로그인 (specs/010-social-login contracts/auth-oauth.md). A010·A013·A016은 US5·FR-015 때 더한다
 	OAUTH_PROVIDER_DISABLED("A008", HttpStatus.NOT_FOUND, "사용할 수 없는 로그인 방식입니다."),
 	OAUTH_FAILED("A009", HttpStatus.BAD_REQUEST, "소셜 로그인에 실패했습니다. 다시 시도해 주세요."),
+	// moa 010 US5: 관리자·운영자는 소셜 계정을 연결하지 않는다 (specs/010-social-login FR-007, 결정 D12)
+	SOCIAL_LINK_NOT_ALLOWED("A010", HttpStatus.FORBIDDEN, "관리자·운영자 계정에는 소셜 계정을 연결할 수 없습니다."),
 	SOCIAL_MEMBER_ROLE_NOT_ALLOWED("A011", HttpStatus.CONFLICT, "소셜 계정 회원에게는 관리 역할을 줄 수 없습니다."),
 	SOCIAL_ACCOUNT_IN_USE("A012", HttpStatus.CONFLICT, "이미 다른 회원에 연결된 소셜 계정입니다."),
+	// moa 010 US5: 비밀번호가 없는 회원의 마지막 소셜 연결 (FR-006, US5-AC6)
+	SOCIAL_UNLINK_LAST_METHOD("A013", HttpStatus.CONFLICT, "유일한 로그인 수단이라 연결을 해제할 수 없습니다."),
 	SOCIAL_EMAIL_UNVERIFIED("A014", HttpStatus.BAD_REQUEST, "제공자에서 이메일 인증을 마친 뒤 다시 시도해 주세요."),
 	SOCIAL_EMAIL_IN_USE("A015", HttpStatus.CONFLICT, "다른 방식으로 가입된 이메일입니다."),
 	TERMS_NOT_AGREED("A017", HttpStatus.BAD_REQUEST, "필수 약관에 동의해 주세요."),
@@ -45,6 +49,8 @@ public enum ErrorCode {
 	ACCOUNT_WITHDRAWN("A401", HttpStatus.UNAUTHORIZED, "탈퇴한 계정입니다. 유예 기간 안에 복구할 수 있습니다."),
 	ACCOUNT_PURGE_PENDING("A402", HttpStatus.UNAUTHORIZED, "복구할 수 있는 기간이 지난 계정입니다."),
 	RECOVERY_NOT_AVAILABLE("A403", HttpStatus.BAD_REQUEST, "복구할 수 없습니다. 다시 로그인해 주세요."),
+	// moa 018 US5: 관리자가 지운 지 30일 안의 계정으로 본인 확인에 성공함. details.supportEmail (specs/018-member-withdrawal R19)
+	ACCOUNT_DELETED_BY_ADMIN("A404", HttpStatus.UNAUTHORIZED, "관리자가 삭제한 계정입니다. 운영팀에 문의해 주세요."),
 	// moa 019 기본 회원가입·로그인 (specs/019-basic-signup contracts/auth-api.md). A501은 details.lockedUntil을 싣는다
 	LOGIN_TEMPORARILY_LOCKED("A501", HttpStatus.UNAUTHORIZED, "로그인을 여러 번 실패해 잠시 로그인할 수 없습니다."),
 	EMAIL_SIGNUP_EXPIRED("A502", HttpStatus.UNAUTHORIZED, "이메일 인증 시간이 지났습니다. 처음부터 다시 해 주세요."),
@@ -77,6 +83,8 @@ public enum ErrorCode {
 	NICKNAME_CHANGE_TOO_SOON("B202", HttpStatus.CONFLICT, "아직 닉네임을 바꿀 수 없습니다."),
 	// 고객센터 (specs/017-customer-center research R9)
 	FAQ_LIMIT_EXCEEDED("B301", HttpStatus.CONFLICT, "FAQ는 200개까지 둘 수 있습니다."),
+	// moa 018 US5: 관리자 복구를 할 수 없음 (지운 지 30일 지남, 관리자 계정. specs/018-member-withdrawal R19)
+	ADMIN_RESTORE_NOT_AVAILABLE("B401", HttpStatus.CONFLICT, "복구할 수 없는 계정입니다."),
 	// 기본 회원가입·로그인 (specs/019-basic-signup contracts/auth-api.md). B501은 details.remainingAttempts,
 	// B504는 details.retryAfterSeconds를 싣는다. B506·B507은 코드를 맞힌 사람에게만 준다
 	VERIFICATION_CODE_MISMATCH("B501", HttpStatus.BAD_REQUEST, "인증 코드가 맞지 않습니다."),

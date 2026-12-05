@@ -13,6 +13,7 @@ import com.moa.api.service.auth.EmailVerificationService;
 import com.moa.api.service.auth.EmailVerificationService.Requested;
 import com.moa.api.service.auth.EmailVerificationService.Verified;
 import com.moa.api.service.auth.EmailVerificationService.VerifyOutcome;
+import com.moa.api.service.auth.LoginFailureService;
 import com.moa.api.service.user.EmailNormalizer;
 import com.moa.api.service.user.PasswordResetService;
 import com.moa.common.security.email.EmailFlowCookies.ResetTicket;
@@ -27,9 +28,9 @@ import lombok.RequiredArgsConstructor;
  * <ul>
  *   <li>코드 받기: 대상 회원이면 코드 메일, 아니면 보내지 않는 행만 넣는다. 응답·발송 제한은 같다 (FR-014, US3-AC2·AC8)</li>
  *   <li>코드 확인: 틀린 횟수가 남도록 확인 결과를 먼저 커밋하고 그 뒤 오류를 던진다. 맞으면 아이디를 준다 (US3-AC3)</li>
- *   <li>저장: 코드 한 번 쓰기 → 규칙 → 비밀번호 바꾸기를 한 트랜잭션에서. 커밋 뒤 리프레시 토큰을 모두 끊는다 (US3-AC4·AC5)</li>
+ *   <li>저장: 코드 한 번 쓰기 → 규칙 → 비밀번호 바꾸기 → 로그인 실패 기록 지우기(임시 잠금 풀림)를 한 트랜잭션에서.
+ *   커밋 뒤 리프레시 토큰을 모두 끊는다 (US3-AC4·AC5, FR-016)</li>
  * </ul>
- * 로그인 실패 기록 지우기(R6)는 T035(LoginFailureService)가 생길 때 저장 트랜잭션에 잇는다.
  */
 @Component
 @RequiredArgsConstructor
@@ -37,6 +38,7 @@ public class PasswordResetApplication {
 
 	private final EmailVerificationService emailVerificationService;
 	private final PasswordResetService passwordResetService;
+	private final LoginFailureService loginFailureService;
 	private final AuthTokenService authTokenService;
 	private final TransactionTemplate transactionTemplate;
 
@@ -88,7 +90,8 @@ public class PasswordResetApplication {
 		Long userId = ticket.map(ResetTicket::userId).orElse(null);
 		transactionTemplate.executeWithoutResult(status -> {
 			emailVerificationService.requireConsumed(verificationId, VerificationPurpose.PASSWORD_RESET);
-			passwordResetService.reset(userId, newPassword);
+			String loginId = passwordResetService.reset(userId, newPassword);
+			loginFailureService.clear(loginId);
 		});
 		authTokenService.revokeAll(userId);
 	}

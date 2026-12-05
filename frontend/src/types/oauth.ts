@@ -1,5 +1,6 @@
 // moa: 소셜 로그인·약관 API의 응답 (specs/010-social-login contracts/auth-oauth.md)
 // 타입은 npm run gen:api 뒤 생성 타입으로 바꾼다 (tasks T052)
+import type { Schema } from "@/types/openapi"
 
 // GET /api/v1/auth/oauth/providers. 설정된 제공자의 경로 값 (예: "google")
 export type OAuthProviders = {
@@ -18,3 +19,8 @@ export type OAuthSignUpRequest = {
   nickname: string
   agreements: { type: TermsType; version: string }[]
 }
+
+// moa: 로그인 연동 (specs/010-social-login FR-016, contracts "GET/POST /api/v1/auth/oauth/link"). 이메일은 싣지 않는다
+// 생성 타입(npm run gen:api)을 쓴다 (019 tasks T056)
+export type SocialLinkPending = Schema<"SocialLinkPendingResponse">
+export type SocialLinkRequest = Schema<"SocialLinkRequest">

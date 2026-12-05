@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test"
-import { signedIn, signedOut } from "./support/api"
+import { E2E_ME, signedIn, signedOut, USER_MENUS } from "./support/api"
+import { expectNoHorizontalOverflow, expectNoSeriousA11yViolations } from "./support/layout"
 import { mockLegal } from "./support/legal"
 
 // moa: 소셜 로그인 핵심 흐름 (specs/010-social-login US1, tasks T062. 원칙 II "e2e는 핵심 흐름만")
@@ -84,4 +85,41 @@ test("US1-AC7 약관 칸에 전문이 바로 보이고, 더보기·처리방침 
   const opened = page.waitForEvent("popup")
   await page.getByRole("link", { name: "더보기" }).click()
   await expect(await opened).toHaveURL(/\/terms$/)
+})
+
+// moa 2026-12-04: 로그인 연동 화면 (specs/010-social-login US6, tasks T075). 연결 규칙은 SocialLinkAcceptanceTest가 본다
+test("US6-AC1 연동 화면에 아이디·비밀번호 칸이 보이고 가로로 넘치지 않으며 접근성 위반이 없다", async ({ page }) => {
+  await signedOut(page)
+  await page.route("**/api/v1/auth/oauth/link", (route) =>
+    route.fulfill({ json: { provider: "GOOGLE", loginId: "kim_user_long_name20" } }),
+  )
+
+  await page.goto("/sign-in/link")
+
+  await expect(page.getByRole("heading", { name: "이 이메일로 가입된 계정이 있어요" })).toBeVisible()
+  await expect(page.getByLabel("아이디")).toHaveValue("kim_user_long_name20")
+  await expect(page.getByLabel("비밀번호")).toBeVisible()
+  await expectNoHorizontalOverflow(page)
+  await expectNoSeriousA11yViolations(page)
+})
+
+test("US6-AC2 연동 화면에서 비밀번호를 맞히면 첫 화면에서 연동 토스트가 보인다", async ({ page }) => {
+  await signedOut(page)
+  await page.route("**/api/v1/auth/oauth/link", (route) =>
+    route.request().method() === "POST"
+      ? route.fulfill({ json: { accessToken: "e2e-token", tokenType: "Bearer", expiresIn: 900 } })
+      : route.fulfill({ json: { provider: "GOOGLE", loginId: "kim_user" } }),
+  )
+  await page.route("**/api/v1/menus/me", (route) => route.fulfill({ json: [] }))
+  await page.route("**/api/v1/menus/user", (route) => route.fulfill({ json: USER_MENUS }))
+  await page.route("**/api/v1/users/me", (route) => route.fulfill({ json: E2E_ME }))
+  await page.route("**/api/v1/users/me/permissions", (route) => route.fulfill({ json: { permissions: [] } }))
+
+  await page.goto("/sign-in/link")
+  await expect(page.getByText(/이 이메일로 가입한 moa 계정\(kim_user\)이 있어요/)).toBeVisible()
+  await page.getByLabel("비밀번호").fill("moa12345")
+  await page.getByRole("button", { name: "연동하고 로그인" }).click()
+
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.getByText("구글 계정과 연동됐어요. 이제 두 방법으로 로그인할 수 있어요")).toBeVisible()
 })

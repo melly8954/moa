@@ -87,7 +87,7 @@ frontend/src/
 ├── app/(public)/sign-in/page.tsx            # 구글·디스코드 단추, oauthError 문구
 ├── app/(public)/sign-up/nickname/page.tsx   # 새: 닉네임 + 약관 동의
 ├── app/(public)/auth/oauth/done/page.tsx    # 새
-├── app/(account)/settings/page.tsx          # 제공자마다 연결·해제 줄
+├── components/account-management/social-accounts.tsx  # 2026-12-05: 계정 관리 탭 항목, 제공자마다 연결·해제 줄 (D1)
 ├── components/shell/account-bar.tsx         # hasPassword로 아이디 줄·비밀번호 변경 숨김
 ├── content/terms/                           # 새: 약관 요약·전문 (버전마다)
 ├── lib/me.ts, types/user.ts, api/index.ts   # 새 칸·API
@@ -108,14 +108,36 @@ frontend/src/
 | `backend/src/main/java/com/moa/common/exception/ErrorCode.java` | A008~A017, B201 |
 | `backend/.../service/user/UserAdminService.java` (키트 user-admin) | 소셜 회원에게 `ADMIN` 막기, `rename`의 `nickname_key`·태그 맞추기 |
 | `backend/.../service/role/RoleUserService.java` (키트 rbac) | 소셜 회원에게 업무 역할 막기 |
-| `backend/.../UserGetResponse.java` | `hasPassword`, `socialAccounts`, `socialLinkAllowed` |
+| `backend/.../UserGetResponse.java` | `hasPassword` (2026-12-05: `socialAccounts`·`socialLinkAllowed`는 더하지 않는다. 연결 목록은 새 `GET /api/v1/users/me/social-accounts`, 관리자 숨김은 마이페이지 권한으로, 결정 D1) |
 | `frontend/src/app/(public)/sign-in/page.tsx` (키트 web-next) | 제공자 단추, `oauthError` 문구 |
 | `frontend/src/components/shell/account-bar.tsx` (moa 셸) | 아이디 줄·비밀번호 변경 숨김 |
-| `frontend/src/app/(account)/settings/page.tsx` | 제공자마다 연결·해제 줄 |
-| `frontend/messages/ko.json` | `signIn`, `signUp`(약관 포함), `settings` 문구 |
+| ~~`frontend/src/app/(account)/settings/page.tsx`~~ | 2026-12-05: 고치지 않는다. 연결·해제는 018의 마이페이지 계정 관리 탭 항목(`ACCOUNT_MANAGEMENT_ITEMS`, 본인 파일)으로 둔다 (D1) |
+| `frontend/messages/ko.json` | `signIn`, `signUp`(약관 포함). 2026-12-05: 연결·해제 문구는 `settings`가 아니라 새 `socialAccounts` 묶음(더하기만) |
+| `backend/.../common/exception/ErrorCode.java` (US5, 2026-12-05) | A010 `SOCIAL_LINK_NOT_ALLOWED`, A013 `SOCIAL_UNLINK_LAST_METHOD` (A016은 정지 기능 뒤) |
 
 - `SecurityConfig`(공용 보안 설정)는 고치지 않는다. 콜백·약관 조회 같은 공개 경로는 `PublicPaths` 빈으로 연다
 - `specs/README.md`·다른 스펙: spec "나중에 고칠 곳" 목록대로 나중에
+
+## US5 결정 (2026-12-05, 사용자가 모두 추천안으로 정함)
+
+| # | 무엇 | 정함 |
+|---|---|---|
+| D1 | 연결 화면의 자리 | 마이페이지 "계정 관리" 탭의 첫 항목(018 `ACCOUNT_MANAGEMENT_ITEMS`). 목록은 새 `GET /api/v1/users/me/social-accounts`. [공용] `/settings`·`UserGetResponse`는 고치지 않는다. 결과는 `/account/profile/manage?socialLink=…&provider=…` |
+| D2 | 점유가 이미 나에게 있음 | 그대로 연결, 점유를 새로 잡지 않음 |
+| D3 | 점유 주인이 없음 | 연결과 같은 트랜잭션에서 내 점유로 잡음. 동시에 겹치면 A015 |
+| D4 | 해제 때 점유 | 회원 이메일이 아니고 남은 연결도 쓰지 않을 때만 풂 |
+| D5 | 해제의 파기 이력 | 남기지 않음 (회원 본인의 지우기). 연결 행은 바로 지움 |
+| D6 | 재가입 제한 (US5-AC9) | 기록이 생길 때(정지 기능) 확인·테스트. 지금은 확인 없음, `rejoinBlocked` 문구도 그때 |
+| D7 | 마지막 로그인 수단 | 비밀번호 없음 + 연결 하나면 A013. 회원 이메일만은 로그인 수단이 아님 |
+| D8 | 관리자·운영자 | `MemberActivityPolicy.isManagerAccount`(009). 시작 A010 403, 마칠 때도 다시 봄 |
+| D9 | 연결의 시작·마침 | 시작은 로그인 토큰이 필요한 POST(응답으로 이동 주소, GET으로 시작하지 않음). `OAuthMode.LINK` + state의 회원 id. 콜백은 연결하지 않고 신원을 `oauth_connect` 쿠키에 담아 계정 관리 탭으로 보낸다. 탭이 로그인한 POST로 마치고, 서버가 쿠키의 회원 id와 토큰의 회원이 같은지 본다(다르거나 로그인 안 했으면 `failed`). 마칠 때 회원 상태(활동 중, 관리자 아님)와 A012·A015·이메일 인증을 다시 본다. LINK에서는 US6 연동 판단을 하지 않는다 (research R6) |
+| D10 | 접속 이력 | 남기지 않음 |
+| D11 | 해제 때 비밀번호 재확인 | 하지 않음 |
+| D12 | 오류 코드 | A010 `SOCIAL_LINK_NOT_ALLOWED`(403), A013 `SOCIAL_UNLINK_LAST_METHOD`(409). A016은 D6에 따라 나중 |
+| D13 | 동시성 | 해제는 회원 행을 잠가 마지막 수단 확인. 연결은 유일 제약(A012·A015) |
+| D14 | 제공자 줄 | 켜진 제공자만 (지금 구글) |
+
+- D9 보강의 "콜백에서 지금 로그인한 회원과 비교"는 그대로는 할 수 없다: 콜백은 제공자에서 넘어오는 사이트 간 이동이라 리프레시 쿠키(SameSite `Strict`)가 실리지 않고 액세스 토큰은 메모리에만 있다. 같은 목적(시작한 회원 = 마치는 회원)을 콜백 직후 같은 사이트의 로그인한 POST에서 지킨다. US6 `oauth_link`(쿠키 → 로그인 없이 비밀번호 POST)와 모양이 같고, 다른 점은 마치는 요청이 로그인 토큰을 싣는 것이다
 
 ## Complexity Tracking
 

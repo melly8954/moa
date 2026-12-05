@@ -11,6 +11,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -22,6 +23,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import com.jayway.jsonpath.JsonPath;
 import com.moa.api.service.user.EmailNormalizer;
@@ -31,6 +33,7 @@ import com.moa.common.mail.FakeAuthMailSender.OutboxMail;
 import com.moa.common.security.Role;
 import com.moa.support.AcceptanceTest;
 import com.moa.support.DatabaseCleaner;
+import com.moa.support.FakeOAuthProviderClient;
 import com.moa.support.TestUsers;
 
 import jakarta.servlet.http.Cookie;
@@ -47,6 +50,7 @@ class EmailSignupAcceptanceTest extends AcceptanceTest {
 	private static final String VERIFY = EMAIL_CODES + "/verify";
 	private static final String LOGIN = "/api/v1/auth/login";
 	private static final String ME = "/api/v1/users/me";
+	private static final String OAUTH = "/api/v1/auth/oauth";
 	private static final String TERMS = "draft";
 	private static final String EMAIL = "kim@example.com";
 	private static final String PASSWORD = "moa12345";
@@ -64,11 +68,20 @@ class EmailSignupAcceptanceTest extends AcceptanceTest {
 	@Autowired
 	private DatabaseCleaner databaseCleaner;
 
+	// moa 019 US5: 소셜 회원을 만들 때 쓴다 (2026-12-04 연동)
+	@Autowired
+	private FakeOAuthProviderClient provider;
+
 	@BeforeEach
 	void setUp() {
 		databaseCleaner.clean();
 		mailSender.clear();
 		testUsers.create(1L, "system", null, Role.USER);
+	}
+
+	@AfterEach
+	void resetProvider() {
+		provider.reset();
 	}
 
 	@Test
@@ -342,6 +355,328 @@ class EmailSignupAcceptanceTest extends AcceptanceTest {
 		}
 		assertThat(memberCount()).isEqualTo(1);
 		assertThat(output.getAll()).doesNotContain(EMAIL).doesNotContain(EmailNormalizer.sha256Hex(EMAIL));
+	}
+
+	// ---------- US5 소셜 회원 이메일로 가입하면 그 계정에 아이디·비밀번호를 더한다 (FR-025, 2026-12-04 연동) ----------
+
+	@Test
+	@DisplayName("US5-AC2 더할 수 있는 소셜 회원의 이메일로 코드를 받으면 새 이메일과 같은 202이고 가입 코드 메일이 간다")
+	void socialMemberEmailGetsCode() {
+		socialMember("google-sub-0001", EMAIL, "모아킴");
+		MvcTestResult fresh = requestCode("new@example.com");
+
+		MvcTestResult result = requestCode(EMAIL);
+
+		assertThat(result).hasStatus(202);
+		assertThat(body(result)).isEqualTo(body(fresh));
+		OutboxMail mail = waitForMail(EMAIL);
+		assertThat(mail.mail()).isEqualTo(AuthMail.SIGNUP_CODE);
+		assertThat(mail.code()).matches("\\d{6}");
+	}
+
+	@Test
+	@DisplayName("US5-AC6 회원 이메일, 관리자 잠금 소셜 회원, 이미 비밀번호가 있는 회원의 소셜 이메일이면 같은 202에 안내 메일이 간다")
+	void unaddableEmailsGetNotice() {
+		signUp(verifiedCookie("member@example.com"), "member_user", PASSWORD, "회원", TERMS, TERMS);
+		long locked = socialMember("google-sub-0002", "locked@example.com", "잠긴회원");
+		jdbcTemplate.update("update tb_user set locked_at = now(6) where id = ?", locked);
+		long withPassword = socialMember("google-sub-0003", "social@example.com", "비번회원");
+		jdbcTemplate.update("update tb_user set password = 'hash' where id = ?", withPassword);
+		// 회원 이메일은 가입 때 코드를 받았다. 다시 받기 간격(60초)만 지나게 한다
+		jdbcTemplate.update("update tb_email_verification set created_at = date_sub(created_at, interval 2 minute)");
+		mailSender.clear();
+
+		List<MvcTestResult> results = List.of(requestCode("member@example.com"), requestCode("locked@example.com"),
+			requestCode("social@example.com"));
+
+		assertThat(results).allSatisfy(result -> assertThat(result).hasStatus(202));
+		for (String email : List.of("member@example.com", "locked@example.com", "social@example.com")) {
+			OutboxMail mail = waitForMail(email);
+			assertThat(mail.mail()).isEqualTo(AuthMail.ALREADY_REGISTERED);
+			assertThat(mail.code()).isNull();
+		}
+	}
+
+	@Test
+	@DisplayName("US5-AC7 그 코드를 맞히면 다음 화면이 ADD_CREDENTIALS이고 그 계정의 닉네임·태그·제공자를 준다. 계정은 아직 그대로다")
+	void verifyLeadsToAddCredentials() {
+		long userId = socialMember("google-sub-0001", EMAIL, "모아킴");
+		requestCode(EMAIL);
+
+		MvcTestResult result = verify(EMAIL, waitForMail(EMAIL).code());
+
+		assertThat(result).hasStatus(200);
+		assertThat(result).bodyJson().extractingPath("$.next").isEqualTo("ADD_CREDENTIALS");
+		assertThat(result).bodyJson().extractingPath("$.nickname").isEqualTo("모아킴");
+		assertThat(result).bodyJson().extractingPath("$.nicknameTag").asString().matches("\\d{4}");
+		assertThat(result).bodyJson().extractingPath("$.providers").asArray().containsExactly("GOOGLE");
+		assertThat(result.getResponse().getCookie("email_signup")).isNotNull();
+		assertThat(jdbcTemplate.queryForObject("select password is null from tb_user where id = ?", Boolean.class,
+			userId)).isTrue();
+		assertThat(userEmailCount()).isZero();
+	}
+
+	@Test
+	@DisplayName("US5-AC7 \"내 계정이 아니에요\"(DELETE /sign-up/ticket)면 가입 인증 쿠키만 지워지고 그 소셜 계정은 그대로다")
+	void notMineDiscardsTicket() {
+		long userId = socialMember("google-sub-0001", EMAIL, "모아킴");
+		verifiedCookie(EMAIL);
+
+		MvcTestResult discard = mvc.delete().uri(BASE + "/ticket").exchange();
+
+		assertThat(discard).hasStatus(204);
+		assertThat(discard.getResponse().getCookie("email_signup").getMaxAge()).isZero();
+		assertThat(jdbcTemplate.queryForObject("select password is null from tb_user where id = ?", Boolean.class,
+			userId)).isTrue();
+		assertThat(userEmailCount()).isZero();
+	}
+
+	@Test
+	@DisplayName("US5-AC8 아이디·비밀번호를 더하면 새 회원 없이 그 소셜 회원에 아이디·비밀번호·회원 이메일이 저장되고 로그인된다. "
+		+ "닉네임·태그·약관·소셜 연결은 그대로다")
+	void addCredentialsKeepsMember() {
+		long userId = socialMember("google-sub-0001", EMAIL, "모아킴");
+		String tag = jdbcTemplate.queryForObject("select nickname_tag from tb_user_profile where user_id = ?",
+			String.class, userId);
+		Integer membersBefore = memberCount();
+
+		MvcTestResult result = addCredentials(verifiedCookie(EMAIL), "kim_user", PASSWORD);
+
+		assertThat(result).hasStatus(200);
+		assertThat(result.getResponse().getCookie("refresh_token")).isNotNull();
+		assertThat(result.getResponse().getCookie("email_signup").getMaxAge()).isZero();
+		assertThat(memberCount()).isEqualTo(membersBefore);
+		MvcTestResult me = me(accessToken(result));
+		assertThat(me).bodyJson().extractingPath("$.id").isEqualTo((int)userId);
+		assertThat(me).bodyJson().extractingPath("$.loginId").isEqualTo("kim_user");
+		assertThat(me).bodyJson().extractingPath("$.name").isEqualTo("모아킴");
+		assertThat(jdbcTemplate.queryForObject("select email from tb_user_email where user_id = ?", String.class,
+			userId)).isEqualTo(EMAIL);
+		assertThat(jdbcTemplate.queryForObject("select nickname_tag from tb_user_profile where user_id = ?",
+			String.class, userId)).isEqualTo(tag);
+		assertThat(jdbcTemplate.queryForObject("select count(*) from tb_user_terms_agreement where user_id = ?",
+			Integer.class, userId)).isEqualTo(2);
+		assertThat(jdbcTemplate.queryForObject("select count(*) from tb_user_social_account where user_id = ?",
+			Integer.class, userId)).isOne();
+	}
+
+	@Test
+	@DisplayName("US5-AC9 더한 뒤 아이디·비밀번호 로그인과 소셜 로그인이 같은 계정이고, 비밀번호가 있으며 그 이메일로 재설정 코드를 받는다")
+	void addedCredentialsLogIn() {
+		long userId = socialMember("google-sub-0001", EMAIL, "모아킴");
+		assertThat(addCredentials(verifiedCookie(EMAIL), "kim_user", PASSWORD)).hasStatus(200);
+		jdbcTemplate.update("update tb_email_verification set created_at = date_sub(created_at, interval 2 minute)");
+		mailSender.clear();
+
+		MvcTestResult login = mvc.post().uri(LOGIN).contentType(MediaType.APPLICATION_JSON)
+			.content("{\"loginId\":\"kim_user\",\"password\":\"" + PASSWORD + "\"}").exchange();
+		MvcTestResult social = socialCallback("code-again", "google-sub-0001", EMAIL);
+		MvcTestResult refreshed = mvc.post().uri("/api/v1/auth/token/refresh")
+			.cookie(social.getResponse().getCookie("refresh_token")).exchange();
+		MvcTestResult reset = mvc.post().uri("/api/v1/auth/password-reset/email-codes")
+			.contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"" + EMAIL + "\"}").exchange();
+
+		assertThat(login).hasStatus(200);
+		assertThat(me(accessToken(login))).bodyJson().extractingPath("$.id").isEqualTo((int)userId);
+		assertThat(me(accessToken(login))).bodyJson().extractingPath("$.hasPassword").isEqualTo(true);
+		assertThat(me(accessToken(refreshed))).bodyJson().extractingPath("$.id").isEqualTo((int)userId);
+		assertThat(reset).hasStatus(202);
+		assertThat(waitForMail(EMAIL).mail()).isEqualTo(AuthMail.PASSWORD_RESET_CODE);
+	}
+
+	@Test
+	@DisplayName("US5-AC10 이미 쓰는 아이디는 B508, 규칙 위반은 V001, 30분 지남·그사이 비밀번호 생김·관리자 잠금·탈퇴는 A502이고 "
+		+ "계정이 바뀌지 않는다")
+	void addCredentialsRejections() {
+		long userId = socialMember("google-sub-0001", EMAIL, "모아킴");
+		testUsers.create(3L, "Kim_User", "other1234", Role.USER);
+		Cookie cookie = verifiedCookie(EMAIL);
+
+		MvcTestResult taken = addCredentials(cookie, "kim_user", PASSWORD);
+		MvcTestResult badPassword = addCredentials(cookie, "kim_new", "onlyletters");
+		jdbcTemplate.update("update tb_user set password = 'hash' where id = ?", userId);
+		MvcTestResult passwordAppeared = addCredentials(cookie, "kim_new", PASSWORD);
+		jdbcTemplate.update("update tb_user set password = null, locked_at = now(6) where id = ?", userId);
+		MvcTestResult locked = addCredentials(cookie, "kim_new", PASSWORD);
+		jdbcTemplate.update("update tb_user set locked_at = null, withdrawn_at = now(6) where id = ?", userId);
+		MvcTestResult withdrawn = addCredentials(cookie, "kim_new", PASSWORD);
+		jdbcTemplate.update("update tb_user set withdrawn_at = null where id = ?", userId);
+		jdbcTemplate.update("update tb_email_verification set verified_at = date_sub(verified_at, interval 31 minute)");
+		MvcTestResult expired = addCredentials(cookie, "kim_new", PASSWORD);
+
+		assertThat(taken).hasStatus(409).bodyJson().extractingPath("$.code").isEqualTo("B508");
+		assertThat(badPassword).hasStatus(400).bodyJson().extractingPath("$.code").isEqualTo("V001");
+		assertThat(badPassword).bodyJson().extractingPath("$.errors[0].field").isEqualTo("password");
+		assertThat(List.of(passwordAppeared, locked, withdrawn, expired)).allSatisfy(
+			result -> assertThat(result).hasStatus(401).bodyJson().extractingPath("$.code").isEqualTo("A502"));
+		assertThat(jdbcTemplate.queryForObject("select login_id from tb_user where id = ?", String.class, userId))
+			.startsWith("s_");
+		assertThat(userEmailCount()).isZero();
+	}
+
+	@Test
+	@DisplayName("Edge 더하기 쿠키(대상 회원 있음)로 새 가입을 보내면 A502이고 회원이 생기지 않는다")
+	void addCookieCannotSignUp() {
+		socialMember("google-sub-0001", EMAIL, "모아킴");
+		Integer membersBefore = memberCount();
+
+		MvcTestResult result = signUp(verifiedCookie(EMAIL), "kim_user", PASSWORD, "모아킴", TERMS, TERMS);
+
+		assertThat(result).hasStatus(401).bodyJson().extractingPath("$.code").isEqualTo("A502");
+		assertThat(memberCount()).isEqualTo(membersBefore);
+	}
+
+	@Test
+	@ExtendWith(OutputCaptureExtension.class)
+	@DisplayName("Edge 같은 소셜 회원에 두 쿠키로 함께 더하면 하나만 되고 다른 쪽은 A502다. 로그에 이메일 원문·점유 해시·비밀번호가 없다")
+	void concurrentAddCredentialsAddsOnce(CapturedOutput output) throws Exception {
+		long userId = socialMember("google-sub-0001", EMAIL, "모아킴");
+		Cookie first = verifiedCookie(EMAIL);
+		// 두 창에서 각각 코드를 맞힌 상태를 만든다 (concurrentSignUpLeavesNoEmailInLog와 같은 방법)
+		jdbcTemplate.update("update tb_email_verification set created_at = date_sub(created_at, interval 2 minute)");
+		mailSender.clear();
+		Cookie second = verifiedCookie(EMAIL);
+		jdbcTemplate.update("update tb_email_verification set status = 'VERIFIED' where status = 'REVOKED'");
+		CountDownLatch start = new CountDownLatch(1);
+		ExecutorService executor = Executors.newFixedThreadPool(2);
+		try {
+			Future<MvcTestResult> firstResult = executor.submit(() -> {
+				start.await();
+				return addCredentials(first, "kim_user", PASSWORD);
+			});
+			Future<MvcTestResult> secondResult = executor.submit(() -> {
+				start.await();
+				return addCredentials(second, "lee_user", PASSWORD);
+			});
+			start.countDown();
+
+			List<MvcTestResult> results = List.of(firstResult.get(), secondResult.get());
+			assertThat(results).extracting(result -> result.getResponse().getStatus())
+				.containsExactlyInAnyOrder(200, 401);
+			assertThat(results).filteredOn(result -> result.getResponse().getStatus() == 401)
+				.singleElement()
+				.satisfies(result -> assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("A502"));
+		} finally {
+			executor.shutdownNow();
+		}
+		assertThat(jdbcTemplate.queryForObject("select count(*) from tb_user_email where user_id = ?", Integer.class,
+			userId)).isOne();
+		assertThat(output.getAll()).doesNotContain(EMAIL).doesNotContain(EmailNormalizer.sha256Hex(EMAIL))
+			.doesNotContain(PASSWORD);
+	}
+
+	@Test
+	@DisplayName("US5-AC1 다른 회원의 회원 이메일(대소문자·앞뒤 공백만 다름)로 코드를 받아도 새 이메일과 같은 202이고 코드 메일은 가지 않는다")
+	void memberEmailLooksLikeNewEmail() {
+		memberWithEmail(5L, "kim_member", EMAIL);
+		MvcTestResult fresh = requestCode("new@example.com");
+
+		MvcTestResult result = requestCode(" Kim@Example.COM ");
+
+		assertThat(result).hasStatus(202);
+		assertThat(body(result)).isEqualTo(body(fresh));
+		assertThat(waitForMail(EMAIL).mail()).isEqualTo(AuthMail.ALREADY_REGISTERED);
+	}
+
+	@Test
+	@DisplayName("US5-AC5 코드를 맞힌 뒤 그사이 같은 이메일로 회원 이메일 가입이 생기면 B506, 소셜 가입이 생기면 B507이고 회원이 늘지 않는다")
+	void emailTakenMeanwhileIsRejected() {
+		Cookie memberLater = verifiedCookie(EMAIL);
+		Cookie socialLater = verifiedCookie("lee@example.com");
+		memberWithEmail(5L, "kim_member", EMAIL);
+		socialMember("google-sub-0001", "lee@example.com", "모아리");
+		Integer membersBefore = memberCount();
+
+		MvcTestResult member = signUp(memberLater, "kim_user", PASSWORD, "모아킴", TERMS, TERMS);
+		MvcTestResult social = signUp(socialLater, "lee_user", PASSWORD, "모아리새", TERMS, TERMS);
+
+		assertThat(member).hasStatus(409).bodyJson().extractingPath("$.code").isEqualTo("B506");
+		assertThat(social).hasStatus(409).bodyJson().extractingPath("$.code").isEqualTo("B507");
+		assertThat(memberCount()).isEqualTo(membersBefore);
+	}
+
+	@Test
+	@DisplayName("SC-002 같은 이메일로 이메일 가입과 구글 가입을 함께 보내면 회원은 하나만 생기고 다른 쪽은 409다")
+	void concurrentEmailAndSocialSignUpCreatesOneMember() throws Exception {
+		Cookie email = verifiedCookie(EMAIL);
+		Cookie social = socialCallback("code-1", "google-sub-0001", EMAIL).getResponse().getCookie("oauth_signup");
+		assertThat(social).isNotNull();
+		CountDownLatch start = new CountDownLatch(1);
+		ExecutorService executor = Executors.newFixedThreadPool(2);
+		try {
+			Future<Integer> emailStatus = executor.submit(() -> {
+				start.await();
+				return signUp(email, "kim_user", PASSWORD, "모아킴", TERMS, TERMS).getResponse().getStatus();
+			});
+			Future<Integer> socialStatus = executor.submit(() -> {
+				start.await();
+				return mvc.post().uri(OAUTH + "/sign-up").cookie(social).contentType(MediaType.APPLICATION_JSON)
+					.content("{\"nickname\":\"모아리\",\"agreements\":[{\"type\":\"SERVICE\",\"version\":\"" + TERMS
+						+ "\"},{\"type\":\"PRIVACY\",\"version\":\"" + TERMS + "\"}]}")
+					.exchange().getResponse().getStatus();
+			});
+			start.countDown();
+
+			// 2026-12-05: containsOnly는 "셋 다 있어야 함"이라 뜻과 달랐다(이번 PR에서 쓴 표현 오류, 사용자 승인). 셋 중에서만, 409는 하나
+			List<Integer> statuses = List.of(emailStatus.get(), socialStatus.get());
+			assertThat(statuses).isSubsetOf(201, 200, 409);
+			assertThat(statuses).filteredOn(status -> status == 409).hasSize(1);
+		} finally {
+			executor.shutdownNow();
+		}
+		assertThat(memberCount()).isEqualTo(1);
+		assertThat(jdbcTemplate.queryForObject("select count(*) from tb_email_claim where email_hash = ?",
+			Integer.class, EmailNormalizer.sha256Hex(EMAIL))).isOne();
+	}
+
+	@Test
+	@DisplayName("R5 test 프로필에서는 로컬 메일 우편함(GET /api/local/mail-outbox)이 열리지 않는다 (T055)")
+	void localOutboxIsClosedInTest() {
+		requestCode(EMAIL);
+		waitForMail(EMAIL);
+
+		MvcTestResult result = mvc.get().uri("/api/local/mail-outbox").exchange();
+
+		assertThat(result.getResponse().getStatus()).isIn(401, 403, 404);
+		assertThat(body(result)).doesNotContain(EMAIL);
+	}
+
+	/** 019 가입을 마친 회원과 같은 행: 비밀번호, 회원 이메일, 이메일 점유 */
+	private void memberWithEmail(Long id, String loginId, String email) {
+		testUsers.create(id, loginId, PASSWORD, Role.USER);
+		jdbcTemplate.update("insert into tb_user_email (user_id, email, verified_at, created_at, updated_at) "
+			+ "values (?, ?, now(6), now(6), now(6))", id, email);
+		jdbcTemplate.update("insert into tb_email_claim (email_hash, user_id, created_at) values (?, ?, now(6))",
+			EmailNormalizer.sha256Hex(email), id);
+	}
+
+	private MvcTestResult addCredentials(Cookie cookie, String loginId, String password) {
+		return mvc.post().uri(BASE + "/credentials").cookie(cookie).contentType(MediaType.APPLICATION_JSON)
+			.content("{\"loginId\":\"" + loginId + "\",\"password\":\"" + password + "\"}").exchange();
+	}
+
+	/** 구글로 처음 가입한 소셜 회원(비밀번호 없음). 회원 ID */
+	private long socialMember(String subject, String email, String nickname) {
+		Cookie signup = socialCallback("code-" + subject, subject, email).getResponse().getCookie("oauth_signup");
+		MvcTestResult signedUp = mvc.post().uri(OAUTH + "/sign-up").cookie(signup)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"nickname\":\"" + nickname + "\",\"agreements\":[{\"type\":\"SERVICE\",\"version\":\"" + TERMS
+				+ "\"},{\"type\":\"PRIVACY\",\"version\":\"" + TERMS + "\"}]}")
+			.exchange();
+		assertThat(signedUp).hasStatus(200);
+		Number id = JsonPath.read(body(me(accessToken(signedUp))), "$.id");
+		return id.longValue();
+	}
+
+	private MvcTestResult socialCallback(String code, String subject, String email) {
+		provider.register(code, subject, email, true, "Provider Name");
+		MvcTestResult authorize = mvc.get().uri(OAUTH + "/google/authorize").exchange();
+		String state = UriComponentsBuilder.fromUriString(authorize.getResponse().getHeader(HttpHeaders.LOCATION))
+			.build().getQueryParams().getFirst("state");
+		MvcTestResult callback = mvc.get().uri(OAUTH + "/google/callback?code={code}&state={state}", code, state)
+			.cookie(authorize.getResponse().getCookie("oauth_state")).exchange();
+		assertThat(callback).hasStatus(302);
+		return callback;
 	}
 
 	private MvcTestResult requestCode(String email) {

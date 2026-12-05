@@ -20,8 +20,14 @@ import com.moa.support.TestUsers;
 
 /**
  * 사용자 관리 (선택 헬퍼 user-admin)
+ *
+ * moa 2026-12-05: 지우기 요청 본문에 사유(reason)를 더했다. 지우기에 사유가 필수가 되었기 때문이다(specs/018-member-withdrawal FR-023,
+ * plan D1, 사용자 승인). 단언은 바꾸지 않았다(원칙 V)
  */
 class UserAdminAcceptanceTest extends AcceptanceTest {
+
+	/** moa 018: 지우기 사유 (FR-023) */
+	private static final String REASON = "{\"reason\":\"운영 정책 위반\"}";
 
 	private static final String USERS = "/api/v1/admin/users";
 	private static final String LOGIN = "/api/v1/auth/login";
@@ -116,12 +122,14 @@ class UserAdminAcceptanceTest extends AcceptanceTest {
 	@Test
 	@DisplayName("사용자 관리: 지우면 목록과 로그인에서 빠지고 같은 아이디로 다시 만들 수 있다")
 	void delete() {
-		assertThat(asAdmin(mvc.delete().uri(USERS + "/3"))).hasStatus(204);
+		assertThat(asAdmin(mvc.delete().uri(USERS + "/3").contentType(MediaType.APPLICATION_JSON).content(REASON)))
+			.hasStatus(204);
 		assertThat(login("kim", "secret123!")).hasStatus(401);
 		assertThat(asAdmin(mvc.get().uri(USERS + "/3"))).hasStatus(404);
 		assertThat(asAdmin(mvc.post().uri(USERS).contentType(MediaType.APPLICATION_JSON)
 			.content("{\"loginId\":\"kim\",\"name\":\"김\",\"role\":\"USER\"}"))).hasStatus(201);
-		assertThat(asAdmin(mvc.delete().uri(USERS + "/2"))).hasStatus(409);
+		assertThat(asAdmin(mvc.delete().uri(USERS + "/2").contentType(MediaType.APPLICATION_JSON).content(REASON)))
+			.hasStatus(409);
 	}
 
 	private MvcTestResult login(String loginId, String password) {

@@ -72,6 +72,28 @@ describe("이메일 가입 1단계", () => {
     expect(sessionStorage.getItem("moa.signUp.email")).toBe(EMAIL)
   })
 
+  it("US5-AC7 소셜 회원의 이메일이면(next ADD_CREDENTIALS) 그 계정 정보를 들고 아이디·비밀번호 더하기 화면으로 간다", async () => {
+    emailSignup.verifyCode.mockResolvedValue({
+      email: EMAIL,
+      next: "ADD_CREDENTIALS",
+      nickname: "모아킴",
+      nicknameTag: "0421",
+      providers: ["GOOGLE"],
+    })
+    await requestCode()
+    await typeCode("123456")
+    await userEvent.click(screen.getByRole("button", { name: "확인" }))
+
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/sign-up/add-credentials"))
+    expect(router.push).not.toHaveBeenCalledWith("/sign-up/account")
+    expect(sessionStorage.getItem("moa.signUp.email")).toBe(EMAIL)
+    expect(JSON.parse(sessionStorage.getItem("moa.signUp.credentialTarget") ?? "null")).toEqual({
+      nickname: "모아킴",
+      nicknameTag: "0421",
+      providers: ["GOOGLE"],
+    })
+  })
+
   it("US1-AC12 로그인한 사람이 열면 가입 화면 대신 로그인 뒤 첫 화면으로 간다", async () => {
     useAuthStore.setState({ accessToken: "token", status: "signedIn", signedOutByUser: false })
     landing.fetchLandingPath.mockResolvedValue("/home")
@@ -91,6 +113,26 @@ describe("이메일 가입 1단계", () => {
     expect(await screen.findByText("인증 코드가 만료됐어요. 다시 받아 주세요.")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "다시 받기" })).toBeEnabled()
     expect(screen.getByRole("button", { name: "확인" })).toBeDisabled()
+  })
+
+  it("US2-AC5 틀린 코드를 넣으면 남은 시도 횟수가 보인다", async () => {
+    emailSignup.verifyCode.mockRejectedValue(apiError("B501", { remainingAttempts: 3 }))
+    await requestCode()
+    await typeCode("000000")
+    await userEvent.click(screen.getByRole("button", { name: "확인" }))
+
+    expect(await screen.findByText("인증 코드가 맞지 않아요. 3번 더 시도할 수 있어요.")).toBeInTheDocument()
+  })
+
+  it("US5-AC5 코드를 맞혔는데 그사이 회원 이메일로 쓰이면(B506) 안내와 찾기·로그인 링크가 보인다", async () => {
+    emailSignup.verifyCode.mockRejectedValue(apiError("B506"))
+    await requestCode()
+    await typeCode("123456")
+    await userEvent.click(screen.getByRole("button", { name: "확인" }))
+
+    expect(await screen.findByText(/이미 가입된 이메일이에요./)).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "아이디·비밀번호 찾기" })).toHaveAttribute("href", "/sign-in/find")
+    expect(router.push).not.toHaveBeenCalled()
   })
 
   it("US2-AC2 코드를 받은 지 60초 안에는 다시 받기 단추가 꺼져 있고 남은 초가 보인다", async () => {

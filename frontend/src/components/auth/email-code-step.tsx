@@ -102,8 +102,10 @@ export function EmailCodeStep<T>({ requestCode, verifyCode, onVerified, sentMess
       const base = sent ?? (previous?.email === target ? previous : undefined)
       if (apiError.code === "B504" && base) {
         // 서버가 알려 준 초까지 다시 받기 단추를 끈다 (US2-AC2, T031). 앞서 받은 코드는 아직 쓸 수 있다
-        setNow(Date.now())
-        setSent({ ...base, resendAt: Date.now() + Number(apiError.details.retryAfterSeconds ?? 0) * 1000 })
+        // 같은 시각을 써야 남은 초가 서버 값보다 1 크게 보이지 않는다
+        const at = Date.now()
+        setNow(at)
+        setSent({ ...base, resendAt: at + Number(apiError.details.retryAfterSeconds ?? 0) * 1000 })
       }
       setError({ message: messageOf(apiError), code: apiError.code })
     } finally {

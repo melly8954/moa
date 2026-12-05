@@ -16,4 +16,9 @@ public class OffAuthMailSender implements AuthMailSender {
 	public void send(String to, AuthMail mail, @Nullable String code) {
 		throw new IllegalStateException("메일이 꺼진 환경입니다.");
 	}
+
+	@Override
+	public void sendNotice(String to, AuthMail mail, AccountNotice notice) {
+		throw new IllegalStateException("메일이 꺼진 환경입니다.");
+	}
 }

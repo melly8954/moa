@@ -32,6 +32,7 @@
     "A401": "탈퇴한 계정이에요. 유예 기간 안에 복구할 수 있어요.",
     "A402": "복구할 수 있는 기간이 지난 계정이에요.",
     "A403": "복구할 수 없어요. 다시 로그인해 주세요.",
+    "A404": "관리자가 삭제한 계정이에요. 운영팀에 문의해 주세요.",
     "A501": "로그인을 여러 번 실패해 잠시 로그인할 수 없어요.",
     "A502": "인증 시간이 지났어요. 이메일 인증부터 다시 해 주세요.",
     "A503": "재설정 시간이 지났어요. 처음부터 다시 해 주세요.",
@@ -62,6 +63,7 @@
     "B506": "이미 가입된 이메일이에요.",
     "B507": "다른 방식으로 가입된 이메일이에요.",
     "B508": "이미 쓰는 아이디예요.",
+    "B401": "복구할 수 없는 계정이에요.",
     "NETWORK": "서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
     "fallback": "요청을 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요."
   },
@@ -143,6 +145,8 @@
       "emailInUse": "다른 방식으로 가입된 이메일이에요. 원래 방식으로 로그인해 주세요.",
       "purgePending": "복구할 수 있는 기간이 지난 계정이에요."
     },
+    "deletedByAdmin": "관리자가 삭제한 계정이에요. 문의: {email}",
+    "deletedByAdminNoContact": "관리자가 삭제한 계정이에요. 운영팀에 문의해 주세요.",
     "withdrawnNotice": "탈퇴했어요. {date}까지 다시 로그인하면 복구할 수 있어요."
   },
   "recover": {
@@ -190,6 +194,20 @@
     "sendLimit": "인증 코드를 너무 여러 번 받았어요. 잠시 뒤 다시 해 주세요.",
     "serverError": "잠시 뒤 다시 해 주세요.",
     "changeEmail": "이메일 바꾸기",
+    "addCredentials": {
+      "title": "{providers}로 가입된 계정에 아이디·비밀번호를 더해요",
+      "description": "이 계정에 로그인할 아이디와 비밀번호를 정해 주세요. 닉네임과 약관 동의는 그대로예요.",
+      "account": "계정",
+      "submit": "이 계정에 연동하기",
+      "expired": "인증 시간이 지났거나 지금은 더할 수 없는 계정이에요. 처음부터 다시 해 주세요.",
+      "notice": "이 이메일로 {providers}로 가입한 계정이 이미 있어요 ({account}). 새 계정을 만들지 않고 이 계정에 아이디·비밀번호 로그인을 연동해요.",
+      "notMine": "내 계정이 아니에요",
+      "linked": "{providers} 계정과 연동됐어요. 이제 두 방법으로 로그인할 수 있어요",
+      "providers": {
+        "GOOGLE": "구글",
+        "DISCORD": "디스코드"
+      }
+    },
     "signUp": {
       "title": "회원가입",
       "emailStepDescription": "가입에 쓸 이메일을 인증해 주세요. 이메일은 가입 인증과 비밀번호 찾기에만 써요.",
@@ -232,6 +250,48 @@
     "signInNotice": {
       "locked": "로그인을 5번 실패해 {time}까지 로그인할 수 없어요. 비밀번호를 잊었다면 찾기를 이용해 주세요.",
       "resetDone": "비밀번호를 바꿨어요. 새 비밀번호로 로그인해 주세요."
+    }
+  },
+  "socialLink": {
+    "title": "이 이메일로 가입된 계정이 있어요",
+    "description": "{provider} 계정을 이 계정에 연결하려면 비밀번호를 한 번 입력해 주세요.",
+    "loginId": "아이디",
+    "password": "비밀번호",
+    "passwordRequired": "비밀번호를 입력해 주세요.",
+    "submit": "연동하고 로그인",
+    "forgotPassword": "비밀번호를 잊었어요",
+    "cancel": "취소",
+    "restart": "연결할 수 없어요. 처음부터 다시 로그인해 주세요.",
+    "backToSignIn": "로그인 화면으로",
+    "notice": "이 이메일로 가입한 moa 계정({loginId})이 있어요. 비밀번호를 한 번 입력하면 {provider} 계정을 연동해요.",
+    "linked": "{provider} 계정과 연동됐어요. 이제 두 방법으로 로그인할 수 있어요",
+    "providers": {
+      "GOOGLE": "구글",
+      "DISCORD": "디스코드"
+    }
+  },
+  "socialAccounts": {
+    "title": "소셜 계정",
+    "description": "연결한 소셜 계정으로도 이 계정에 로그인할 수 있어요.",
+    "providers": {
+      "GOOGLE": "구글",
+      "DISCORD": "디스코드"
+    },
+    "connect": "연결",
+    "disconnect": "해제",
+    "connectedAs": "{email}로 연결됨",
+    "notConnected": "연결 안 됨",
+    "lastMethod": "유일한 로그인 수단이라 해제할 수 없어요. 비밀번호를 만들거나 다른 소셜 계정을 연결한 뒤 해제해 주세요.",
+    "disconnectTitle": "{provider} 연결을 해제할까요?",
+    "disconnectDescription": "해제하면 그 소셜 계정으로는 이 계정에 로그인할 수 없어요.",
+    "disconnected": "연결을 해제했어요.",
+    "linked": "소셜 계정을 연결했어요.",
+    "results": {
+      "failed": "소셜 계정을 연결하지 못했어요. 다시 시도해 주세요.",
+      "inUse": "이미 다른 계정에 연결된 소셜 계정이에요.",
+      "emailInUse": "다른 방식으로 가입된 이메일이에요.",
+      "emailUnverified": "제공자에서 이메일 인증을 마친 뒤 다시 시도해 주세요.",
+      "notAllowed": "관리자·운영자 계정에는 소셜 계정을 연결할 수 없어요."
     }
   },
   "oauthDone": {
@@ -491,6 +551,7 @@
       "A015": "이메일 중복(소셜)",
       "A401": "탈퇴 유예 중",
       "A402": "복구 기간 만료",
+      "A404": "관리자가 삭제한 계정",
       "A501": "임시 잠금"
     }
   },
@@ -815,7 +876,30 @@
     "providers": {
       "GOOGLE": "구글"
     },
-    "removeSection": "계정 삭제"
+    "removeSection": "계정 삭제",
+    "views": {
+      "label": "보기",
+      "active": "계정",
+      "deleted": "삭제된 계정"
+    },
+    "deletion": {
+      "reason": "사유",
+      "reasonHelp": "회원에게 보내는 알림 메일에 들어가요. 2~200자 ({count}/200)",
+      "reasonRule": "사유를 2~200자로 적어 주세요.",
+      "noticeMemberEmail": "회원 이메일로 지운 사실과 사유를 알려요.",
+      "noticeSocialEmail": "소셜 계정 이메일로 지운 사실과 사유를 알려요.",
+      "noticeNone": "알림 메일을 보낼 주소가 없어요.",
+      "noticeBulk": "알림 메일은 보낼 주소가 있는 회원에게만 가요.",
+      "deletedAt": "지운 시각",
+      "purgeAt": "완전 삭제 예정",
+      "restore": "복구",
+      "restoreTitle": "{loginId} 계정을 복구할까요?",
+      "restoreDescription": "복구하면 다시 로그인할 수 있고, 회원에게 복구 메일이 가요. 사유는 지워져요.",
+      "restored": "계정을 복구했어요.",
+      "restoreLoginIdTaken": "같은 아이디의 계정이 있어 복구할 수 없어요.",
+      "restoreUnavailable": "지운 지 30일이 지났거나 관리자 계정이라 복구할 수 없어요.",
+      "notRestorable": "복구할 수 없는 계정이에요. 관리자 계정이거나 지운 지 30일이 지났어요."
+    }
   },
   "richText": {
     "toolbar": "서식 도구",

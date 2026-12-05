@@ -3,6 +3,7 @@ package com.moa.api.repository.reader.user;
 import static com.moa.api.entity.user.QUser.user;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -52,6 +53,17 @@ public class UserAdminReader {
 			.fetch();
 		Long total = queryFactory.select(user.count()).from(user).where(where).fetchOne();
 		return new PageImpl<>(content, pageable, total == null ? 0 : total);
+	}
+
+	/** moa 018 US5: 관리자가 지운 계정(스스로 탈퇴하지 않음, 파기 전). 지운 시각 최신 순 */
+	public Page<User> findDeletedPage(Long systemActorId, String keyword, Role role, Pageable pageable) {
+		String trimmed = keyword == null || keyword.isBlank() ? null : keyword.trim();
+		return userRepository.findAdminDeleted(systemActorId, trimmed, role == null ? null : role.name(), pageable);
+	}
+
+	/** moa 018 US5: 복구 전에 지운 행을 잠근다 */
+	public Optional<User> findDeletedForUpdate(Long id) {
+		return userRepository.findAdminDeletedForUpdate(id);
 	}
 
 	public boolean existsLoginId(String loginId) {
