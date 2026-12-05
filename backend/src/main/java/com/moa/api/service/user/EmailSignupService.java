@@ -120,13 +120,19 @@ public class EmailSignupService {
 		if (userReader.findByLoginId(loginId).isPresent()) {
 			throw new ServiceException(ErrorCode.LOGIN_ID_TAKEN);
 		}
+		// 그사이 주인이 생겼으면 그 주인으로 B506·B507을 가른다 (T040, US5-AC5)
+		Optional<EmailClaims.Owner> owner = emailClaims.ownerOf(email);
+		if (owner.isPresent()) {
+			throw emailTaken(owner.get());
+		}
 		LocalDateTime now = LocalDateTime.now();
 
 		User user = userWriter.save(new User(loginId, passwordEncoder.encode(password), nickname, Role.USER));
-		// 점유 표가 유일성의 기준이다. 남의 것이면 트랜잭션을 되돌린다. B506·B507은 그 주인으로 가른다 (T040)
+		// 점유 표가 유일성의 기준이다. 남의 것이면 트랜잭션을 되돌린다.
+		// 위 확인과 이 사이에 함께 가입한 경우다. 점유 저장이 실패한 세션은 다시 조회하지 않는다(Hibernate는 예외 뒤
+		// flush를 보장하지 않는다). 그래서 주인을 다시 찾지 않고 B506으로 알린다
 		if (!emailClaims.claim(user.getId(), email)) {
-			throw emailClaims.ownerOf(email).map(EmailSignupService::emailTaken)
-				.orElseGet(() -> new ServiceException(ErrorCode.EMAIL_ALREADY_REGISTERED));
+			throw new ServiceException(ErrorCode.EMAIL_ALREADY_REGISTERED);
 		}
 		saveUserEmail(new UserEmail(user.getId(), email, verifiedAt));
 		memberSignupSupport.saveProfile(user.getId(), nickname, lastAttempt);
