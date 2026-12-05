@@ -5,6 +5,7 @@ import java.net.URI;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -142,6 +143,15 @@ public class ApiOAuthController {
 		oauthCookies.clearLink(httpResponse);
 		String bodyRefreshToken = refreshTokenTransport.write(httpRequest, httpResponse, tokens);
 		return ResponseEntity.ok(AuthRefreshResponse.from(tokens, bodyRefreshToken));
+	}
+
+	@Operation(summary = "연동 버리기",
+		description = "oauth_link 쿠키를 지운다. 연동 화면의 취소가 부른다. 연결도 회원도 만들지 않는다 (010 FR-016, US6-AC7)",
+		responses = @ApiResponse(responseCode = "204", description = "지움(쿠키가 없어도 같다)"))
+	@DeleteMapping("/link")
+	public ResponseEntity<Void> discardLink(HttpServletResponse httpResponse) {
+		oauthCookies.clearLink(httpResponse);
+		return ResponseEntity.noContent().build();
 	}
 
 	private static ResponseEntity<Void> redirect(String location) {

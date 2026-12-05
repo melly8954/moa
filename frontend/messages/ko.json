@@ -179,8 +179,11 @@
       "title": "{providers}로 가입된 계정에 아이디·비밀번호를 더해요",
       "description": "이 계정에 로그인할 아이디와 비밀번호를 정해 주세요. 닉네임과 약관 동의는 그대로예요.",
       "account": "계정",
-      "submit": "아이디·비밀번호 더하기",
+      "submit": "이 계정에 연동하기",
       "expired": "인증 시간이 지났거나 지금은 더할 수 없는 계정이에요. 처음부터 다시 해 주세요.",
+      "notice": "이 이메일로 {providers}로 가입한 계정이 이미 있어요 ({account}). 새 계정을 만들지 않고 이 계정에 아이디·비밀번호 로그인을 연동해요.",
+      "notMine": "내 계정이 아니에요",
+      "linked": "{providers} 계정과 연동됐어요. 이제 두 방법으로 로그인할 수 있어요",
       "providers": {
         "GOOGLE": "구글",
         "DISCORD": "디스코드"
@@ -236,11 +239,13 @@
     "loginId": "아이디",
     "password": "비밀번호",
     "passwordRequired": "비밀번호를 입력해 주세요.",
-    "submit": "연결하고 로그인",
+    "submit": "연동하고 로그인",
     "forgotPassword": "비밀번호를 잊었어요",
     "cancel": "취소",
     "restart": "연결할 수 없어요. 처음부터 다시 로그인해 주세요.",
     "backToSignIn": "로그인 화면으로",
+    "notice": "이 이메일로 가입한 moa 계정({loginId})이 있어요. 비밀번호를 한 번 입력하면 {provider} 계정을 연동해요.",
+    "linked": "{provider} 계정과 연동됐어요. 이제 두 방법으로 로그인할 수 있어요",
     "providers": {
       "GOOGLE": "구글",
       "DISCORD": "디스코드"

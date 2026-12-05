@@ -35,6 +35,8 @@ public class LoginFailureService {
 
 	public static final int MAX_FAILURES = 5;
 	public static final Duration LOCK_DURATION = Duration.ofMinutes(15);
+	/** 정리기가 남기는 기간 (FR-021) */
+	static final Duration RETENTION = Duration.ofDays(1);
 	/** tb_login_failure.login_key 길이 */
 	private static final int KEY_LENGTH = 50;
 	/** 비밀번호를 맞힌 뒤의 실패 (관리자 잠금, 탈퇴 유예, 파기 대기). 비밀번호 맞히기가 아니므로 실패 기록을 지운다 (R7 순서 3) */
@@ -128,6 +130,11 @@ public class LoginFailureService {
 	/** 비밀번호를 맞혔거나 재설정으로 비밀번호를 바꿨다. 실패 횟수와 임시 잠금을 푼다 (R7 순서 3, FR-016) */
 	public void clear(String loginId) {
 		loginFailureWriter.delete(keyOf(loginId));
+	}
+
+	/** 정리기 (FR-021, research R11): 마지막 시도 뒤 1일 지난 실패 기록을 지운다. 지운 건수 */
+	public int deleteStale(LocalDateTime now) {
+		return loginFailureWriter.deleteLastFailedBefore(now.minus(RETENTION));
 	}
 
 	private static ServiceException locked(LocalDateTime lockedUntil) {

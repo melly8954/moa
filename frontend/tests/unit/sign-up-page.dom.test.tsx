@@ -115,6 +115,26 @@ describe("이메일 가입 1단계", () => {
     expect(screen.getByRole("button", { name: "확인" })).toBeDisabled()
   })
 
+  it("US2-AC5 틀린 코드를 넣으면 남은 시도 횟수가 보인다", async () => {
+    emailSignup.verifyCode.mockRejectedValue(apiError("B501", { remainingAttempts: 3 }))
+    await requestCode()
+    await typeCode("000000")
+    await userEvent.click(screen.getByRole("button", { name: "확인" }))
+
+    expect(await screen.findByText("인증 코드가 맞지 않아요. 3번 더 시도할 수 있어요.")).toBeInTheDocument()
+  })
+
+  it("US5-AC5 코드를 맞혔는데 그사이 회원 이메일로 쓰이면(B506) 안내와 찾기·로그인 링크가 보인다", async () => {
+    emailSignup.verifyCode.mockRejectedValue(apiError("B506"))
+    await requestCode()
+    await typeCode("123456")
+    await userEvent.click(screen.getByRole("button", { name: "확인" }))
+
+    expect(await screen.findByText(/이미 가입된 이메일이에요./)).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "아이디·비밀번호 찾기" })).toHaveAttribute("href", "/sign-in/find")
+    expect(router.push).not.toHaveBeenCalled()
+  })
+
   it("US2-AC2 코드를 받은 지 60초 안에는 다시 받기 단추가 꺼져 있고 남은 초가 보인다", async () => {
     await requestCode()
 

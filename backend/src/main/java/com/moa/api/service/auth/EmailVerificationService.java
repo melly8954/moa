@@ -33,6 +33,9 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class EmailVerificationService {
 
+	/** 정리기가 남기는 기간 (FR-021) */
+	static final Duration RETENTION = Duration.ofDays(1);
+
 	private final EmailVerificationReader emailVerificationReader;
 	private final EmailVerificationWriter emailVerificationWriter;
 	private final EmailHasher emailHasher;
@@ -189,6 +192,11 @@ public class EmailVerificationService {
 	/** 메일을 보내지 못했다. 발송 제한에 세지 않는다 */
 	public void markSendFailed(Long verificationId) {
 		emailVerificationWriter.markSendFailed(verificationId);
+	}
+
+	/** 정리기 (FR-021, research R11): 만료됐거나 쓴 지 1일 지난 인증 코드 행을 지운다. 지운 건수 */
+	public int deleteFinished(LocalDateTime now) {
+		return emailVerificationWriter.deleteFinishedBefore(now.minus(RETENTION));
 	}
 
 	private void requireEnabled() {

@@ -8,11 +8,14 @@ import { renderWithIntl } from "../intl"
 
 // moa: 소셜 계정에 아이디·비밀번호 더하기 (specs/019-basic-signup FR-025, contracts/screens.md, tasks T070)
 // 계정이 바뀌는지는 EmailSignupAcceptanceTest(US5-AC8~AC10)가 본다. 여기서는 화면에 보이는 것과 이동만 본다
+// 2026-12-05: 단추 이름을 "아이디·비밀번호 더하기" → "이 계정에 연동하기"로 바꿨다 (spec 019 US5-AC7 변경, 사용자 승인)
 const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }))
-const emailSignup = vi.hoisted(() => ({ addCredentials: vi.fn() }))
+const emailSignup = vi.hoisted(() => ({ addCredentials: vi.fn(), discardTicket: vi.fn() }))
+const toast = vi.hoisted(() => ({ success: vi.fn() }))
 const landing = vi.hoisted(() => ({ fetchLandingPath: vi.fn() }))
 
 vi.mock("next/navigation", () => ({ useRouter: () => router }))
+vi.mock("sonner", () => ({ toast }))
 vi.mock("@/components/shell/landing", () => landing)
 vi.mock("@/api", () => ({
   api: { v1: { emailSignup, auth: { refresh: () => Promise.reject(new Error("no session")) } } },
@@ -31,7 +34,7 @@ async function fill(loginId = "kim_user", password = "moa12345") {
   await userEvent.type(screen.getByLabelText("비밀번호 확인"), password)
 }
 
-const submit = () => userEvent.click(screen.getByRole("button", { name: "아이디·비밀번호 더하기" }))
+const submit = () => userEvent.click(screen.getByRole("button", { name: "이 계정에 연동하기" }))
 
 describe("소셜 계정에 아이디·비밀번호 더하기", () => {
   beforeEach(() => {
@@ -94,5 +97,39 @@ describe("소셜 계정에 아이디·비밀번호 더하기", () => {
     renderWithIntl(<AddCredentialsPage />)
 
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/sign-up"))
+  })
+
+  it("US5-AC7 맨 위 안내 상자에 그 제공자로 가입한 계정이 이미 있고 새 계정 대신 연동한다는 것이 보인다", () => {
+    renderWithIntl(<AddCredentialsPage />)
+
+    expect(
+      screen.getByText(
+        "이 이메일로 구글로 가입한 계정이 이미 있어요 (모아킴#0421). 새 계정을 만들지 않고 이 계정에 아이디·비밀번호 로그인을 연동해요.",
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('US5-AC7 "내 계정이 아니에요"를 누르면 아무것도 바꾸지 않고 가입 인증 쿠키와 저장한 값을 지우고 로그인 화면으로 간다', async () => {
+    emailSignup.discardTicket.mockResolvedValue(undefined)
+    renderWithIntl(<AddCredentialsPage />)
+
+    const notMine = screen.getByRole("link", { name: "내 계정이 아니에요" })
+    expect(notMine).toHaveAttribute("href", "/sign-in")
+    await userEvent.click(notMine)
+
+    expect(emailSignup.discardTicket).toHaveBeenCalledTimes(1)
+    expect(emailSignup.addCredentials).not.toHaveBeenCalled()
+    expect(sessionStorage.getItem("moa.signUp.email")).toBeNull()
+    expect(sessionStorage.getItem("moa.signUp.credentialTarget")).toBeNull()
+  })
+
+  it("US5-AC8 연동하면 첫 화면에서 그 제공자 계정과 연동됐다는 토스트가 보인다", async () => {
+    emailSignup.addCredentials.mockResolvedValue({ accessToken: "new-token" })
+    landing.fetchLandingPath.mockResolvedValue("/home")
+    await fill()
+    await submit()
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/home"))
+    expect(toast.success).toHaveBeenCalledWith("구글 계정과 연동됐어요. 이제 두 방법으로 로그인할 수 있어요")
   })
 })

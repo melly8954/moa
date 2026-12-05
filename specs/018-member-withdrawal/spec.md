@@ -186,7 +186,7 @@
 
 - **FR-013**: 스스로 탈퇴하고 유예 기간이 끝난 회원(과 FR-019의 회원)은 끝난 때부터 5일 안에 `docs/privacy.md` "탈퇴 회원 파기"대로 파기해야 한다(MUST). 정리는 매일 새벽에 돈다
   - 회원 행(`tb_user`)은 남기고 개인정보 열(아이디, 비밀번호, 이름 등)을 지운다. 상태는 탈퇴로 남는다
-  - 그 회원만 쓰는 행은 지운다: `tb_user_profile`, `tb_user_profile_play_time`, `tb_user_game_profile`, `tb_user_social_account`, `tb_user_terms_agreement`와 `docs/privacy.md`가 함께 적은 알림, 공지 확인, 푸시 구독, 리프레시 토큰
+  - 그 회원만 쓰는 행은 지운다: `tb_user_profile`, `tb_user_profile_play_time`, `tb_user_game_profile`, `tb_user_social_account`, `tb_user_terms_agreement`와 `docs/privacy.md`가 함께 적은 알림, 공지 확인, 푸시 구독, 리프레시 토큰. `019-basic-signup` FR-022로 회원 이메일(`tb_user_email`)·이메일 점유(`tb_email_claim`)·그 회원의 인증 코드(`tb_email_verification`)도 지운다 (2026-12-05)
   - 다른 회원과 엮인 글·댓글·파티·메시지와, 보관 기간이 따로 있는 접속 이력·1:1 문의는 이 파기에서 지우지 않는다
   - 한 회원의 파기는 모두 되거나 하나도 되지 않는다. 한 회원이 실패해도 다른 회원은 파기하고, 실패한 회원은 다음 정리가 다시 한다
   - 복구된 회원은 파기하지 않는다. 파기와 복구가 겹치면 하나만 된다

@@ -65,6 +65,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/parties/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 파티 상세
+         * @description 비공개 파티는 멤버만. 없거나 해산했거나 멤버가 아닌 회원의 비공개 파티면 R001
+         */
+        get: operations["get"];
+        /**
+         * 파티 정보 고치기
+         * @description 방장만(A101). 인원이 지금보다 작으면 B109, 차지된 포지션을 빼거나 줄이면 B110, 멤버가 있는 포지션 파티의 게임 바꾸기는 B111
+         */
+        put: operations["modify"];
+        post?: never;
+        /**
+         * 파티 해산
+         * @description 방장만(A101). 멤버와 대기 신청이 사라지고 그 회원들에게 알린다
+         */
+        delete: operations["dissolve"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parties/{id}/join-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 참가 방식 바꾸기
+         * @description 방장만(A101). 승인에서 바뀌면 대기 신청을 모두 취소한다
+         */
+        put: operations["changeJoinPolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications/{id}/read": {
         parameters: {
             query?: never;
@@ -157,7 +205,7 @@ export interface paths {
          * 사용자 하나
          * @description 없으면 R001
          */
-        get: operations["get"];
+        get: operations["get_1"];
         /**
          * 사용자 정보 바꾸기
          * @description 이름. 없으면 R001, 다룰 수 없는 계정(최고 관리자 계정, 나보다 권한이 많은 관리자 계정) A005
@@ -234,7 +282,7 @@ export interface paths {
          * 역할 바꾸기
          * @description 이름·설명·권한을 바꾼다 (코드는 그대로). 없으면 R001, 등록되지 않은 권한 V001, 다룰 수 없는 역할·권한 A005. moa: 최고 관리자 역할은 B001
          */
-        put: operations["modify"];
+        put: operations["modify_1"];
         post?: never;
         /**
          * 역할 지우기
@@ -257,12 +305,12 @@ export interface paths {
          * 팝업 하나
          * @description 없으면 R001
          */
-        get: operations["get_1"];
+        get: operations["get_2"];
         /**
          * 팝업 고치기
          * @description 모든 칸을 바꾼다. 없으면 R001
          */
-        put: operations["modify_1"];
+        put: operations["modify_2"];
         post?: never;
         /**
          * 팝업 지우기
@@ -305,12 +353,12 @@ export interface paths {
          * 공지 하나
          * @description 없으면 R001
          */
-        get: operations["get_2"];
+        get: operations["get_3"];
         /**
          * 공지 고치기
          * @description 제목과 본문. 상태와 게시 시각은 그대로다. 없으면 R001
          */
-        put: operations["modify_2"];
+        put: operations["modify_3"];
         post?: never;
         /**
          * 공지 지우기
@@ -354,7 +402,7 @@ export interface paths {
          * 메뉴 바꾸기
          * @description 없는 메뉴 R001, 그 밖의 오류는 만들기와 같다. 자기 자신을 부모로, 하위 메뉴가 있는 메뉴의 대상 바꾸기 B001
          */
-        put: operations["modify_3"];
+        put: operations["modify_4"];
         post?: never;
         /**
          * 메뉴 지우기
@@ -437,12 +485,12 @@ export interface paths {
          * FAQ 하나
          * @description 없으면 R001
          */
-        get: operations["get_3"];
+        get: operations["get_4"];
         /**
          * FAQ 고치기
          * @description 모든 칸을 바꾼다. 없으면 R001, 분류를 바꿀 때 고를 수 없는 분류면 V001
          */
-        put: operations["modify_4"];
+        put: operations["modify_5"];
         post?: never;
         /**
          * FAQ 지우기
@@ -589,12 +637,12 @@ export interface paths {
          * 배너 하나
          * @description 없으면 R001
          */
-        get: operations["get_4"];
+        get: operations["get_5"];
         /**
          * 배너 고치기
          * @description 모든 칸을 바꾼다. 빠진 이미지는 정리된다. 없으면 R001
          */
-        put: operations["modify_5"];
+        put: operations["modify_6"];
         post?: never;
         /**
          * 배너 지우기
@@ -666,6 +714,218 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/parties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 모집 페이지
+         * @description 모집 중인 공개·승인 파티만 최신순. 모드만 주고 게임이 없으면 V001
+         */
+        get: operations["getPage"];
+        put?: never;
+        /**
+         * 파티 만들기
+         * @description 만든 회원이 방장이다. 칸이 잘못되면 V001, 이미 파티에 속하면 B103, 관리자 계정은 A103
+         */
+        post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parties/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 모집 다시 열기
+         * @description 방장만(A101). 정원이 찼으면 B101
+         */
+        post: operations["reopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parties/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 메시지 목록
+         * @description 오래된 것부터. before가 있으면 그 앞, after가 있으면 그 뒤(다시 연결된 뒤), 둘 다 없으면 마지막 size개. 멤버가 아니면 A102, 해산했으면 R001
+         */
+        get: operations["getPage_1"];
+        put?: never;
+        /**
+         * 메시지 보내기
+         * @description 1~500자. 커밋 뒤 파티 주소로 보낸다. 멤버가 아니면 A102, 해산했으면 R001
+         */
+        post: operations["send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parties/{id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 공개 파티 참가
+         * @description B101 정원, B102 마감, B103 이미 속함, B104 참가 제한, B105 포지션 참, B106 포지션 필요, B112 공개가 아님, A103 관리자 계정
+         */
+        post: operations["join"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parties/{id}/join-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 신청 목록
+         * @description 방장만(A101). 대기 중인 것만 신청순
+         */
+        get: operations["getPending"];
+        put?: never;
+        /**
+         * 참가 신청
+         * @description 승인 파티만(B112). B101 정원, B102 마감, B103 이미 속함, B104 참가 제한, B105·B106 포지션, B108 대기 중인 신청 있음
+         */
+        post: operations["apply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parties/{id}/join-requests/{joinRequestId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 신청 거절
+         * @description 방장만(A101). 그 회원은 이 파티에 다시 들어오지 못한다. 대기 중이 아니면 R001
+         */
+        post: operations["reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parties/{id}/join-requests/{joinRequestId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 신청 승인
+         * @description 방장만(A101). 마감 중에도 자리가 있으면 된다. B101 정원, B105 포지션 참, B103 그사이 다른 파티에 들어감, 대기 중이 아니면 R001
+         */
+        post: operations["approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parties/{id}/invite-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 초대 코드 새로 만들기
+         * @description 방장만(A101). 이전 코드와 링크는 더 쓰지 못한다
+         */
+        post: operations["regenerateInviteCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parties/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 모집 마감
+         * @description 방장만(A101). 자리가 나도 저절로 다시 열리지 않는다
+         */
+        post: operations["close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parties/invites/{code}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 초대 코드로 입장
+         * @description 참가 방식과 상관없이 바로 멤버가 된다. B107 유효하지 않은 초대, 그 밖의 오류는 참가와 같다
+         */
+        post: operations["joinByInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications/push-subscriptions": {
         parameters: {
             query?: never;
@@ -703,7 +963,7 @@ export interface paths {
          * 문의 쓰기
          * @description 첨부는 본문 이미지 올리기로 받은 주소, 다섯 장까지. 고를 수 없는 분류나 올리지 않은 이미지면 V001
          */
-        post: operations["create"];
+        post: operations["create_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -724,6 +984,86 @@ export interface paths {
          * @description 리프레시 토큰으로 액세스 토큰을 다시 받는다. 리프레시 토큰도 새 것으로 바뀐다
          */
         post: operations["refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/sign-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 계정 만들기
+         * @description email_signup 쿠키의 이메일로 회원을 만들고 로그인시킨다. 응답은 로그인과 같다. 성공하면 email_signup 쿠키를 지운다
+         */
+        post: operations["signUp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/sign-up/email-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 코드 받기
+         * @description 새 이메일과 아이디·비밀번호를 더할 수 있는 소셜 회원 이메일이면 코드 메일, 그 밖에 이미 쓰이면(회원 이메일·탈퇴 유예·더할 수 없는 회원) 안내 메일을 보낸다. 응답은 같다 (FR-005)
+         */
+        post: operations["requestCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/sign-up/email-codes/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 코드 확인
+         * @description 맞으면 email_signup 쿠키(30분)를 심고 다음 화면(next)을 알린다. 다음 화면은 코드를 맞힌 시점의 이메일 주인으로 정한다
+         */
+        post: operations["verifyCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/sign-up/credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 소셜 계정에 아이디·비밀번호 더하기
+         * @description 코드 확인의 next가 ADD_CREDENTIALS일 때 그 소셜 회원에 아이디·비밀번호와 회원 이메일을 더하고 로그인시킨다. 새 회원을 만들지 않는다. 성공하면 email_signup 쿠키를 지운다 (FR-025)
+         */
+        post: operations["addCredentials"];
         delete?: never;
         options?: never;
         head?: never;
@@ -754,6 +1094,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/password-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 새 비밀번호 저장
+         * @description password_reset 쿠키의 회원 비밀번호를 바꾸고, 다른 기기 로그인을 모두 끊고, 비밀번호 변경 요구를 푼다. 성공하면 쿠키를 지운다
+         */
+        post: operations["reset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/password-reset/email-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 코드 받기
+         * @description 재설정할 수 있는 회원이면 코드 메일을 보낸다. 응답은 계정 유무와 같다 (FR-014)
+         */
+        post: operations["requestCode_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/password-reset/email-codes/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 코드 확인
+         * @description 맞으면 아이디를 주고 password_reset 쿠키(30분)를 심는다
+         */
+        post: operations["verifyCode_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/oauth/sign-up": {
         parameters: {
             query?: never;
@@ -767,7 +1167,31 @@ export interface paths {
          * 가입
          * @description oauth_signup 쿠키의 소셜 계정으로 닉네임·약관 동의를 받아 회원을 만들고 로그인시킨다. 응답은 로그인과 같다. 성공하면 oauth_signup 쿠키를 지운다
          */
-        post: operations["signUp"];
+        post: operations["signUp_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/oauth/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 연동 대기
+         * @description oauth_link 쿠키가 가리키는 계정의 아이디와 제공자. 연동 화면이 보인다. 이메일은 싣지 않는다 (010 FR-016)
+         */
+        get: operations["linkPending"];
+        put?: never;
+        /**
+         * 연동
+         * @description oauth_link 쿠키의 계정 비밀번호를 한 번 맞히면 소셜 계정을 그 계정에 잇고 로그인시킨다. 비밀번호 실패는 아이디·비밀번호 로그인과 합쳐 센다(019 임시 잠금). 성공하면 oauth_link 쿠키를 지운다 (010 FR-016)
+         */
+        post: operations["link"];
         delete?: never;
         options?: never;
         head?: never;
@@ -831,7 +1255,7 @@ export interface paths {
          * 사용자 만들기
          * @description 임시 비밀번호로 만들고 응답에 한 번만 보인다. 아이디 형식 V001, 중복 R002. moa: 계정 종류 ADMIN(관리자 계정)도 사용자 관리 권한으로 만든다
          */
-        post: operations["create_1"];
+        post: operations["create_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -895,7 +1319,7 @@ export interface paths {
          * 역할 만들기
          * @description 코드 형식·등록되지 않은 권한 V001, 내가 가지지 않은 권한 A005, 코드 중복 R002
          */
-        post: operations["create_2"];
+        post: operations["create_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -983,7 +1407,7 @@ export interface paths {
          * 팝업 등록
          * @description 내용은 걸러 저장한다. 끝 일시가 시작보다 앞이면 V001
          */
-        post: operations["create_3"];
+        post: operations["create_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1027,7 +1451,7 @@ export interface paths {
          * 공지 만들기
          * @description publish=true면 바로 게시, 아니면 임시 저장. 본문은 걸러 저장한다
          */
-        post: operations["create_4"];
+        post: operations["create_5"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1088,7 +1512,7 @@ export interface paths {
          * 메뉴 만들기
          * @description 등록되지 않았거나 대상이 다른 연결 화면·공개 범위 V001, 없는 부모 R001, 3단계가 되는 부모 B001
          */
-        post: operations["create_5"];
+        post: operations["create_6"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1132,7 +1556,7 @@ export interface paths {
          * FAQ 등록
          * @description 답은 걸러 저장한다. 200개면 B301, 고를 수 없는 분류면 V001 (칸 categoryCode)
          */
-        post: operations["create_6"];
+        post: operations["create_7"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1218,7 +1642,7 @@ export interface paths {
          * 배너 등록
          * @description 이미지는 rich-text 이미지 올리기로 받은 주소. GIF, 없는 이미지, 끝 일시가 시작보다 앞이면 V001
          */
-        post: operations["create_7"];
+        post: operations["create_8"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1345,6 +1769,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/parties/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 내 파티
+         * @description 지금 속한 파티와 대기 중인 신청. 관리자 계정은 A103
+         */
+        get: operations["me_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parties/invites/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 초대 미리보기
+         * @description 로그인 없이 연다. 없는 코드, 바뀐 코드, 해산한 파티면 B107
+         */
+        get: operations["getInvite"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications": {
         parameters: {
             query?: never;
@@ -1356,7 +1820,7 @@ export interface paths {
          * 내 알림 목록
          * @description 최신순 페이징. 벨 펼침은 size=10
          */
-        get: operations["getPage"];
+        get: operations["getPage_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1413,7 +1877,7 @@ export interface paths {
          * 공지 목록
          * @description 게시한 공지만. 고정 먼저, 그다음 게시 최신순
          */
-        get: operations["getPage_1"];
+        get: operations["getPage_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1433,7 +1897,7 @@ export interface paths {
          * 공지 하나
          * @description 게시한 공지만. 임시 저장·지운 공지·없는 공지는 R001
          */
-        get: operations["get_5"];
+        get: operations["get_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1493,7 +1957,7 @@ export interface paths {
          * 내 메뉴
          * @description 사용 중인 관리 메뉴 트리 (2단계, moa: 대상 ADMIN만). moa: 관리자 계정은 권한과 상관없이 모두 받고 메뉴마다 accessible(연결 화면의 권한이 있는가)을 받는다. 회원은 빈 목록이다. 하위 메뉴가 없는 묶음 메뉴는 빠진다 (specs/001-admin-menus FR-002, 2026-11-22)
          */
-        get: operations["me_1"];
+        get: operations["me_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1553,7 +2017,7 @@ export interface paths {
          * 내 문의 하나
          * @description 없거나 남의 문의면 R001
          */
-        get: operations["get_6"];
+        get: operations["get_7"];
         put?: never;
         post?: never;
         /**
@@ -1638,6 +2102,26 @@ export interface paths {
          * @description 선택 상자 등에 쓴다. includeDisabled=true면 사용 안 함 코드도 enabled=false로 준다 (예전 데이터의 코드 이름을 보일 때). 그룹이 없으면 R001. moa: 그룹이 꺼져 있으면 빈 목록이다 (includeDisabled=true면 그대로 준다, specs/004-admin-codes FR-008)
          */
         get: operations["getCodes_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/sign-up/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 이메일 가입을 쓸 수 있는지
+         * @description 메일이 꺼진 환경(app.mail.sender = off)이면 false (FR-018)
+         */
+        get: operations["availability"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1757,7 +2241,7 @@ export interface paths {
          * 파기 이력 목록
          * @description 최신순. 조건(target, from, to)은 모두 선택이고 함께 주면 AND. from이 to보다 늦으면 V001
          */
-        get: operations["getPage_2"];
+        get: operations["getPage_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1797,7 +2281,7 @@ export interface paths {
          * 접속 이력 목록
          * @description 최신순. 조건(userId, loginId, success, from, to)은 모두 선택이고 함께 주면 AND. from이 to보다 늦으면 V001
          */
-        get: operations["getPage_3"];
+        get: operations["getPage_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1837,7 +2321,7 @@ export interface paths {
          * 문의 하나
          * @description 없으면 R001
          */
-        get: operations["get_7"];
+        get: operations["get_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1861,6 +2345,66 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parties/{id}/members/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * 멤버 내보내기
+         * @description 방장만(A101). 그 회원은 이 파티에 다시 들어오지 못한다. 멤버가 아니면 R001, 자기 자신이면 B113
+         */
+        delete: operations["kick"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parties/{id}/members/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * 파티 나가기
+         * @description 방장이면 가장 먼저 들어온 멤버가 잇고, 마지막이면 해산한다. 멤버가 아니면 A102
+         */
+        delete: operations["leave"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parties/{id}/join-requests/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * 내 신청 취소
+         * @description 대기 중인 내 신청이 없으면 R001
+         */
+        delete: operations["cancel"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2003,6 +2547,201 @@ export interface components {
              * @description 다음에 닉네임을 바꿀 수 있는 시각. 지금 바꿀 수 있으면 null
              */
             nicknameChangeableAt?: string;
+        };
+        /** @description 파티 정보 고치기 (specs/008-party US7-AC1, US10-AC10). 모든 칸을 보낸 값으로 바꾼다 */
+        PartyModifyRequest: {
+            /**
+             * @description 게임 코드 (GAME)
+             * @example LOL
+             */
+            gameCode: string;
+            /** @description 모드 코드 (<게임>_MODE) */
+            modeCode: string;
+            /** @description 최소 티어 코드 (<게임>_TIER) */
+            tierMinCode: string;
+            /** @description 최대 티어 코드 (<게임>_TIER) */
+            tierMaxCode: string;
+            /** @description 제목 1~50자 */
+            title: string;
+            /** @description 소개 0~1000자 */
+            description: string;
+            /**
+             * Format: int32
+             * @description 모집 인원 (방장 포함) 2~10. 포지션 조건이 있으면 쓰지 않고 자리의 합으로 정한다
+             */
+            capacity: number;
+            /** @description 모집할 포지션. 비우면 포지션 조건이 없다 */
+            positions: components["schemas"]["PartyPositionRequest"][];
+            /** @description 방장 포지션. 포지션 조건이 있으면 필요하다 */
+            hostPositionCode: string;
+        };
+        /** @description 모집할 포지션과 자리 수 */
+        PartyPositionRequest: {
+            /**
+             * @description 포지션 코드 (<게임>_POSITION)
+             * @example JUNGLE
+             */
+            positionCode: string;
+            /**
+             * Format: int32
+             * @description 자리 수. 롤은 늘 1
+             * @example 1
+             */
+            slots: number;
+        };
+        /** @description 파티 상세 */
+        PartyDetailResponse: {
+            /**
+             * Format: int64
+             * @description 파티 ID
+             */
+            id: number;
+            /** @description 게임 코드 */
+            gameCode: string;
+            /** @description 모드 코드 */
+            modeCode: string;
+            /** @description 제목 */
+            title: string;
+            /**
+             * @description 참가 방식
+             * @enum {string}
+             */
+            joinPolicy: "OPEN" | "APPROVAL" | "PRIVATE";
+            /**
+             * Format: int32
+             * @description 현재 인원
+             */
+            memberCount: number;
+            /**
+             * Format: int32
+             * @description 모집 인원 (방장 포함)
+             */
+            capacity: number;
+            /** @description 빈 포지션 */
+            openPositions: components["schemas"]["PartyOpenPositionResponse"][];
+            /** @description 최소 티어 코드 */
+            tierMinCode: string;
+            /** @description 최대 티어 코드 */
+            tierMaxCode: string;
+            /** @description 방장 */
+            host: components["schemas"]["PartyUserResponse"];
+            /**
+             * Format: date-time
+             * @description 만든 시각
+             */
+            createdAt: string;
+            /** @description 소개 */
+            description: string;
+            /**
+             * @description 모집 상태
+             * @enum {string}
+             */
+            status: "RECRUITING" | "CLOSED";
+            /** @description 방장이 직접 마감했는지 */
+            closedByHost: boolean;
+            /** @description 포지션 조건을 걸었는지 */
+            positionEnabled: boolean;
+            /** @description 포지션 자리와 차지한 수 */
+            positions: components["schemas"]["PartyPositionResponse"][];
+            /** @description 멤버. 들어온 순서 */
+            members: components["schemas"]["PartyMemberResponse"][];
+            /** @description 보는 회원과의 관계 */
+            me: components["schemas"]["PartyMeResponse"];
+            /** @description 초대 코드와 링크. 멤버에게만 있다 */
+            invite: components["schemas"]["PartyInviteResponse"];
+        };
+        /** @description 초대 코드와 링크 (specs/008-party US4-AC1). 멤버에게만 보인다 */
+        PartyInviteResponse: {
+            /**
+             * @description 초대 코드 8자
+             * @example K7Q2M9XA
+             */
+            code: string;
+            /**
+             * @description 초대 링크 (화면 경로). 앞의 주소는 화면이 붙인다
+             * @example /invite/K7Q2M9XA
+             */
+            url: string;
+        };
+        /** @description 보는 회원과 파티의 관계 */
+        PartyMeResponse: {
+            /**
+             * @description 관계. 로그인하지 않았으면 NONE
+             * @enum {string}
+             */
+            relation: "NONE" | "MEMBER" | "HOST" | "PENDING" | "BANNED";
+            /**
+             * Format: int64
+             * @description 내 대기 신청 ID. relation이 PENDING일 때만
+             */
+            joinRequestId: number;
+        };
+        /** @description 파티 멤버 */
+        PartyMemberResponse: {
+            /**
+             * Format: int64
+             * @description 회원 ID
+             */
+            userId: number;
+            /** @description 표시 이름 (닉네임) */
+            displayName: string;
+            /**
+             * @description 역할
+             * @enum {string}
+             */
+            role: "HOST" | "MEMBER";
+            /** @description 차지한 포지션. 포지션 조건이 없으면 null */
+            positionCode: string;
+            /** @description 본인이 적은 티어 (선택) */
+            tierCode: string;
+            /**
+             * Format: date-time
+             * @description 들어온 시각
+             */
+            joinedAt: string;
+        };
+        /** @description 빈자리가 남은 포지션 */
+        PartyOpenPositionResponse: {
+            /** @description 포지션 코드 */
+            positionCode: string;
+            /**
+             * Format: int32
+             * @description 남은 자리 수
+             */
+            remaining: number;
+        };
+        /** @description 포지션 자리와 차지한 수 */
+        PartyPositionResponse: {
+            /** @description 포지션 코드 */
+            positionCode: string;
+            /**
+             * Format: int32
+             * @description 자리 수 (방장 자리 포함)
+             */
+            slots: number;
+            /**
+             * Format: int32
+             * @description 그 포지션의 멤버 수
+             */
+            filled: number;
+        };
+        /** @description 파티 회원 */
+        PartyUserResponse: {
+            /**
+             * Format: int64
+             * @description 회원 ID
+             */
+            userId: number;
+            /** @description 표시 이름 (닉네임). 탈퇴한 회원은 "탈퇴한 회원" */
+            displayName: string;
+        };
+        /** @description 참가 방식 바꾸기 (specs/008-party US7-AC2~AC4) */
+        PartyJoinPolicyRequest: {
+            /**
+             * @description 참가 방식
+             * @enum {string}
+             */
+            joinPolicy: "OPEN" | "APPROVAL" | "PRIVATE";
         };
         /** @description 사용자 역할 바꾸기 요청 */
         UserRoleReplaceRequest: {
@@ -2774,6 +3513,94 @@ export interface components {
              */
             url: string;
         };
+        /** @description 파티 만들기 (specs/008-party US1, US10) */
+        PartyCreateRequest: {
+            /**
+             * @description 게임 코드 (GAME)
+             * @example LOL
+             */
+            gameCode: string;
+            /** @description 모드 코드 (<게임>_MODE) */
+            modeCode: string;
+            /** @description 최소 티어 코드 (<게임>_TIER) */
+            tierMinCode: string;
+            /** @description 최대 티어 코드 (<게임>_TIER) */
+            tierMaxCode: string;
+            /** @description 제목 1~50자 */
+            title: string;
+            /** @description 소개 0~1000자 */
+            description: string;
+            /**
+             * Format: int32
+             * @description 모집 인원 (방장 포함) 2~10. 포지션 조건이 있으면 쓰지 않고 자리의 합으로 정한다
+             */
+            capacity: number;
+            /**
+             * @description 참가 방식
+             * @enum {string}
+             */
+            joinPolicy: "OPEN" | "APPROVAL" | "PRIVATE";
+            /** @description 모집할 포지션. 비우면 포지션 조건이 없다 */
+            positions: components["schemas"]["PartyPositionRequest"][];
+            /** @description 방장 포지션. 포지션 조건이 있으면 필요하다. positions에 없으면 1자리를 더한다 (롤) */
+            hostPositionCode: string;
+        };
+        /** @description 채팅 보내기 (specs/008-party US9) */
+        PartyMessageCreateRequest: {
+            /** @description 내용 1~500자. 글자만 */
+            content: string;
+        };
+        /** @description 파티 메시지 */
+        PartyMessageResponse: {
+            /**
+             * Format: int64
+             * @description 메시지 ID (커서)
+             */
+            id: number;
+            /**
+             * @description 종류
+             * @enum {string}
+             */
+            type: "CHAT" | "SYSTEM";
+            /** @description 보낸 회원. SYSTEM이면 null */
+            sender: components["schemas"]["PartyUserResponse"];
+            /** @description 내용. SYSTEM이면 null */
+            content: string;
+            /**
+             * @description 안내 종류. CHAT이면 null
+             * @enum {string}
+             */
+            systemEvent: "JOINED" | "LEFT" | "KICKED" | "HOST_CHANGED";
+            /** @description 안내의 대상 회원. CHAT이면 null */
+            subject: components["schemas"]["PartyUserResponse"];
+            /**
+             * Format: date-time
+             * @description 보낸 시각
+             */
+            sentAt: string;
+        };
+        /** @description 참가·초대 입장 (specs/008-party US3, US4, US10). 조건이 없는 파티면 비워 보낸다 */
+        PartyMemberCreateRequest: {
+            /** @description 고른 빈 포지션. 포지션 조건이 있으면 필요하다 */
+            positionCode: string;
+            /** @description 내 티어 (선택). 범위 밖이어도 막지 않는다 */
+            tierCode: string;
+        };
+        /** @description 승인 파티에 참가 신청 (specs/008-party US5). 조건이 없는 파티면 비워 보낸다 */
+        PartyJoinRequestCreateRequest: {
+            /** @description 고른 빈 포지션. 포지션 조건이 있으면 필요하다 */
+            positionCode: string;
+            /** @description 내 티어 (선택) */
+            tierCode: string;
+        };
+        /** @description 받은 신청 */
+        PartyJoinRequestCreateResponse: {
+            /**
+             * Format: int64
+             * @description 신청 ID
+             */
+            joinRequestId: number;
+        };
         /** @description 구독 키 (base64url) */
         Keys: {
             p256dh: string;
@@ -2924,6 +3751,116 @@ export interface components {
              */
             version: string;
         };
+        /** @description 아이디·비밀번호 가입 요청 */
+        EmailSignUpRequest: {
+            /**
+             * @description 로그인 아이디. 영문 소문자로 시작하는 4~20자 영문 소문자·숫자·_ (대문자는 소문자로 바꾼다)
+             * @example moa_user
+             */
+            loginId: string;
+            /**
+             * @description 비밀번호. 8~100자, 영문·숫자 각 1개 이상, 아이디와 다름
+             * @example moa12345
+             */
+            password: string;
+            /**
+             * @description 닉네임. 다른 회원과 겹쳐도 된다
+             * @example 모아
+             */
+            nickname: string;
+            /** @description 동의한 약관. SERVICE·PRIVACY 둘 다 현재 버전이어야 한다 */
+            agreements: components["schemas"]["Agreement"][];
+        };
+        /** @description 인증 코드 받기 요청 */
+        EmailCodeRequest: {
+            /**
+             * Format: email
+             * @description 이메일
+             * @example a@b.com
+             */
+            email: string;
+        };
+        /** @description 인증 코드 받기 응답 */
+        EmailCodeResponse: {
+            /**
+             * Format: int64
+             * @description 코드가 유효한 초
+             * @example 600
+             */
+            expiresInSeconds: number;
+            /**
+             * Format: int64
+             * @description 다시 받을 수 있을 때까지 초
+             * @example 60
+             */
+            resendAfterSeconds: number;
+        };
+        /** @description 인증 코드 확인 요청 */
+        EmailCodeVerifyRequest: {
+            /**
+             * Format: email
+             * @description 이메일
+             * @example a@b.com
+             */
+            email: string;
+            /**
+             * @description 메일로 받은 6자리 숫자
+             * @example 123456
+             */
+            code: string;
+        };
+        /** @description 가입 이메일 인증 완료. 다음 화면과 그 화면에 보일 값 */
+        SignUpEmailVerifiedResponse: {
+            /**
+             * @description 인증한 이메일 (공백 제거·소문자)
+             * @example a@b.com
+             */
+            email: string;
+            /**
+             * @description 다음 화면. ACCOUNT: 새 가입 계정 정보, ADD_CREDENTIALS: 소셜 계정에 아이디·비밀번호 더하기 (FR-025)
+             * @example ACCOUNT
+             * @enum {string}
+             */
+            next: "ACCOUNT" | "ADD_CREDENTIALS";
+            /** @description ADD_CREDENTIALS일 때 그 계정의 닉네임 */
+            nickname?: string | null;
+            /**
+             * @description ADD_CREDENTIALS일 때 그 계정의 닉네임 태그
+             * @example 0421
+             */
+            nicknameTag?: string | null;
+            /** @description ADD_CREDENTIALS일 때 연결된 제공자. ACCOUNT면 빈 목록 */
+            providers: "GOOGLE"[];
+        };
+        /** @description 소셜 계정에 아이디·비밀번호 더하기 요청 */
+        EmailCredentialsRequest: {
+            /**
+             * @description 로그인 아이디. 영문 소문자로 시작하는 4~20자 영문 소문자·숫자·_ (대문자는 소문자로 바꾼다)
+             * @example moa_user
+             */
+            loginId: string;
+            /**
+             * @description 비밀번호. 8~100자, 영문·숫자 각 1개 이상, 아이디와 다름
+             * @example moa12345
+             */
+            password: string;
+        };
+        /** @description 새 비밀번호 요청 */
+        PasswordResetRequest: {
+            /**
+             * @description 새 비밀번호. 8~100자, 영문과 숫자를 하나 이상씩
+             * @example moa12345
+             */
+            newPassword: string;
+        };
+        /** @description 재설정 코드 확인 결과 */
+        PasswordResetVerifiedResponse: {
+            /**
+             * @description 아이디
+             * @example moa_user
+             */
+            loginId: string;
+        };
         /** @description 소셜 가입 요청 */
         OAuthSignUpRequest: {
             /**
@@ -2933,6 +3870,11 @@ export interface components {
             nickname: string;
             /** @description 동의한 약관. SERVICE·PRIVACY 둘 다 현재 버전이어야 한다 */
             agreements: components["schemas"]["Agreement"][];
+        };
+        /** @description 로그인 연동 요청 */
+        SocialLinkRequest: {
+            /** @description 연동할 계정의 비밀번호 */
+            password: string;
         };
         /** @description 로그인 요청 */
         AuthLoginRequest: {
@@ -3246,6 +4188,216 @@ export interface components {
             /** @description 아바타 키 (순서대로). 그림은 프론트 /avatars/<키>.svg */
             avatars: string[];
         };
+        /** @description 페이징 응답 */
+        PageResponsePartyListResponse: {
+            /** @description 항목 */
+            content: components["schemas"]["PartyListResponse"][];
+            /**
+             * Format: int32
+             * @description 페이지 번호 (0부터)
+             */
+            page: number;
+            /**
+             * Format: int32
+             * @description 페이지 크기
+             */
+            size: number;
+            /**
+             * Format: int64
+             * @description 전체 항목 수
+             */
+            totalElements: number;
+            /**
+             * Format: int32
+             * @description 전체 페이지 수
+             */
+            totalPages: number;
+        };
+        /** @description 모집 페이지 카드 */
+        PartyListResponse: {
+            /**
+             * Format: int64
+             * @description 파티 ID
+             */
+            id: number;
+            /** @description 게임 코드 */
+            gameCode: string;
+            /** @description 모드 코드 */
+            modeCode: string;
+            /** @description 제목 */
+            title: string;
+            /**
+             * @description 참가 방식
+             * @enum {string}
+             */
+            joinPolicy: "OPEN" | "APPROVAL" | "PRIVATE";
+            /**
+             * Format: int32
+             * @description 현재 인원
+             */
+            memberCount: number;
+            /**
+             * Format: int32
+             * @description 모집 인원 (방장 포함)
+             */
+            capacity: number;
+            /** @description 빈 포지션 */
+            openPositions: components["schemas"]["PartyOpenPositionResponse"][];
+            /** @description 최소 티어 코드 */
+            tierMinCode: string;
+            /** @description 최대 티어 코드 */
+            tierMaxCode: string;
+            /** @description 방장 */
+            host: components["schemas"]["PartyUserResponse"];
+            /**
+             * Format: date-time
+             * @description 만든 시각
+             */
+            createdAt: string;
+        };
+        /** @description 메시지 묶음 */
+        PartyMessagePageResponse: {
+            /** @description 메시지. 오래된 것부터 */
+            items: components["schemas"]["PartyMessageResponse"][];
+            /** @description 이 방향으로 더 있는지 */
+            hasMore: boolean;
+        };
+        /** @description 방장의 신청 목록 한 줄 */
+        PartyJoinRequestListResponse: {
+            /**
+             * Format: int64
+             * @description 신청 ID
+             */
+            joinRequestId: number;
+            /** @description 신청한 회원 */
+            user: components["schemas"]["PartyUserResponse"];
+            /** @description 고른 포지션 */
+            positionCode: string;
+            /** @description 적은 티어 */
+            tierCode: string;
+            /**
+             * Format: date-time
+             * @description 신청 시각
+             */
+            appliedAt: string;
+        };
+        /** @description 내가 속한 파티 */
+        MyPartyCardResponse: {
+            /**
+             * Format: int64
+             * @description 파티 ID
+             */
+            id: number;
+            /** @description 게임 코드 */
+            gameCode: string;
+            /** @description 모드 코드 */
+            modeCode: string;
+            /** @description 제목 */
+            title: string;
+            /**
+             * @description 참가 방식
+             * @enum {string}
+             */
+            joinPolicy: "OPEN" | "APPROVAL" | "PRIVATE";
+            /**
+             * Format: int32
+             * @description 현재 인원
+             */
+            memberCount: number;
+            /**
+             * Format: int32
+             * @description 모집 인원 (방장 포함)
+             */
+            capacity: number;
+            /** @description 빈 포지션 */
+            openPositions: components["schemas"]["PartyOpenPositionResponse"][];
+            /** @description 최소 티어 코드 */
+            tierMinCode: string;
+            /** @description 최대 티어 코드 */
+            tierMaxCode: string;
+            /** @description 방장 */
+            host: components["schemas"]["PartyUserResponse"];
+            /**
+             * Format: date-time
+             * @description 만든 시각
+             */
+            createdAt: string;
+            /**
+             * @description 내 역할
+             * @enum {string}
+             */
+            myRole: "HOST" | "MEMBER";
+        };
+        /** @description 신청한 파티 요약 */
+        MyPartyJoinRequestPartyResponse: {
+            /**
+             * Format: int64
+             * @description 파티 ID
+             */
+            id: number;
+            /** @description 제목 */
+            title: string;
+            /** @description 게임 코드 */
+            gameCode: string;
+        };
+        /** @description 내 대기 신청 */
+        MyPartyJoinRequestResponse: {
+            /**
+             * Format: int64
+             * @description 신청 ID
+             */
+            joinRequestId: number;
+            /** @description 신청한 파티 */
+            party: components["schemas"]["MyPartyJoinRequestPartyResponse"];
+            /** @description 고른 포지션 */
+            positionCode: string;
+            /**
+             * Format: date-time
+             * @description 신청 시각
+             */
+            appliedAt: string;
+        };
+        /** @description 내 파티 */
+        MyPartyResponse: {
+            /** @description 지금 속한 파티. 없으면 null */
+            party: components["schemas"]["MyPartyCardResponse"];
+            /** @description 대기 중인 신청. 신청순 */
+            joinRequests: components["schemas"]["MyPartyJoinRequestResponse"][];
+        };
+        /** @description 초대 미리보기 */
+        PartyInvitePreviewResponse: {
+            /**
+             * Format: int64
+             * @description 파티 ID
+             */
+            id: number;
+            /** @description 게임 코드 */
+            gameCode: string;
+            /** @description 모드 코드 */
+            modeCode: string;
+            /** @description 제목 */
+            title: string;
+            /** @description 방장 */
+            host: components["schemas"]["PartyUserResponse"];
+            /**
+             * Format: int32
+             * @description 현재 인원
+             */
+            memberCount: number;
+            /**
+             * Format: int32
+             * @description 모집 인원 (방장 포함)
+             */
+            capacity: number;
+            /** @description 포지션 자리와 차지한 수 */
+            positions: components["schemas"]["PartyPositionResponse"][];
+            /** @description 보는 회원과의 관계 */
+            me: components["schemas"]["PartyMeResponse"];
+            /** @description 지금 들어올 수 있는지 */
+            joinable: boolean;
+            /** @description 들어올 수 없는 이유의 오류 코드 (B101, B102, B103, B104). 들어올 수 있으면 null */
+            reasonCode: string;
+        };
         /** @description 개인 알림 */
         NotificationResponse: {
             /**
@@ -3257,7 +4409,7 @@ export interface components {
              * @description 종류
              * @enum {string}
              */
-            type: "SYSTEM" | "INQUIRY_ANSWERED";
+            type: "SYSTEM" | "PARTY_APPLIED" | "PARTY_APPROVED" | "PARTY_REJECTED" | "PARTY_HOST_CHANGED" | "PARTY_KICKED" | "PARTY_DISSOLVED" | "INQUIRY_ANSWERED";
             /** @description 제목 */
             title: string;
             /**
@@ -3587,6 +4739,14 @@ export interface components {
              */
             name: string;
         };
+        /** @description 이메일 가입을 쓸 수 있는지 */
+        EmailSignupAvailabilityResponse: {
+            /**
+             * @description 메일이 꺼진 환경이면 false (FR-018)
+             * @example true
+             */
+            emailSignupEnabled: boolean;
+        };
         /** @description 탈퇴한 계정의 복구 안내 */
         RecoveryResponse: {
             /**
@@ -3604,6 +4764,20 @@ export interface components {
              *     ]
              */
             providers: string[];
+        };
+        /** @description 연동 대기. 연동할 계정의 아이디와 제공자 */
+        SocialLinkPendingResponse: {
+            /**
+             * @description 제공자
+             * @example GOOGLE
+             * @enum {string}
+             */
+            provider: "GOOGLE";
+            /**
+             * @description 연동할 계정의 로그인 아이디
+             * @example moa_user
+             */
+            loginId: string;
         };
         /** @description 사용자 검색 조건. 모두 선택 */
         UserSearchRequest: {
@@ -3794,7 +4968,7 @@ export interface components {
              * @description 대상 종류. 없으면 전체
              * @enum {string}
              */
-            target?: "LOGIN_HISTORY" | "NOTIFICATION" | "REFRESH_TOKEN" | "RICH_TEXT_IMAGE" | "MEMBER" | "INQUIRY";
+            target?: "LOGIN_HISTORY" | "NOTIFICATION" | "REFRESH_TOKEN" | "RICH_TEXT_IMAGE" | "MEMBER" | "INQUIRY" | "EMAIL_VERIFICATION" | "LOGIN_FAILURE";
             /**
              * Format: date
              * @description 시작일 (포함)
@@ -3849,7 +5023,7 @@ export interface components {
              * @description 대상 종류
              * @enum {string}
              */
-            target: "LOGIN_HISTORY" | "NOTIFICATION" | "REFRESH_TOKEN" | "RICH_TEXT_IMAGE" | "MEMBER" | "INQUIRY";
+            target: "LOGIN_HISTORY" | "NOTIFICATION" | "REFRESH_TOKEN" | "RICH_TEXT_IMAGE" | "MEMBER" | "INQUIRY" | "EMAIL_VERIFICATION" | "LOGIN_FAILURE";
             /**
              * @description 방법
              * @enum {string}
@@ -4486,6 +5660,100 @@ export interface operations {
             };
         };
     };
+    get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PartyDetailResponse"];
+                };
+            };
+        };
+    };
+    modify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartyModifyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PartyDetailResponse"];
+                };
+            };
+        };
+    };
+    dissolve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    changeJoinPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartyJoinPolicyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PartyDetailResponse"];
+                };
+            };
+        };
+    };
     read: {
         parameters: {
             query?: never;
@@ -4588,7 +5856,7 @@ export interface operations {
             };
         };
     };
-    get: {
+    get_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -4744,7 +6012,7 @@ export interface operations {
             };
         };
     };
-    modify: {
+    modify_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -4790,7 +6058,7 @@ export interface operations {
             };
         };
     };
-    get_1: {
+    get_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -4812,7 +6080,7 @@ export interface operations {
             };
         };
     };
-    modify_1: {
+    modify_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -4880,7 +6148,7 @@ export interface operations {
             };
         };
     };
-    get_2: {
+    get_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -4902,7 +6170,7 @@ export interface operations {
             };
         };
     };
-    modify_2: {
+    modify_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -4974,7 +6242,7 @@ export interface operations {
             };
         };
     };
-    modify_3: {
+    modify_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -5088,7 +6356,7 @@ export interface operations {
             };
         };
     };
-    get_3: {
+    get_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -5110,7 +6378,7 @@ export interface operations {
             };
         };
     };
-    modify_4: {
+    modify_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -5322,7 +6590,7 @@ export interface operations {
             };
         };
     };
-    get_4: {
+    get_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -5344,7 +6612,7 @@ export interface operations {
             };
         };
     };
-    modify_5: {
+    modify_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -5463,6 +6731,317 @@ export interface operations {
             };
         };
     };
+    getPage: {
+        parameters: {
+            query?: {
+                gameCode?: string;
+                modeCode?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponsePartyListResponse"];
+                };
+            };
+        };
+    };
+    create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartyCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PartyDetailResponse"];
+                };
+            };
+        };
+    };
+    reopen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PartyDetailResponse"];
+                };
+            };
+        };
+    };
+    getPage_1: {
+        parameters: {
+            query?: {
+                before?: number;
+                after?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PartyMessagePageResponse"];
+                };
+            };
+        };
+    };
+    send: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartyMessageCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PartyMessageResponse"];
+                };
+            };
+        };
+    };
+    join: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PartyMemberCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PartyDetailResponse"];
+                };
+            };
+        };
+    };
+    getPending: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PartyJoinRequestListResponse"][];
+                };
+            };
+        };
+    };
+    apply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PartyJoinRequestCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PartyJoinRequestCreateResponse"];
+                };
+            };
+        };
+    };
+    reject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                joinRequestId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    approve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                joinRequestId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PartyDetailResponse"];
+                };
+            };
+        };
+    };
+    regenerateInviteCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PartyInviteResponse"];
+                };
+            };
+        };
+    };
+    close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PartyDetailResponse"];
+                };
+            };
+        };
+    };
+    joinByInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PartyMemberCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PartyDetailResponse"];
+                };
+            };
+        };
+    };
     subscribe: {
         parameters: {
             query?: never;
@@ -5505,7 +7084,7 @@ export interface operations {
             };
         };
     };
-    create: {
+    create_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -5565,6 +7144,210 @@ export interface operations {
             };
         };
     };
+    signUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailSignUpRequest"];
+            };
+        };
+        responses: {
+            /** @description 가입·로그인 성공 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthRefreshResponse"];
+                };
+            };
+            /** @description V001 칸 오류(fieldErrors), A017 약관 미동의·버전 다름 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A502 쿠키 없음·인증 시간 지남·이미 씀 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description B508 이미 쓰는 아이디, B506 그사이 이메일이 쓰임, B201 닉네임 태그가 다 참 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    requestCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description 요청 받음 */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EmailCodeResponse"];
+                };
+            };
+            /** @description V001 이메일 형식 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A504 메일이 꺼진 환경 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description B504 다시 받기 간격 안(details.retryAfterSeconds), B505 1시간 한도 */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    verifyCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailCodeVerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description 인증됨 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SignUpEmailVerifiedResponse"];
+                };
+            };
+            /** @description V001 형식, B501 코드가 맞지 않음(details.remainingAttempts), B502 만료, B503 여러 번 틀림 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A504 메일이 꺼진 환경 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description B506 그사이 회원 이메일로 쓰임, B507 그사이 다른 방식으로 쓰이고 더할 수 없음 (US5-AC5) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    addCredentials: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailCredentialsRequest"];
+            };
+        };
+        responses: {
+            /** @description 더하고 로그인함 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthRefreshResponse"];
+                };
+            };
+            /** @description V001 칸 오류(fieldErrors) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A502 쿠키 없음·인증 시간 지남·이미 씀·더하기 쿠키가 아님, 그사이 더할 수 없게 됨 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description B508 이미 쓰는 아이디 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     getRecovery: {
         parameters: {
             query?: never;
@@ -5605,7 +7388,149 @@ export interface operations {
             };
         };
     };
-    signUp: {
+    reset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetRequest"];
+            };
+        };
+        responses: {
+            /** @description 바꿈 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description V001 규칙(fieldErrors newPassword) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A503 쿠키 없음·인증 시간 지남·이미 씀 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    requestCode_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description 요청 받음 */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EmailCodeResponse"];
+                };
+            };
+            /** @description V001 이메일 형식 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A504 메일이 꺼진 환경 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description B504 다시 받기 간격 안(details.retryAfterSeconds), B505 1시간 한도 */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    verifyCode_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailCodeVerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description 인증됨 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PasswordResetVerifiedResponse"];
+                };
+            };
+            /** @description V001 형식, B501 코드가 맞지 않음(details.remainingAttempts), B502 만료, B503 여러 번 틀림 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A503 그사이 재설정할 수 없는 계정이 됨 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A504 메일이 꺼진 환경 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    signUp_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -5637,6 +7562,95 @@ export interface operations {
                 };
             };
             /** @description A012 이미 가입된 소셜 계정, A015 이메일 중복, B201 닉네임 태그가 다 참 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    linkPending: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 연동 대기 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SocialLinkPendingResponse"];
+                };
+            };
+            /** @description A009 연동 대기 쿠키 없음·만료 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A015 그사이 연동할 수 없게 됨 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SocialLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description 연동·로그인 성공 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthRefreshResponse"];
+                };
+            };
+            /** @description V001 비밀번호 비어 있음, A009 연동 대기 쿠키 없음·만료 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A006 비밀번호가 틀림, A501 임시 잠금(details.lockedUntil) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A015 그사이 연동할 수 없게 됨, A012 그사이 다른 회원에 연결됨 */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5729,7 +7743,7 @@ export interface operations {
             };
         };
     };
-    create_1: {
+    create_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -5817,7 +7831,7 @@ export interface operations {
             };
         };
     };
-    create_2: {
+    create_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -5961,7 +7975,7 @@ export interface operations {
             };
         };
     };
-    create_3: {
+    create_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -6031,7 +8045,7 @@ export interface operations {
             };
         };
     };
-    create_4: {
+    create_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -6119,7 +8133,7 @@ export interface operations {
             };
         };
     };
-    create_5: {
+    create_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -6187,7 +8201,7 @@ export interface operations {
             };
         };
     };
-    create_6: {
+    create_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -6349,7 +8363,7 @@ export interface operations {
             };
         };
     };
-    create_7: {
+    create_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -6497,7 +8511,49 @@ export interface operations {
             };
         };
     };
-    getPage: {
+    me_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyPartyResponse"];
+                };
+            };
+        };
+    };
+    getInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PartyInvitePreviewResponse"];
+                };
+            };
+        };
+    };
+    getPage_2: {
         parameters: {
             query?: {
                 page?: number;
@@ -6560,7 +8616,7 @@ export interface operations {
             };
         };
     };
-    getPage_1: {
+    getPage_3: {
         parameters: {
             query?: {
                 page?: number;
@@ -6583,7 +8639,7 @@ export interface operations {
             };
         };
     };
-    get_5: {
+    get_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -6645,7 +8701,7 @@ export interface operations {
             };
         };
     };
-    me_1: {
+    me_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -6740,7 +8796,7 @@ export interface operations {
             };
         };
     };
-    get_6: {
+    get_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -6872,6 +8928,26 @@ export interface operations {
             };
         };
     };
+    availability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 쓸 수 있는지 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EmailSignupAvailabilityResponse"];
+                };
+            };
+        };
+    };
     callback: {
         parameters: {
             query?: {
@@ -6985,7 +9061,7 @@ export interface operations {
             };
         };
     };
-    getPage_2: {
+    getPage_4: {
         parameters: {
             query: {
                 search: components["schemas"]["PurgeLogSearchRequest"];
@@ -7031,7 +9107,7 @@ export interface operations {
             };
         };
     };
-    getPage_3: {
+    getPage_5: {
         parameters: {
             query: {
                 search: components["schemas"]["LoginHistorySearchRequest"];
@@ -7081,7 +9157,7 @@ export interface operations {
             };
         };
     };
-    get_7: {
+    get_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -7120,6 +9196,67 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["CodeGroupTreeResponse"][];
                 };
+            };
+        };
+    };
+    kick: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    leave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

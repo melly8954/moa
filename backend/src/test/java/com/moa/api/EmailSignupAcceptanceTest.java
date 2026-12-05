@@ -417,6 +417,21 @@ class EmailSignupAcceptanceTest extends AcceptanceTest {
 	}
 
 	@Test
+	@DisplayName("US5-AC7 \"내 계정이 아니에요\"(DELETE /sign-up/ticket)면 가입 인증 쿠키만 지워지고 그 소셜 계정은 그대로다")
+	void notMineDiscardsTicket() {
+		long userId = socialMember("google-sub-0001", EMAIL, "모아킴");
+		verifiedCookie(EMAIL);
+
+		MvcTestResult discard = mvc.delete().uri(BASE + "/ticket").exchange();
+
+		assertThat(discard).hasStatus(204);
+		assertThat(discard.getResponse().getCookie("email_signup").getMaxAge()).isZero();
+		assertThat(jdbcTemplate.queryForObject("select password is null from tb_user where id = ?", Boolean.class,
+			userId)).isTrue();
+		assertThat(userEmailCount()).isZero();
+	}
+
+	@Test
 	@DisplayName("US5-AC8 아이디·비밀번호를 더하면 새 회원 없이 그 소셜 회원에 아이디·비밀번호·회원 이메일이 저장되고 로그인된다. "
 		+ "닉네임·태그·약관·소셜 연결은 그대로다")
 	void addCredentialsKeepsMember() {
@@ -548,6 +563,91 @@ class EmailSignupAcceptanceTest extends AcceptanceTest {
 			userId)).isOne();
 		assertThat(output.getAll()).doesNotContain(EMAIL).doesNotContain(EmailNormalizer.sha256Hex(EMAIL))
 			.doesNotContain(PASSWORD);
+	}
+
+	@Test
+	@DisplayName("US5-AC1 다른 회원의 회원 이메일(대소문자·앞뒤 공백만 다름)로 코드를 받아도 새 이메일과 같은 202이고 코드 메일은 가지 않는다")
+	void memberEmailLooksLikeNewEmail() {
+		memberWithEmail(5L, "kim_member", EMAIL);
+		MvcTestResult fresh = requestCode("new@example.com");
+
+		MvcTestResult result = requestCode(" Kim@Example.COM ");
+
+		assertThat(result).hasStatus(202);
+		assertThat(body(result)).isEqualTo(body(fresh));
+		assertThat(waitForMail(EMAIL).mail()).isEqualTo(AuthMail.ALREADY_REGISTERED);
+	}
+
+	@Test
+	@DisplayName("US5-AC5 코드를 맞힌 뒤 그사이 같은 이메일로 회원 이메일 가입이 생기면 B506, 소셜 가입이 생기면 B507이고 회원이 늘지 않는다")
+	void emailTakenMeanwhileIsRejected() {
+		Cookie memberLater = verifiedCookie(EMAIL);
+		Cookie socialLater = verifiedCookie("lee@example.com");
+		memberWithEmail(5L, "kim_member", EMAIL);
+		socialMember("google-sub-0001", "lee@example.com", "모아리");
+		Integer membersBefore = memberCount();
+
+		MvcTestResult member = signUp(memberLater, "kim_user", PASSWORD, "모아킴", TERMS, TERMS);
+		MvcTestResult social = signUp(socialLater, "lee_user", PASSWORD, "모아리새", TERMS, TERMS);
+
+		assertThat(member).hasStatus(409).bodyJson().extractingPath("$.code").isEqualTo("B506");
+		assertThat(social).hasStatus(409).bodyJson().extractingPath("$.code").isEqualTo("B507");
+		assertThat(memberCount()).isEqualTo(membersBefore);
+	}
+
+	@Test
+	@DisplayName("SC-002 같은 이메일로 이메일 가입과 구글 가입을 함께 보내면 회원은 하나만 생기고 다른 쪽은 409다")
+	void concurrentEmailAndSocialSignUpCreatesOneMember() throws Exception {
+		Cookie email = verifiedCookie(EMAIL);
+		Cookie social = socialCallback("code-1", "google-sub-0001", EMAIL).getResponse().getCookie("oauth_signup");
+		assertThat(social).isNotNull();
+		CountDownLatch start = new CountDownLatch(1);
+		ExecutorService executor = Executors.newFixedThreadPool(2);
+		try {
+			Future<Integer> emailStatus = executor.submit(() -> {
+				start.await();
+				return signUp(email, "kim_user", PASSWORD, "모아킴", TERMS, TERMS).getResponse().getStatus();
+			});
+			Future<Integer> socialStatus = executor.submit(() -> {
+				start.await();
+				return mvc.post().uri(OAUTH + "/sign-up").cookie(social).contentType(MediaType.APPLICATION_JSON)
+					.content("{\"nickname\":\"모아리\",\"agreements\":[{\"type\":\"SERVICE\",\"version\":\"" + TERMS
+						+ "\"},{\"type\":\"PRIVACY\",\"version\":\"" + TERMS + "\"}]}")
+					.exchange().getResponse().getStatus();
+			});
+			start.countDown();
+
+			// 2026-12-05: containsOnly는 "셋 다 있어야 함"이라 뜻과 달랐다(이번 PR에서 쓴 표현 오류, 사용자 승인). 셋 중에서만, 409는 하나
+			List<Integer> statuses = List.of(emailStatus.get(), socialStatus.get());
+			assertThat(statuses).isSubsetOf(201, 200, 409);
+			assertThat(statuses).filteredOn(status -> status == 409).hasSize(1);
+		} finally {
+			executor.shutdownNow();
+		}
+		assertThat(memberCount()).isEqualTo(1);
+		assertThat(jdbcTemplate.queryForObject("select count(*) from tb_email_claim where email_hash = ?",
+			Integer.class, EmailNormalizer.sha256Hex(EMAIL))).isOne();
+	}
+
+	@Test
+	@DisplayName("R5 test 프로필에서는 로컬 메일 우편함(GET /api/local/mail-outbox)이 열리지 않는다 (T055)")
+	void localOutboxIsClosedInTest() {
+		requestCode(EMAIL);
+		waitForMail(EMAIL);
+
+		MvcTestResult result = mvc.get().uri("/api/local/mail-outbox").exchange();
+
+		assertThat(result.getResponse().getStatus()).isIn(401, 403, 404);
+		assertThat(body(result)).doesNotContain(EMAIL);
+	}
+
+	/** 019 가입을 마친 회원과 같은 행: 비밀번호, 회원 이메일, 이메일 점유 */
+	private void memberWithEmail(Long id, String loginId, String email) {
+		testUsers.create(id, loginId, PASSWORD, Role.USER);
+		jdbcTemplate.update("insert into tb_user_email (user_id, email, verified_at, created_at, updated_at) "
+			+ "values (?, ?, now(6), now(6), now(6))", id, email);
+		jdbcTemplate.update("insert into tb_email_claim (email_hash, user_id, created_at) values (?, ?, now(6))",
+			EmailNormalizer.sha256Hex(email), id);
 	}
 
 	private MvcTestResult addCredentials(Cookie cookie, String loginId, String password) {

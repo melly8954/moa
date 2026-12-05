@@ -58,7 +58,9 @@ public class EmailSignupService {
 	 */
 	public boolean sendsCode(String normalizedEmail) {
 		Optional<EmailClaims.Owner> owner = emailClaims.ownerOf(normalizedEmail);
-		return owner.isEmpty() || findCredentialTarget(owner.get()).isPresent();
+		// 메일 종류만 가르면 되므로 닉네임 태그·제공자는 읽지 않는다. 갈래마다 조회 수 차이를 줄여 응답 시간으로 드러나지 않게 한다
+		return owner.isEmpty() || (!owner.get().memberEmail()
+			&& userReader.find(owner.get().userId()).filter(EmailSignupService::isAddable).isPresent());
 	}
 
 	/**

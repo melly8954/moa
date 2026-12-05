@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 
 import com.moa.api.entity.user.EmailClaim;
@@ -63,6 +64,10 @@ public class EmailClaims {
 				return false;
 			}
 			throw ex;
+		} catch (PessimisticLockingFailureException ex) {
+			// 같은 이메일을 다른 가입(이메일 가입·소셜 가입)이 함께 점유하다 교착·잠금 대기로 이 트랜잭션이 밀려났다.
+			// 상대가 점유하므로 유일 위반과 같게 본다. 부르는 쪽이 B506·A015(409)로 알리고 트랜잭션을 되돌린다 (SC-002)
+			return false;
 		}
 	}
 

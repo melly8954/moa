@@ -141,13 +141,16 @@ description: "기본 회원가입·로그인 (basic-signup) 작업 목록"
   - **2026-12-05 연동으로 더할 것**: 코드 확인 때 주인이 더할 수 있는 소셜 회원이면 B506·B507이 아니라 `next = ADD_CREDENTIALS`(T064). B507은 더할 수 없는 소셜 회원(이미 비밀번호, 관리자 잠금, 탈퇴 유예)일 때만
   - **이번 구현** (2026-12-05): 가르기는 `EmailSignupService.emailTaken(owner)` 한 곳이다. 코드 확인(`requireSignupTarget`)과 계정 만들기(`signUp`의 점유 실패) 둘 다 쓴다. 화면 안내(T041)는 아직이다
   - **이번 구현** (2026-12-05, PR CI db-test 실패로 고침): 계정 만들기는 점유 저장 **전에** 주인을 찾아 B506·B507을 가르고, 점유 저장이 유일 제약에 걸리면(그 사이 함께 가입) 주인을 다시 찾지 않고 B506이다. 처음에는 저장 실패 뒤 같은 세션에서 주인을 조회해 Hibernate가 실패한 행을 다시 flush하며 500이 났다(`EmailSignupAcceptanceTest` 동시 가입, 상태 단언). 함께 가입한 상대가 소셜 가입이면 B507이어야 하나 이 좁은 경우는 B506으로 알린다
-- [ ] T041 [P] [US5] F/app/(public)/sign-up/page.tsx: B506·B507이면 안내와 "아이디·비밀번호 찾기"·로그인 길 (US5-AC5)
+  - **이번 구현** (2026-12-05, 교착 대비): `EmailClaims.claim`은 점유 삽입의 잠금 실패(`PessimisticLockingFailureException`: 교착·잠금 대기 초과)도 유일 위반처럼 "상대가 점유함"(false)으로 본다. 이메일 가입·소셜 가입이 같은 이메일을 함께 점유할 때 500 대신 B506·A015(409)가 된다. CI 실패의 원인은 아니었지만(단언 표현 오류) 남겨 둔다
+- [X] T041 [P] [US5] F/app/(public)/sign-up/page.tsx: B506·B507이면 안내와 "아이디·비밀번호 찾기"·로그인 길 (US5-AC5)
+  - **이번 구현** (2026-12-05 마무리): 1단계(코드 확인의 B506·B507)는 이미 `errorExtra`로 안내·찾기·로그인 링크가 있었다. 계정 정보 화면(`/sign-up/account`)의 B506·B507에도 같은 링크(B506만 찾기)를 더했다. 문구는 기존 키라 ko.json은 바꾸지 않았다
 - [X] T064 [US5] 메일 종류·코드 확인 (research R2 "메일 종류와 연동"): B/api/service/user/EmailSignupService.java에 `credentialTarget(normalizedEmail)`(점유 주인이 더할 수 있는 소셜 회원이면 회원 id·닉네임·태그·제공자 목록, 아니면 빈 값)과 B506·B507 가르기(T040). B/api/application/v1/auth/EmailSignupApplication.java `requestCode`는 대상이 있으면 `CODE`, 대상 없이 주인만 있으면 `ALREADY_REGISTERED`. `verifyCode`는 그 시점의 주인으로 `ACCOUNT`·`ADD_CREDENTIALS`·B506·B507을 정하고, B/common/security/email/EmailFlowCookies.java `SignupTicket`에 `@Nullable Long userId`를 더한다. 응답 DTO(`EmailCodeVerifiedResponse`)에 `next`, `nickname`, `nicknameTag`, `providers` (FR-005, FR-025, US5-AC2·AC5·AC6·AC7, contracts "코드 확인")
   - **이번 구현** (2026-12-05): 이름을 쓰임에 맞췄다 — 메일 종류는 `sendsCode(email)`, 코드 확인은 `requireSignupTarget(email)`(대상 또는 빈 값, 더할 수 없으면 B506·B507), 대상은 `CredentialTarget` record. 응답 DTO는 기존 `SignUpEmailVerifiedResponse`에 칸을 더했다(`EmailCodeVerifiedResponse`라는 클래스는 없다). `verifyCode`는 `CodeVerified(ticket, target)`을 돌려준다
 - [X] T065 [P] [US5] B/common/mail/AuthMailTemplates.java: 안내 메일 문구를 spec US5-AC6에 맞춘다("소셜 계정으로 로그인해 왔다면 그 계정으로 로그인하라"). 코드 메일은 그대로 (US2-AC7)
 - [X] T066 [US5] 아이디·비밀번호 더하기 (research R9 "아이디·비밀번호 더하기"): [공용] B/api/entity/user/User.java(키트)에 `changeLoginId(loginId)` 더하기만 — **구현 전에 diff를 보고한다**. B/api/service/user/EmailSignupService.java `addCredentials(userId, email, verifiedAt, rawLoginId, password)`(규칙 → B508 → 대상 행 `FOR UPDATE` 다시 확인 → 점유 주인 확인 → 아이디·비밀번호 → `UserEmail`, 아니면 A502), B/api/application/v1/auth/EmailSignupApplication.java `addCredentials(ticket, command)`(한 트랜잭션, 커밋 뒤 토큰·성공 이력), `signUp`은 대상이 있는 쿠키면 A502. B/api/controller/v1/auth/ApiEmailSignupController.java `POST /sign-up/credentials`(200, 쿠키 지움), 요청 DTO `EmailCredentialsRequest(loginId, password)`. 이메일 원문·비밀번호를 로그·응답에 남기지 않는다 (FR-025, US5-AC8·AC10)
   - **이번 구현** (2026-12-05): 키트 `User.changeLoginId`는 승인받은 diff대로 더하기만 했다. 동시에 같은 아이디를 쓰면 아이디 유일 제약(`uk_user_login_id_active_key`)이 `UserEmail` 저장 때의 flush에서 걸려(삽입이 갱신보다 먼저 나간다) 그 자리에서 B508로 바꾼다. 회원 이메일 유일 제약이면 A502. 둘 다 원인(cause)을 붙이지 않는다(T044와 같은 이유)
 - [X] T067 [US5] 프론트: F/api(`emailSignup.verifyCode` 응답 타입에 `next` 등, `emailSignup.addCredentials`), F/lib/sign-up-email.ts에 더하기 정보(닉네임·태그·제공자), F/app/(public)/sign-up/page.tsx가 `next`로 갈 곳을 고름, F/app/(public)/sign-up/add-credentials/page.tsx(새): contracts/screens.md 표대로(아이디·비밀번호·확인, 닉네임·약관 없음, B508·V001 칸 오류, A502 처음부터). 로그인한 사람이면 첫 화면으로. 360px에서 넘치지 않게 (US5-AC7~AC10)
+  - **이번 구현** (2026-12-05, 사용자 확인 "연동이 되는지 안 보인다"): 맨 위 안내 상자, 단추 "이 계정에 연동하기"(기존 `emailAuth.addCredentials.submit` 값을 바꿈, 사용자 승인), "내 계정이 아니에요"(`DELETE /sign-up/ticket`로 쿠키만 지움), 성공 토스트. spec US5-AC7·AC8과 contracts를 함께 고쳤고, 기존 단위 테스트의 단추 이름 1곳을 승인받아 바꿨다(원칙 V, 근거는 spec 변경)
 - [X] T068 [US5] [공용] frontend/messages/ko.json `emailAuth.addCredentials.*`(제목, 설명, 단추, 처음부터 다시) 더하기만. 구현 전에 바꿀 내용을 보고하고 승인받는다
 
 ---
@@ -160,8 +163,10 @@ description: "기본 회원가입·로그인 (basic-signup) 작업 목록"
 
 - [X] T042 [US6] B/api/repository/jpa/user/MemberPurgeRepository.java (018, 본인): `deleteUserEmail(userId)`(`delete from tb_user_email where user_id = :userId`), `deleteEmailClaims(userId)`, `deleteEmailVerifications(userId)`(`user_id`로) 세 native 쿼리. B/api/repository/writer/user/MemberPurgeWriter.java·B/api/service/user/MemberPurgeService.java가 지금 지우기 순서 안에서 부른다. 회원 이메일의 해시로 남은 가입 코드 행도 지운다(`email_hash`, 이메일 행을 지우기 전에 해시를 구함) (FR-022, US6-AC4)
   - **이번 구현** (2026-12-05, PR CI db-test 실패로 앞당김): 010 소셜 가입이 점유 행을 만들게 되면서(T039) 파기된 소셜 회원의 이메일이 점유로 남아 같은 이메일로 다시 가입할 수 없었다(018 `MemberPurgeAcceptanceTest` US3-AC12·AC13·AC16). `MemberPurgeRepository`에 회원 이메일·소셜 연결 이메일 읽기와 `deleteUserEmail`·`deleteEmailClaims`·`deleteEmailVerificationsOf`(회원 ID)·`deleteEmailVerificationsByHash`를 더하고, `MemberPurgeService.eraseIfDue`가 소셜 연결을 지우기 전에 이메일을 읽어 `EmailHasher`로 해시를 구한 뒤 `MemberPurgeWriter.deleteEmailRows`를 부른다. 가입 코드 행은 회원 이메일뿐 아니라 소셜 연결 이메일의 해시로도 지운다(FR-025로 소셜 이메일에도 가입 코드가 간다). 파기 이력은 지금처럼 회원 한 줄(`MEMBER`)이다. 이 행들은 그 회원 파기의 일부다. 테스트(T054)는 아직
-- [ ] T043 [P] [US6] B/api/service/auth/EmailVerificationCleaner.java, B/api/service/auth/LoginFailureCleaner.java: `RefreshTokenCleaner`와 같은 방식(매일 새벽 `@Scheduled`, 여러 서버에서 같은 결과). 인증 코드는 `consumed_at` 또는 `expires_at`이 1일 지난 행, 실패 기록은 `last_failed_at`이 1일 지난 행을 지운다. 지운 건수를 `PurgeLogRecorder`로 `EMAIL_VERIFICATION`·`LOGIN_FAILURE`에 남긴다 (FR-021, research R11)
-- [ ] T044 [US6] 로그 확인: 새로 쓴 로그 줄(메일 발송 실패, 정리기 건수, 설정 경고)에 이메일·코드·비밀번호가 들어가지 않는지 코드로 본다 (FR-020, US6-AC6). [공용] backend/src/main/resources/application.yaml `logging.level`에 `org.hibernate.orm.jdbc.error: ERROR`를 더한다(더하기만, 팀 공지): Hibernate 7.4가 유니크 위반 때 드라이버 문구(`Duplicate entry '<값>'`)를 이 로거에 WARN으로 남겨, 코드가 예외를 잡아도 이메일 원문(`uk_user_email_email`)·점유 해시(`uk_email_claim_email_hash`)가 로그에 남기 때문이다(`docs/privacy.md` "파기 방법" 로그 파일). 유니크 위반 때 로그에 이메일·해시가 없는지 확인한다
+- [X] T043 [P] [US6] B/api/service/auth/EmailVerificationCleaner.java, B/api/service/auth/LoginFailureCleaner.java: `RefreshTokenCleaner`와 같은 방식(매일 새벽 `@Scheduled`, 여러 서버에서 같은 결과). 인증 코드는 `consumed_at` 또는 `expires_at`이 1일 지난 행, 실패 기록은 `last_failed_at`이 1일 지난 행을 지운다. 지운 건수를 `PurgeLogRecorder`로 `EMAIL_VERIFICATION`·`LOGIN_FAILURE`에 남긴다 (FR-021, research R11)
+  - **이번 구현** (2026-12-05 마무리): Service에 트랜잭션을 둘 수 없어(ArchitectureTest) `AuthRecordCleanupApplication`(새, `@Transactional`, 파기 이력 이벤트)을 두고, 정리기는 기존 정리기 자리(`B/api/scheduler/EmailVerificationCleaner`·`LoginFailureCleaner`)에 뒀다. 매일 04:50·04:55(Asia/Seoul, 설정 `app.email-verification.cleanup-cron`·`app.login-failure.cleanup-cron`, yaml은 바꾸지 않음). 인증 코드는 `expires_at` 또는 `consumed_at`이 1일 지난 행(맞힌 뒤 쓸 수 있는 30분도 그 전에 끝난다)
+- [X] T044 [US6] 로그 확인: 새로 쓴 로그 줄(메일 발송 실패, 정리기 건수, 설정 경고)에 이메일·코드·비밀번호가 들어가지 않는지 코드로 본다 (FR-020, US6-AC6). [공용] backend/src/main/resources/application.yaml `logging.level`에 `org.hibernate.orm.jdbc.error: ERROR`를 더한다(더하기만, 팀 공지): Hibernate 7.4가 유니크 위반 때 드라이버 문구(`Duplicate entry '<값>'`)를 이 로거에 WARN으로 남겨, 코드가 예외를 잡아도 이메일 원문(`uk_user_email_email`)·점유 해시(`uk_email_claim_email_hash`)가 로그에 남기 때문이다(`docs/privacy.md` "파기 방법" 로그 파일). 유니크 위반 때 로그에 이메일·해시가 없는지 확인한다
+  - **이번 구현** (2026-12-05 마무리): 정리기 두 줄은 건수만 남긴다(이메일·아이디·해시 없음). 팀 공지(logging.level 두 줄)는 사람이 할 일로 남는다
   - **이번 구현**: application.yaml `logging.level.org.hibernate.orm.jdbc.error: ERROR` 더함(사용자 승인, 더하기만). 동시 가입 로그 테스트는 `EmailSignupAcceptanceTest.concurrentSignUpLeavesNoEmailInLog`(dbTest, 로컬 미실행). 코드로 본 로그 줄: `AuthMailListener`(메일 종류·예외 클래스 이름만), `AuthMailConfig`(설정 경고, 값 없음) 문제없음
   - **이번 구현 (CI 실패 수정)**: dev PR #170 db-test에서 `concurrentSignUpLeavesNoEmailInLog`가 실패했다(출력에 점유 해시·이메일). 원인은 Hibernate가 아니라 MariaDB 드라이버(mariadb-java-client 3.5.10)다. `org.mariadb.jdbc.message.server.ErrorPacket`이 서버 오류마다 slf4j WARN으로 `Error: 1062-23000: Duplicate entry '<값>' for key '…'`를 남겨, 코드가 예외를 잡아 B506으로 바꿔도 `uk_email_claim_email_hash`(해시)·`uk_user_email_email`(원문)이 로그에 남았다. [공용] application.yaml `logging.level`에 `org.mariadb.jdbc.message.server.ErrorPacket: ERROR`를 더했다(사용자 승인, 더하기만, 팀 공지 대상). 예외는 그대로 올라온다. 같은 경로인 010 소셜 가입 점유 충돌도 함께 막힌다. 재설정·잠금 인수 테스트는 이메일·해시 유일 제약 INSERT가 없고(`tb_login_failure`는 `on duplicate key update`) 로그 단언도 없어 해당 없음. 테스트 단언은 바꾸지 않음
   - **남은 것**: 019 정리기(인증 코드·점유 정리, US6) 로그 줄은 아직 코드가 없어 그 작업 때 본다. 팀 공지(logging.level 한 줄 더함). 동시 가입 테스트의 CI 결과 확인
@@ -170,9 +175,10 @@ description: "기본 회원가입·로그인 (basic-signup) 작업 목록"
 
 ## Phase 9: 문서
 
-- [ ] T045 [P] specs/010-social-login/spec.md (본인): 배경 "첫 회원 가입 경로"를 "가입 경로는 소셜(010)과 아이디·비밀번호(019)"로, FR-014·가정 240줄에 "019 회원 이메일도 이메일 점유 표로 함께 막는다", FR-001에 "회원도 아이디·비밀번호 폼을 쓴다" (spec 019 영향 목록)
-- [ ] T046 [P] specs/018-member-withdrawal/spec.md·data-model.md (본인): 파기 대상에 회원 이메일·이메일 점유·인증 코드를 더한다
-- [ ] T047 [P] specs/README.md 019 상태(구현 중 → 구현됨), `docs/privacy.md` 019 네 줄의 상태 칸(구현됨, 정리기 이름)
+- [X] T045 [P] specs/010-social-login/spec.md (본인): 배경 "첫 회원 가입 경로"를 "가입 경로는 소셜(010)과 아이디·비밀번호(019)"로, FR-014·가정 240줄에 "019 회원 이메일도 이메일 점유 표로 함께 막는다", FR-001에 "회원도 아이디·비밀번호 폼을 쓴다" (spec 019 영향 목록)
+- [X] T046 [P] specs/018-member-withdrawal/spec.md·data-model.md (본인): 파기 대상에 회원 이메일·이메일 점유·인증 코드를 더한다
+- [X] T047 [P] specs/README.md 019 상태(구현 중 → 구현됨), `docs/privacy.md` 019 네 줄의 상태 칸(구현됨, 정리기 이름)
+  - **이번 구현** (2026-12-05): `specs/README.md` 019 상태를 "구현됨"으로, `docs/privacy.md` 019 네 줄의 상태 칸을 "구현됨"과 정리기 이름(`MemberPurgeCleaner`·`EmailVerificationCleaner`·`LoginFailureCleaner`)으로 고쳤다(팀 문서, 사용자 승인). 이메일 점유의 연결 해제는 010 US5 미구현으로 적었다
 - [ ] T048 PR 설명에 담당 알림 목록(spec 영향 목록: 002·005·012·013·001·008 haily·hyeonchang), T001 세 쿼리 결과, 백필 수(quickstart 20), 관리자 잠금 악용 한계와 후속(plan "한계와 후속")을 적는다
 
 ---
@@ -181,32 +187,47 @@ description: "기본 회원가입·로그인 (basic-signup) 작업 목록"
 
 **Purpose**: 원칙 II. 모든 AC에 테스트 하나, 이름에 AC 번호. 기능 코드가 다 된 뒤에 쓴다
 
-- [ ] T049 [P] BT/support/MailOutbox.java: 테스트에서 `FakeAuthMailSender` 우편함을 읽고 비우는 도우미. `AcceptanceTest` 사이에 비운다. 시각은 기존 `Clock` 바꾸기 도우미(018 테스트)를 쓴다
-- [ ] T050 [P] BT/api/EmailSignupAcceptanceTest.java (`@Tag("db")`): US1-AC2~AC11, US2-AC1~AC7, US5-AC1·AC2·AC5·AC6 하나씩. `US2-AC3`는 가입·재설정 합산을 본다. 동시 가입(같은 이메일 두 요청, 이메일 가입 + 구글 가입)이 회원 하나만 만드는지 (SC-002). 같은 이메일 동시 가입 테스트는 `OutputCaptureExtension`으로 잡은 출력에 그 이메일 원문과 점유 해시(`EmailNormalizer.sha256Hex`)가 없는지도 단언한다 (T044, `docs/privacy.md` "파기 방법" 로그 파일)
+- [X] T049 [P] BT/support/MailOutbox.java: 테스트에서 `FakeAuthMailSender` 우편함을 읽고 비우는 도우미. `AcceptanceTest` 사이에 비운다. 시각은 기존 `Clock` 바꾸기 도우미(018 테스트)를 쓴다
+  - **이번 구현** (2026-12-05 마무리): 따로 만들지 않았다. `FakeAuthMailSender`(test 프로필 빈)가 우편함이고 각 인수 테스트가 `@BeforeEach`에서 비운다. 시각은 `Clock` 대신 DB 시각 열을 앞당긴다(기존 019 테스트와 같다)
+- [X] T050 [P] BT/api/EmailSignupAcceptanceTest.java (`@Tag("db")`): US1-AC2~AC11, US2-AC1~AC7, US5-AC1·AC2·AC5·AC6 하나씩. `US2-AC3`는 가입·재설정 합산을 본다. 동시 가입(같은 이메일 두 요청, 이메일 가입 + 구글 가입)이 회원 하나만 만드는지 (SC-002). 같은 이메일 동시 가입 테스트는 `OutputCaptureExtension`으로 잡은 출력에 그 이메일 원문과 점유 해시(`EmailNormalizer.sha256Hex`)가 없는지도 단언한다 (T044, `docs/privacy.md` "파기 방법" 로그 파일)
+  - **이번 구현** (2026-12-05 마무리): US1·US2·US5-AC2·AC6~AC10은 이미 있었다. US5-AC1, US5-AC5(B506·B507), SC-002 이메일 가입 + 구글 가입 동시, test 프로필 우편함 닫힘(T055)을 더했다
   - **2026-12-05 연동으로 다시 고칠 것**: US5-AC2·AC6의 뜻이 바뀌었다(더할 수 있는 소셜 회원 이메일은 코드 메일). US5 테스트는 T069에 둔다
-- [ ] T051 [P] BT/api/PasswordResetAcceptanceTest.java (`@Tag("db")`): US3-AC1~AC8. 없는 이메일·소셜 이메일·관리자 잠금·탈퇴 유예 이메일의 응답이 있는 계정과 같은지(본문·상태), 메일이 가지 않는지
-- [ ] T052 [P] BT/api/LoginLockAcceptanceTest.java (`@Tag("db")`): US4-AC1~AC9. 관리자 계정 5번 → 잠금(FR-015), 동시 10요청에서 비밀번호 확인이 5번을 넘지 않음(SC-003), 접속 이력 실패 코드 A006·A501, 임시 잠금 중 관리자 잠금 계정은 A501(D2), 018 탈퇴 회원 순서(비밀번호 맞힘 → A401)
-- [ ] T053 [P] BT/api/SocialEmailClaimAcceptanceTest.java (`@Tag("db")`): US5-AC3·AC4(010 가입 길이 점유 표로 막힘, 본인이면 됨), 백필 해시 일치: 같은 문자열들(ASCII, 한글·악센트 포함)을 `SELECT SHA2(?, 256)`과 `EmailNormalizer.sha256Hex`로 만들어 같은지 (research R2)
+  - **이번 구현** (2026-12-05, PR CI db-test 실패): SC-002 동시 가입 테스트의 `containsOnly(201, 200, 409)`는 "셋이 모두 있어야 함"이라 결과 `[409, 200]`(기대대로)에서 실패했다. 이번 PR에서 새로 쓴 테스트의 표현 오류로, 뜻("201·200·409 중에서만, 409는 하나")대로 `isSubsetOf` + 409 개수 검사로 고쳤다(사용자 승인). 같은 테스트의 US5-AC1 실패는 요청 DTO가 앞뒤 공백 이메일을 정규화 전에 V001로 막은 것이라 DTO에서 공백을 지우게 고쳤다(코드 쪽)
+- [X] T051 [P] BT/api/PasswordResetAcceptanceTest.java (`@Tag("db")`): US3-AC1~AC8. 없는 이메일·소셜 이메일·관리자 잠금·탈퇴 유예 이메일의 응답이 있는 계정과 같은지(본문·상태), 메일이 가지 않는지
+  - **이번 구현** (2026-12-05 마무리): US3-AC1~AC8은 이미 있었다(이번에 더한 것 없음)
+- [X] T052 [P] BT/api/LoginLockAcceptanceTest.java (`@Tag("db")`): US4-AC1~AC9. 관리자 계정 5번 → 잠금(FR-015), 동시 10요청에서 비밀번호 확인이 5번을 넘지 않음(SC-003), 접속 이력 실패 코드 A006·A501, 임시 잠금 중 관리자 잠금 계정은 A501(D2), 018 탈퇴 회원 순서(비밀번호 맞힘 → A401)
+  - **이번 구현** (2026-12-05 마무리): D2(관리자 잠금 계정도 임시 잠금 중엔 A501, 풀린 뒤 A007, 실패 기록 지움)와 R7 018 순서(탈퇴 유예 회원도 틀리면 A006으로 세고 맞히면 A401)를 더했다
+- [X] T053 [P] BT/api/SocialEmailClaimAcceptanceTest.java (`@Tag("db")`): US5-AC3·AC4(010 가입 길이 점유 표로 막힘, 본인이면 됨), 백필 해시 일치: 같은 문자열들(ASCII, 한글·악센트 포함)을 `SELECT SHA2(?, 256)`과 `EmailNormalizer.sha256Hex`로 만들어 같은지 (research R2)
+  - **이번 구현** (2026-12-05 마무리): US5-AC3(019 가입 흐름으로 만든 회원 이메일 → 구글 첫 로그인이 `/sign-in/link`)과 R2 백필 해시(ASCII·한글·악센트) 둘. US5-AC4(계정 설정 연결)는 010 US5(연결·해제)가 아직 없어 그때 더한다
   - **2026-12-05 연동으로 다시 고칠 것**: US5-AC3은 "막힘"이 아니라 "연동 화면으로 감(`/sign-in/link`), 비밀번호를 맞히면 연결"이다. 연동 흐름 자체(US6-AC1~AC9)는 010 T074가 보므로, 여기서는 019 회원 이메일이 점유 표로 010 연동 판단에 쓰이는지 하나만 둔다
 - [X] T069 [P] [US5] BT/api/EmailSignupAcceptanceTest.java에 US5-AC2(더할 수 있는 소셜 회원 이메일 → 같은 202, 코드 메일), US5-AC6(회원 이메일·관리자 잠금 소셜 회원·이미 비밀번호가 있는 회원 이메일 → 안내 메일), US5-AC7(코드 확인 `next = ADD_CREDENTIALS`, 닉네임·제공자), US5-AC8(더하기 → 회원 수 그대로, 아이디·비밀번호·회원 이메일 저장, 로그인 응답), US5-AC9(더한 뒤 아이디·비밀번호 로그인과 소셜 로그인이 같은 회원), US5-AC10(B508, 규칙 V001, 30분 지남·그사이 비밀번호 생김·잠김 → A502)을 하나씩. 같은 대상에 두 쿠키로 함께 더하면 하나만 됨(Edge Case "동시 요청"). 기존 단언은 바꾸지 않는다(원칙 V). 더하기 로그에 이메일·비밀번호가 없는지 `OutputCaptureExtension`으로 본다
   - **이번 구현** (2026-12-05): AC마다 하나에 Edge 둘을 더했다 — 더하기 쿠키(대상 회원 있음)로 새 가입을 보내면 A502(T066 `signUp`), 두 쿠키 동시 더하기(하나 200, 하나 A502, 로그 확인). 소셜 회원은 가짜 제공자(`FakeOAuthProviderClient`)로 010 가입 길을 거쳐 만든다. "이미 비밀번호가 있는 회원"·잠금·탈퇴는 열 값을 바꿔 만든다. dbTest는 PR CI가 돌린다
 - [X] T070 [P] [US5] 프론트 단위 테스트: tests/unit/sign-up-add-credentials-page.dom.test.tsx(US5-AC7 화면 칸·닉네임 표시, US5-AC8 성공 뒤 이동, US5-AC10 B508 칸 오류·A502 처음부터), tests/unit/sign-up-page.dom.test.tsx에 `next = ADD_CREDENTIALS`면 `/sign-up/add-credentials`로 가는 것(US5-AC7)을 더한다(기존 테스트는 그대로)
   - **이번 구현** (2026-12-05): Edge 하나(저장한 계정 정보가 없으면 1단계로)를 더했다. 검사 중 기존 `US2-AC2` 테스트가 부하에서 한 번 실패해(42초 대신 43초) 원인을 고쳤다: F/components/auth/email-code-step.tsx가 B504 때 `Date.now()`를 두 번 불러 그사이 1ms가 지나면 남은 초가 1 크게 보였다. 한 시각을 쓰게 했다(단언은 그대로)
-- [ ] T054 [P] BT/api/MemberPurgeAcceptanceTest.java (018, 본인)에 US6-AC1~AC6을 더한다: 유예 중 아이디·이메일 막힘, 파기 뒤 `tb_user_email`·`tb_email_claim`·`tb_email_verification`에 그 회원 행 0, 다시 가입됨, 로그에 이메일·코드 없음(로그 잡기). 정리기 두 개의 1일 기준과 파기 이력 기록
-- [ ] T055 [P] BT/common/mail/LocalMailOutboxProfileTest.java: `ApplicationContextRunner`로 `dev`·`prod`(`MAIL_SENDER` 기본 off) 문맥에 `LocalMailOutboxController` 빈이 없고, `local`(fake)에는 있음. 또 test 프로필 인수 테스트에서 `GET /api/local/mail-outbox`가 열리지 않음(꼭 지킬 것). 설정 없이 local·test 문맥이 뜨는지(`MAIL_SENDER` 기본 fake)
-- [ ] T056 frontend/에서 `npm run gen:api`(사용자가 띄운 local 백엔드)로 F/types/schema.d.ts를 다시 만들고 T021의 손으로 쓴 타입을 바꾼다
-- [ ] T057 [P] 프론트 단위 테스트(vitest): `email-code-step`(남은 시간, 다시 받기 60초, B501 남은 횟수, B502 단추 켜짐, 스팸함 안내), `/sign-up/account` 칸 오류·A502 이동, `/sign-in/find` 두 단계, 로그인 화면 링크 두 개·A501 안내·`reset=done`. 이름에 AC 번호(US1-AC1·AC12, US2-AC1·AC2, US3-AC3·AC7, US4-AC2·AC3)
-- [ ] T058 [P] e2e(Playwright) 핵심 흐름 하나: 로그인 화면 → 회원가입 → (테스트 백엔드 우편함의 코드) → 계정 정보 → 로그인된 첫 화면 → 로그아웃 → 아이디·비밀번호 로그인 (원칙 II "핵심 흐름")
-- [ ] T059 `.\gradlew.bat spotlessApply`, `.\gradlew.bat build`, frontend `npm run format`, `npm run check`
+- [X] T054 [P] BT/api/MemberPurgeAcceptanceTest.java (018, 본인)에 US6-AC1~AC6을 더한다: 유예 중 아이디·이메일 막힘, 파기 뒤 `tb_user_email`·`tb_email_claim`·`tb_email_verification`에 그 회원 행 0, 다시 가입됨, 로그에 이메일·코드 없음(로그 잡기). 정리기 두 개의 1일 기준과 파기 이력 기록
+  - **이번 구현** (2026-12-05 마무리): 019 US6-AC1~AC6과 정리기(R11) 하나를 `019 US6-AC…` 이름으로 더했다. 이메일 회원은 019 가입 흐름 그대로 만들고, 탈퇴는 API로 한다. AC6은 가입·재설정·탈퇴·파기 동안 로그에 이메일·해시·비밀번호·코드가 없는지 본다
+- [X] T055 [P] BT/common/mail/LocalMailOutboxProfileTest.java: `ApplicationContextRunner`로 `dev`·`prod`(`MAIL_SENDER` 기본 off) 문맥에 `LocalMailOutboxController` 빈이 없고, `local`(fake)에는 있음. 또 test 프로필 인수 테스트에서 `GET /api/local/mail-outbox`가 열리지 않음(꼭 지킬 것). 설정 없이 local·test 문맥이 뜨는지(`MAIL_SENDER` 기본 fake)
+  - **이번 구현** (2026-12-05 마무리): `ApplicationContextRunner`가 실제 `application.yaml`·`application-{프로필}.yaml`만 읽는다(프로필 yaml의 `.env.*` import는 처리하지 않아 비밀 값 파일을 읽지 않음, 원칙 VI). test 프로필 인수 테스트의 우편함 닫힘은 EmailSignupAcceptanceTest에 뒀다
+- [X] T056 frontend/에서 `npm run gen:api`(사용자가 띄운 local 백엔드)로 F/types/schema.d.ts를 다시 만들고 T021의 손으로 쓴 타입을 바꾼다
+  - **이번 구현** (2026-12-05 마무리): 백엔드를 8081 포트로 따로 띄워 `npm run gen:api -- http://localhost:8081/v3/api-docs`로 만들고 껐다(8080은 사용자 시연용이라 건드리지 않음). schema.d.ts가 다른 기능(파티 등)까지 함께 최신이 되어 diff가 크다. F/types/email-auth.ts 전부와 F/types/oauth.ts의 연동 타입을 `Schema<…>`로 바꿨다. 생성 타입의 제공자는 백엔드에 있는 `"GOOGLE"`뿐이다
+- [X] T057 [P] 프론트 단위 테스트(vitest): `email-code-step`(남은 시간, 다시 받기 60초, B501 남은 횟수, B502 단추 켜짐, 스팸함 안내), `/sign-up/account` 칸 오류·A502 이동, `/sign-in/find` 두 단계, 로그인 화면 링크 두 개·A501 안내·`reset=done`. 이름에 AC 번호(US1-AC1·AC12, US2-AC1·AC2, US3-AC3·AC7, US4-AC2·AC3)
+  - **이번 구현** (2026-12-05 마무리): 대부분 있었다. US2-AC5(B501 남은 횟수), US5-AC5(1단계 B506 링크, 계정 정보 화면 B507 링크)를 더했다
+- [X] T058 [P] e2e(Playwright) 핵심 흐름 하나: 로그인 화면 → 회원가입 → (테스트 백엔드 우편함의 코드) → 계정 정보 → 로그인된 첫 화면 → 로그아웃 → 아이디·비밀번호 로그인 (원칙 II "핵심 흐름")
+  - **이번 구현** (2026-12-05 마무리): e2e/sign-up.spec.ts: 백엔드 없이 API를 가로채 흐름 하나(@wide, 로그아웃 단추가 넓은 폭의 사이드바에 있어서)와 가입 두 화면의 가로 넘침·접근성(세 폭)
+- [X] T059 `.\gradlew.bat spotlessApply`, `.\gradlew.bat build`, frontend `npm run format`, `npm run check`
 - [ ] T060 **백엔드 전체**: `.\gradlew.bat dbTest` 전체를 로컬에서 돌린다 (사용자 지시. 키트 `authenticate`를 바꿔 기존 로그인·010·018 테스트가 영향을 받는다). 실패하면 테스트를 고치지 않고 원인부터 본다 (원칙 V)
-- [ ] T061 **e2e 전체**: push 전에 `npm run test:e2e` 전체를 로컬에서 돌린다 ([공용] 로그인 화면·`ko.json`을 바꿨기 때문, 메모리 "e2e before push")
+  - **이번 구현** (2026-12-05): 이번 지시("dbTest는 로컬에서 돌리지 않는다")대로 돌리지 않았다. PR CI db-test가 본다
+- [X] T061 **e2e 전체**: push 전에 `npm run test:e2e` 전체를 로컬에서 돌린다 ([공용] 로그인 화면·`ko.json`을 바꿨기 때문, 메모리 "e2e before push")
+  - **결과** (2026-12-05, 3100 포트): 380 통과, 2 건너뜀(기존 폭 조건), 1 실패 — 017 `support.spec.ts:91`(w360). 019가 건드리지 않은 화면이고 그 테스트만 5번씩 세 폭에서 다시 돌리면 15번 모두 통과해 병렬 부하에서 흔들리는 테스트로 본다
 
 ---
 
 ## Phase 11: Polish
 
 - [ ] T062 quickstart.md "수동 확인" 22개를 사람이 직접 한다. 실제 Gmail 발송은 `.env.local`에 `MAIL_SENDER=smtp`와 계정을 넣어 한 번 본다(값은 커밋하지 않는다)
-- [ ] T063 PR 직전 dev를 병합하고 마이그레이션 번호를 마지막 + 1로 맞춘다(`bash scripts/check-migration-numbers.sh`). 바뀌었으면 T001 세 쿼리를 다시 돌린다
+  - **남은 것**: 사람이 직접 한다. quickstart 표를 2026-12-04 연동에 맞춰 고쳤다(6·6a~6c·20·21a)
+- [X] T063 PR 직전 dev를 병합하고 마이그레이션 번호를 마지막 + 1로 맞춘다(`bash scripts/check-migration-numbers.sh`). 바뀌었으면 T001 세 쿼리를 다시 돌린다
+  - **다시 확인** (2026-12-05): dev `5c6afdc`(#175)까지 포함, `check-migration-numbers.sh` 통과. 019 마이그레이션은 V16 그대로
   - **이번 구현** (2026-12-04, dev `01bd191` 병합): 번호 맞추기 끝남. dev에 `V15__party.sql`(008)이 들어와 `V15__basic_signup.sql` → `V16__basic_signup.sql`(git mv), 머리 주석 "008 V15(파티) 다음이다", `EmailNormalizer` 주석의 V15 → V16. T001 세 쿼리 다시(로컬 DB, 조회만): 소셜 연결 1행(관리자가 지운 회원), 겹침 0·정규화 안 된 값 0·ASCII 밖 값 0, 넣는 길은 여전히 `SocialAccountService.signUp` 하나. PR 직전에 dev가 또 바뀌었으면 이 작업을 다시 한다
 
 ---

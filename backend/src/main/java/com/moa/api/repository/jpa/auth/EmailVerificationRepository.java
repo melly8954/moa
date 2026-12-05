@@ -59,5 +59,10 @@ public interface EmailVerificationRepository extends JpaRepository<EmailVerifica
 		+ "where v.id = :id")
 	int markSendFailed(@Param("id") Long id);
 
+	/** 정리기 (FR-021): 코드가 만료됐거나 쓴 뒤 이 시각이 지난 행. 맞힌 뒤 쓸 수 있는 시간(30분)도 그 전에 끝난다 */
+	@Modifying
+	@Query("delete from EmailVerification v where v.expiresAt < :before or v.consumedAt < :before")
+	int deleteFinishedBefore(@Param("before") LocalDateTime before);
+
 	Optional<EmailVerification> findFirstByIdAndPurpose(Long id, VerificationPurpose purpose);
 }

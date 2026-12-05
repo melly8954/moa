@@ -15,4 +15,9 @@ public record EmailCodeVerifyRequest(
 		example = "a@b.com") @NotBlank @Email @Size(max = 254) String email,
 	@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "메일로 받은 6자리 숫자",
 		example = "123456") @NotBlank @Pattern(regexp = "\\d{6}") String code) {
+
+	/** 코드 받기(EmailCodeRequest)와 같이 앞뒤 공백을 지운 뒤 형식을 본다 (US5-AC1) */
+	public EmailCodeVerifyRequest {
+		email = email == null ? null : email.strip();
+	}
 }

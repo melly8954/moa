@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { useEffect, useState, useSyncExternalStore } from "react"
 import { Controller, useForm } from "react-hook-form"
+import { toast } from "sonner"
 import { api } from "@/api"
 import { NETWORK_ERROR, toApiError } from "@/api/error"
 import { useRedirectIfSignedIn } from "@/components/auth/use-redirect-if-signed-in"
@@ -72,6 +73,9 @@ export default function AddCredentialsPage() {
     if ((email === "" || targetRaw === "") && !done) router.replace("/sign-up")
   }, [email, targetRaw, done, router])
 
+  const providers = (target?.providers ?? []).map((provider) => t(`providers.${provider}`)).join("·")
+  const nickname = target ? (target.nicknameTag ? `${target.nickname}#${target.nicknameTag}` : target.nickname) : ""
+
   const onSubmit = async (values: EmailCredentialsInput) => {
     setFormError(undefined)
     setMustRestart(false)
@@ -84,6 +88,8 @@ export default function AddCredentialsPage() {
       signUpEmail.clear()
       queryClient.clear()
       useAuthStore.getState().signIn(token.accessToken)
+      // 연동됐다는 것을 첫 화면에서 알린다 (2026-12-05 사용자 확인: 연동이 됐는지 보이지 않았다)
+      toast.success(t("linked", { providers }))
       router.replace(currentNextPath() ?? (await fetchLandingPath(queryClient)))
     } catch (error) {
       const apiError = toApiError(error)
@@ -117,10 +123,13 @@ export default function AddCredentialsPage() {
     }
   }
 
-  if (signedIn && !done) return null
+  // "내 계정이 아니에요": 아무것도 바꾸지 않고 가입 인증 쿠키와 저장한 값만 지운 뒤 로그인 화면으로 간다
+  const discard = () => {
+    signUpEmail.clear()
+    void api.v1.emailSignup.discardTicket().catch(() => undefined)
+  }
 
-  const providers = (target?.providers ?? []).map((provider) => t(`providers.${provider}`)).join("·")
-  const nickname = target ? (target.nicknameTag ? `${target.nickname}#${target.nicknameTag}` : target.nickname) : ""
+  if (signedIn && !done) return null
 
   const textField = (
     name: TextField,
@@ -161,6 +170,13 @@ export default function AddCredentialsPage() {
           <CardDescription>{t("description")}</CardDescription>
         </CardHeader>
         <CardContent>
+          {target && (
+            <Alert className="mb-4">
+              <AlertDescription className="[overflow-wrap:anywhere] break-keep">
+                {t("notice", { providers, account: nickname })}
+              </AlertDescription>
+            </Alert>
+          )}
           <form noValidate onSubmit={form.handleSubmit(onSubmit)}>
             <FieldGroup>
               {formError && (
@@ -204,6 +220,11 @@ export default function AddCredentialsPage() {
               </Button>
             </FieldGroup>
           </form>
+          <p className="mt-4 text-center text-sm">
+            <Link href="/sign-in" onClick={discard} className="underline underline-offset-4">
+              {t("notMine")}
+            </Link>
+          </p>
         </CardContent>
       </Card>
       <LegalFooter className="mt-4" />
