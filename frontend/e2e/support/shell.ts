@@ -38,3 +38,13 @@ export const band = (page: Page) =>
 export async function menuLoaded(page: Page) {
   await expect(band(page).getByRole("link", { name: "고객센터", exact: true })).toBeVisible()
 }
+
+// 사용자 셸에서 로그아웃: 프로필 줄(넓은 폭은 메뉴 띠 바닥, 좁은 폭은 머리 줄 아바타)의 메뉴 → 로그아웃 (020 FR-023)
+export async function signOutFromShell(page: Page) {
+  await page
+    .getByRole("button", { name: /계정 메뉴$/ })
+    .filter({ visible: true })
+    .first()
+    .click()
+  await page.getByRole("menuitem", { name: "로그아웃" }).click()
+}
