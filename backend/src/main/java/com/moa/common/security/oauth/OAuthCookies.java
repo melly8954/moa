@@ -40,6 +40,9 @@ public class OAuthCookies {
 	public static final String SIGNUP_COOKIE = "oauth_signup";
 	/** moa 010 FR-016: 연동 대기 (research R15, 2026-12-04) */
 	public static final String LINK_COOKIE = "oauth_link";
+	/** moa 010 US5: 계정 관리 탭의 연결 대기 (결정 D9). 마치는 API 경로에만 보낸다 */
+	public static final String CONNECT_COOKIE = "oauth_connect";
+	static final String CONNECT_PATH = "/api/v1/users/me/social-accounts";
 	static final String PATH = "/api/v1/auth/oauth";
 	static final Duration TTL = Duration.ofMinutes(10);
 	private static final String TYP = "typ";
@@ -62,6 +65,7 @@ public class OAuthCookies {
 			.add("verifier", state.codeVerifier())
 			.add("mode", state.mode().name())
 			.add("next", state.next())
+			.add("uid", state.userId())
 			.build());
 		write(response, STATE_COOKIE, value, "Lax", TTL);
 	}
@@ -74,7 +78,8 @@ public class OAuthCookies {
 			claims.get("nonce", String.class),
 			claims.get("verifier", String.class),
 			OAuthMode.valueOf(claims.get("mode", String.class)),
-			claims.get("next", String.class)));
+			claims.get("next", String.class),
+			claims.get("uid", Long.class)));
 	}
 
 	public void clearState(HttpServletResponse response) {
@@ -134,6 +139,32 @@ public class OAuthCookies {
 		write(response, LINK_COOKIE, "", "Strict", Duration.ZERO);
 	}
 
+	/** moa 010 US5: 연결 대기. 10분, SameSite=Strict, Path는 마치는 API (specs/010-social-login data-model, 결정 D9) */
+	public void writeConnect(HttpServletResponse response, OAuthConnectPending pending) {
+		String value = sign(CONNECT_COOKIE, Jwts.claims()
+			.add("provider", pending.provider().name())
+			.add("sub", pending.subject())
+			.add("email", pending.email())
+			.add("name", pending.name())
+			.add("uid", pending.userId())
+			.build());
+		write(response, CONNECT_COOKIE, value, "Strict", TTL, CONNECT_PATH);
+	}
+
+	/** 서명·만료·용도가 맞지 않으면 빈 값 */
+	public Optional<OAuthConnectPending> readConnect(HttpServletRequest request) {
+		return read(request, CONNECT_COOKIE, claims -> new OAuthConnectPending(
+			SocialProvider.valueOf(claims.get("provider", String.class)),
+			claims.getSubject(),
+			claims.get("email", String.class),
+			claims.get("name", String.class),
+			claims.get("uid", Long.class)));
+	}
+
+	public void clearConnect(HttpServletResponse response) {
+		write(response, CONNECT_COOKIE, "", "Strict", Duration.ZERO, CONNECT_PATH);
+	}
+
 	private String sign(String typ, Claims claims) {
 		Instant now = Instant.now();
 		return Jwts.builder()
@@ -175,11 +206,16 @@ public class OAuthCookies {
 	}
 
 	private void write(HttpServletResponse response, String name, String value, String sameSite, Duration maxAge) {
+		write(response, name, value, sameSite, maxAge, PATH);
+	}
+
+	private void write(HttpServletResponse response, String name, String value, String sameSite, Duration maxAge,
+		String path) {
 		response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from(name, value)
 			.httpOnly(true)
 			.secure(secure)
 			.sameSite(sameSite)
-			.path(PATH)
+			.path(path)
 			.maxAge(maxAge)
 			.build()
 			.toString());

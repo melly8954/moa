@@ -17,4 +17,10 @@ public class UserSocialAccountWriter {
 	public UserSocialAccount save(UserSocialAccount account) {
 		return repository.saveAndFlush(account);
 	}
+
+	/** moa 010 US5: 회원이 연결을 해제한다. 행을 바로 지운다 (파기 이력 없음, specs/010-social-login 결정 D5) */
+	public void delete(UserSocialAccount account) {
+		repository.delete(account);
+		repository.flush();
+	}
 }

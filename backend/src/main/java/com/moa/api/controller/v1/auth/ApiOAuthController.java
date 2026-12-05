@@ -75,10 +75,11 @@ public class ApiOAuthController {
 	@GetMapping("/{provider}/authorize")
 	public ResponseEntity<Void> authorize(
 		@Parameter(description = "제공자", example = "google") @PathVariable String provider,
-		@Parameter(description = "login (연결 link는 나중)") @RequestParam(required = false) String mode,
+		@Parameter(description = "login(기본) 또는 link(계정 관리 탭의 연결 시작 POST 뒤, moa 010 US5)") @RequestParam(
+			required = false) String mode,
 		@Parameter(description = "로그인 뒤 돌아갈 같은 사이트 경로") @RequestParam(required = false) String next,
-		HttpServletResponse httpResponse) {
-		return redirect(socialLoginApplication.authorize(provider, mode, next, httpResponse));
+		HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
+		return redirect(socialLoginApplication.authorize(provider, mode, next, httpRequest, httpResponse));
 	}
 
 	@Operation(summary = "콜백", description = "제공자가 돌려보내는 주소. 결과에 따라 /auth/oauth/done, /sign-up/nickname, "

@@ -130,14 +130,22 @@ description: "소셜 로그인 (social-login) 작업 목록"
 
 **결정 (2026-12-05)**: plan "US5 결정" D1~D14 모두 추천안. 화면은 마이페이지 계정 관리 탭(018 `ACCOUNT_MANAGEMENT_ITEMS`), [공용] `/settings`·`UserGetResponse`는 고치지 않는다. 연결은 로그인 POST로 시작 → 콜백은 `oauth_connect` 쿠키만 → 탭이 로그인 POST로 마침(시작한 회원 = 로그인한 회원)
 
-- [ ] T041 [US5] B/api/service/user/SocialAccountService.java (010 본인): `connectTargetOf(userId)`(활동 중이 아니면 R001), `requireNotConnected(userId, provider)`(B001), `previewConnect(identity)`(A014 → A012 → 점유 주인이 다른 회원 A015), `connect(userId, identity)`(한 트랜잭션: `findForUpdateIncludingWithdrawn`로 회원 다시 봄 → A012 → 점유 주인 본인이면 그대로·없으면 `EmailClaims.claim`(실패 A015)·다른 회원 A015 → 연결 저장(유일 위반 A012)), `disconnect(userId, provider)`(회원 행 잠금, 비밀번호 없고 남은 연결이 이것 하나면 A013, 연결 행 지움, 회원 이메일·남은 연결이 그 이메일을 쓰지 않으면 `EmailClaims.release`), `listConnected(userId)`. 이름은 US6의 `link`와 겹치지 않게 connect·disconnect (FR-006·FR-014, research R6·R12, 결정 D2~D4·D7·D13)
-- [ ] T042 [US5] [공용] B/common/exception/ErrorCode.java: A010 `SOCIAL_LINK_NOT_ALLOWED`(403), A013 `SOCIAL_UNLINK_LAST_METHOD`(409) 더하기만. 구현 전에 diff (결정 D12)
-- [ ] T043 [US5] LINK state와 쿠키 (010 본인): B/common/security/oauth/OAuthMode.java에 `LINK`, OAuthState에 `@Nullable Long userId`, OAuthCookies에 `oauth_connect`(record `OAuthConnectPending(provider, subject, email, name, userId)`, 10분, Path `/api/v1/users/me/social-accounts`, HttpOnly, SameSite `Strict`)의 쓰기·읽기·지우기 (data-model, 결정 D9)
-- [ ] T044 [US5] B/api/application/v1/user/SocialConnectApplication.java(새): `list(userId)`, `start(userId, provider)`(관리자·운영자 A010은 009 `MemberActivityPolicy.isManagerAccount`, 이미 연결 B001, LINK state 쿠키 → `authorizeUrl`), `complete(principal, cookie)`(쿠키 없음·만료·회원 id 다름 A009 → 관리자 A010 → `connect`), `disconnect(userId, provider)`. B/api/controller/v1/user/ApiMySocialAccountController.java(새): `GET /api/v1/users/me/social-accounts`, `POST …/{provider}/link`, `POST …/{provider}/complete`(성공하면 `oauth_connect` 지움), `DELETE …/{provider}` (contracts, 결정 D1·D8·D9)
-- [ ] T045 [US5] [공용] B/api/application/v1/auth/SocialLoginApplication.java (010, 콜백 분기는 공용 부분): authorize `mode=link`는 같은 제공자의 LINK state가 있어야 함(없으면 `/account/profile/manage?socialLink=failed`), 콜백 LINK 분기는 `previewConnect` 결과대로 `socialLink=emailUnverified|inUse|emailInUse|failed`, 통과하면 `oauth_connect` 쿠키 + `socialLink=confirm`. 연결하지 않고 접속 이력·연동(`LINK_REQUIRED`) 판단도 하지 않는다. 구현 전에 diff (contracts "콜백 mode=link", 결정 D9·D10)
-- [ ] T046 [P] [US5] frontend/src/api/social-accounts.ts(새)와 api/index.ts [공용] 한 줄, 타입은 `npm run gen:api` 생성 타입(`Schema<…>`): `list`, `start(provider)`, `complete(provider)`, `disconnect(provider)`
-- [ ] T047 [US5] frontend/src/components/account-management/social-accounts.tsx(새)와 items.ts(018 본인)에 첫 항목(order 10): 켜진 제공자마다 한 줄(연결 → `authorizeUrl` 이동, 연결됨 → 이메일·해제, 비밀번호 없고 하나뿐이면 해제 대신 안내), `socialLink=confirm`이면 `complete` 호출 뒤 주소의 쿼리를 지우고 결과 안내, 그 밖의 `socialLink` 안내. 360px에서 넘치지 않게 (contracts/users-me-and-screens.md, 결정 D1·D14)
-- [ ] T048 [US5] [공용] frontend/messages/ko.json에 새 `socialAccounts` 묶음(제목, 설명, 제공자 이름, 연결·해제 단추, 연결됨 이메일, 해제 확인, 유일한 수단 안내, 결과 문구 linked·failed·inUse·emailInUse·emailUnverified·notAllowed, 해제됨) 더하기만. `rejoinBlocked`는 정지 기능 뒤(D6). 구현 전에 diff
+- [X] T041 [US5] B/api/service/user/SocialAccountService.java (010 본인): `connectTargetOf(userId)`(활동 중이 아니면 R001), `requireNotConnected(userId, provider)`(B001), `previewConnect(identity)`(A014 → A012 → 점유 주인이 다른 회원 A015), `connect(userId, identity)`(한 트랜잭션: `findForUpdateIncludingWithdrawn`로 회원 다시 봄 → A012 → 점유 주인 본인이면 그대로·없으면 `EmailClaims.claim`(실패 A015)·다른 회원 A015 → 연결 저장(유일 위반 A012)), `disconnect(userId, provider)`(회원 행 잠금, 비밀번호 없고 남은 연결이 이것 하나면 A013, 연결 행 지움, 회원 이메일·남은 연결이 그 이메일을 쓰지 않으면 `EmailClaims.release`), `listConnected(userId)`. 이름은 US6의 `link`와 겹치지 않게 connect·disconnect (FR-006·FR-014, research R6·R12, 결정 D2~D4·D7·D13)
+  - **이번 구현** (2026-12-05): `SocialAccountService`가 커서 새 `SocialConnectService`(같은 user 도메인)에 뒀다: `requireProvider`·`requireConnectable`·`requireNotConnected`·`list`·`preview`·`requireConnectPending`·`connect`·`disconnect`. 관리자·운영자 판단은 `MemberActivityPolicy`(여러 담당이 함께 쓰는 파일)를 고치지 않고 같은 기준(계정 종류 ADMIN)으로 여기서 본다. Application은 오류를 던지지 않고 Service는 다른 Service를 부르지 않는다는 ArchitectureTest 규칙 때문이다(결정 D8의 기준은 같다). 연결은 연결 행을 먼저 저장하고(유일 위반 A012, 같은 제공자 B001) 그다음 점유를 잡는다
+- [X] T042 [US5] [공용] B/common/exception/ErrorCode.java: A010 `SOCIAL_LINK_NOT_ALLOWED`(403), A013 `SOCIAL_UNLINK_LAST_METHOD`(409) 더하기만. 구현 전에 diff (결정 D12)
+  - **이번 구현** (2026-12-05): 승인 패치(`010-us5-shared.patch`)로 반영
+- [X] T043 [US5] LINK state와 쿠키 (010 본인): B/common/security/oauth/OAuthMode.java에 `LINK`, OAuthState에 `@Nullable Long userId`, OAuthCookies에 `oauth_connect`(record `OAuthConnectPending(provider, subject, email, name, userId)`, 10분, Path `/api/v1/users/me/social-accounts`, HttpOnly, SameSite `Strict`)의 쓰기·읽기·지우기 (data-model, 결정 D9)
+  - **이번 구현** (2026-12-05): `OAuthState`에 6개 인자 생성자를 남겨 기존 `RecoveryCookiesTest`를 고치지 않았다. 쿠키 쓰기에 Path를 받는 것을 더해 `oauth_connect`만 `/api/v1/users/me/social-accounts`로 보낸다
+- [X] T044 [US5] B/api/application/v1/user/SocialConnectApplication.java(새): `list(userId)`, `start(userId, provider)`(관리자·운영자 A010은 009 `MemberActivityPolicy.isManagerAccount`, 이미 연결 B001, LINK state 쿠키 → `authorizeUrl`), `complete(principal, cookie)`(쿠키 없음·만료·회원 id 다름 A009 → 관리자 A010 → `connect`), `disconnect(userId, provider)`. B/api/controller/v1/user/ApiMySocialAccountController.java(새): `GET /api/v1/users/me/social-accounts`, `POST …/{provider}/link`, `POST …/{provider}/complete`(성공하면 `oauth_connect` 지움), `DELETE …/{provider}` (contracts, 결정 D1·D8·D9)
+  - **이번 구현** (2026-12-05): `SocialConnectApplication`(application/v1/user), `ApiMySocialAccountController`. 응답 `SocialAccountsResponse`·`SocialConnectStartResponse`. complete는 쿠키를 읽어 넘기고 성공하면 지운다
+- [X] T045 [US5] [공용] B/api/application/v1/auth/SocialLoginApplication.java (010, 콜백 분기는 공용 부분): authorize `mode=link`는 같은 제공자의 LINK state가 있어야 함(없으면 `/account/profile/manage?socialLink=failed`), 콜백 LINK 분기는 `previewConnect` 결과대로 `socialLink=emailUnverified|inUse|emailInUse|failed`, 통과하면 `oauth_connect` 쿠키 + `socialLink=confirm`. 연결하지 않고 접속 이력·연동(`LINK_REQUIRED`) 판단도 하지 않는다. 구현 전에 diff (contracts "콜백 mode=link", 결정 D9·D10)
+  - **이번 구현** (2026-12-05): 승인 패치로 반영. authorize `mode=link`는 새 state를 만들지 않고 시작 POST가 심은 LINK state로 인가 화면에 보낸다(`ApiOAuthController.authorize`에 요청을 넘김). 콜백 LINK 분기는 로그인 흐름보다 먼저 갈라 접속 이력·연동·관리자 삭제 판단을 타지 않는다
+- [X] T046 [P] [US5] frontend/src/api/social-accounts.ts(새)와 api/index.ts [공용] 한 줄, 타입은 `npm run gen:api` 생성 타입(`Schema<…>`): `list`, `start(provider)`, `complete(provider)`, `disconnect(provider)`
+  - **이번 구현** (2026-12-05): `npm run gen:api`는 local 백엔드가 떠 있어야 해 이번에 돌리지 않았다. `types/social-accounts.ts`에 손으로 쓴 타입을 두고 다음 gen:api 때 생성 타입으로 바꾼다
+- [X] T047 [US5] frontend/src/components/account-management/social-accounts.tsx(새)와 items.ts(018 본인)에 첫 항목(order 10): 켜진 제공자마다 한 줄(연결 → `authorizeUrl` 이동, 연결됨 → 이메일·해제, 비밀번호 없고 하나뿐이면 해제 대신 안내), `socialLink=confirm`이면 `complete` 호출 뒤 주소의 쿼리를 지우고 결과 안내, 그 밖의 `socialLink` 안내. 360px에서 넘치지 않게 (contracts/users-me-and-screens.md, 결정 D1·D14)
+  - **이번 구현** (2026-12-05): `components/account-management/social-accounts.tsx`, `items.ts` 첫 항목(order 10). 목록을 못 읽으면 항목을 그리지 않는다(기존 탈퇴 e2e가 이 API를 가로채지 않아도 깨지지 않게). complete 결과는 떠 있던 목록 요청을 멈추고 넣는다(늦게 끝난 옛 목록이 덮어쓰지 않게)
+- [X] T048 [US5] [공용] frontend/messages/ko.json에 새 `socialAccounts` 묶음(제목, 설명, 제공자 이름, 연결·해제 단추, 연결됨 이메일, 해제 확인, 유일한 수단 안내, 결과 문구 linked·failed·inUse·emailInUse·emailUnverified·notAllowed, 해제됨) 더하기만. `rejoinBlocked`는 정지 기능 뒤(D6). 구현 전에 diff
+  - **이번 구현** (2026-12-05): 승인 패치로 반영 (새 `socialAccounts` 묶음)
 
 **Checkpoint**: 기존 계정과 소셜 계정을 잇고 끊는다
 
@@ -222,11 +230,16 @@ description: "소셜 로그인 (social-login) 작업 목록"
 
 ## Phase 13: User Story 5 테스트 (맨 끝, CLAUDE.md, 2026-12-05)
 
-- [ ] T077 [US5] backend/src/test/java/com/moa/api/SocialAccountConnectAcceptanceTest.java(새, `@Tag("db")`): US5-AC1~AC8·AC10~AC12를 하나씩(AC9는 정지 기능 뒤, 결정 D6). 흐름은 `POST …/link`(토큰) → authorize → callback(가짜 구글) → `oauth_connect` → `POST …/complete`(토큰). AC11은 쿠키 없음·다른 회원 토큰·토큰 없음 셋. 점유: 연결하면 점유가 생김/본인 점유면 그대로, 해제하면 풀림/같은 이메일의 회원 이메일·남은 연결이 있으면 남음. Edge: 같은 소셜 계정 동시 연결(하나만, A012), 비밀번호 없는 회원의 두 연결 동시 해제(하나만, A013), 접속 이력·파기 이력이 생기지 않음. 기존 `SocialLoginAcceptanceTest`·`SocialLinkAcceptanceTest` 단언은 그대로(원칙 V)
-- [ ] T078 [P] [US5] frontend 단위: tests/unit/social-accounts-item.dom.test.tsx(US5-AC1 연결 단추가 이동 주소로, AC5 해제, AC6 유일한 수단 안내, AC11 `socialLink=failed` 안내, `confirm`이면 complete 호출)
-- [ ] T079 [P] [US5] e2e: 계정 관리 탭에서 연결(가로챈 API로 `confirm` → `complete`) → 해제 흐름 하나, 360px 넘침·접근성
-- [ ] T080 로컬 `.\gradlew.bat build`, `npm run check`, [공용](ko.json·api/index.ts)을 바꾸므로 e2e 전체. dbTest는 PR CI
-- [ ] T081 문서: `docs/privacy.md` "이메일 점유" 줄의 "연결 해제는 010 US5 (미구현)"와 "소셜 계정 연결" 줄(회원이 해제할 때 지움)을 구현에 맞게 (팀 문서, 고치기 직전에 diff)
+- [X] T077 [US5] backend/src/test/java/com/moa/api/SocialAccountConnectAcceptanceTest.java(새, `@Tag("db")`): US5-AC1~AC8·AC10~AC12를 하나씩(AC9는 정지 기능 뒤, 결정 D6). 흐름은 `POST …/link`(토큰) → authorize → callback(가짜 구글) → `oauth_connect` → `POST …/complete`(토큰). AC11은 쿠키 없음·다른 회원 토큰·토큰 없음 셋. 점유: 연결하면 점유가 생김/본인 점유면 그대로, 해제하면 풀림/같은 이메일의 회원 이메일·남은 연결이 있으면 남음. Edge: 같은 소셜 계정 동시 연결(하나만, A012), 비밀번호 없는 회원의 두 연결 동시 해제(하나만, A013), 접속 이력·파기 이력이 생기지 않음. 기존 `SocialLoginAcceptanceTest`·`SocialLinkAcceptanceTest` 단언은 그대로(원칙 V)
+  - **이번 구현** (2026-12-05): US5-AC1~AC8·AC10~AC12, Edge 동시 연결(하나만, 409), D5·D10(접속·파기 이력 없음). 제공자가 구글뿐이라 AC6의 "둘 이상이면 하나는 해제"와 두 연결 동시 해제는 디스코드를 더할 때 본다. AC9는 정지 기능 뒤(D6). dbTest는 PR CI
+- [X] T078 [P] [US5] frontend 단위: tests/unit/social-accounts-item.dom.test.tsx(US5-AC1 연결 단추가 이동 주소로, AC5 해제, AC6 유일한 수단 안내, AC11 `socialLink=failed` 안내, `confirm`이면 complete 호출)
+  - **이번 구현** (2026-12-05): tests/unit/social-accounts-item.dom.test.tsx 5개(US5-AC1 시작·돌아온 뒤, AC5, AC6, AC11)
+- [X] T079 [P] [US5] e2e: 계정 관리 탭에서 연결(가로챈 API로 `confirm` → `complete`) → 해제 흐름 하나, 360px 넘침·접근성
+  - **이번 구현** (2026-12-05): e2e/social-accounts.spec.ts: 연결 → confirm → complete → 해제, 세 폭의 가로 넘침·접근성
+- [X] T080 로컬 `.\gradlew.bat build`, `npm run check`, [공용](ko.json·api/index.ts)을 바꾸므로 e2e 전체. dbTest는 PR CI
+  - **이번 구현** (2026-12-05): build 통과, npm run check 통과(202), e2e 전체 393 통과·2 건너뜀(기존 폭 조건)
+- [X] T081 문서: `docs/privacy.md` "이메일 점유" 줄의 "연결 해제는 010 US5 (미구현)"와 "소셜 계정 연결" 줄(회원이 해제할 때 지움)을 구현에 맞게 (팀 문서, 고치기 직전에 diff)
+  - **이번 구현** (2026-12-05): 승인 패치로 반영: "이메일 점유" 줄의 해제 규칙, "프로필, 소셜 계정 연결, 약관 동의 기록" 줄의 해제(파기 이력 없음)
 
 ## Dependencies & Execution Order
 

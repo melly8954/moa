@@ -255,6 +255,30 @@
       "DISCORD": "디스코드"
     }
   },
+  "socialAccounts": {
+    "title": "소셜 계정",
+    "description": "연결한 소셜 계정으로도 이 계정에 로그인할 수 있어요.",
+    "providers": {
+      "GOOGLE": "구글",
+      "DISCORD": "디스코드"
+    },
+    "connect": "연결",
+    "disconnect": "해제",
+    "connectedAs": "{email}로 연결됨",
+    "notConnected": "연결 안 됨",
+    "lastMethod": "유일한 로그인 수단이라 해제할 수 없어요. 비밀번호를 만들거나 다른 소셜 계정을 연결한 뒤 해제해 주세요.",
+    "disconnectTitle": "{provider} 연결을 해제할까요?",
+    "disconnectDescription": "해제하면 그 소셜 계정으로는 이 계정에 로그인할 수 없어요.",
+    "disconnected": "연결을 해제했어요.",
+    "linked": "소셜 계정을 연결했어요.",
+    "results": {
+      "failed": "소셜 계정을 연결하지 못했어요. 다시 시도해 주세요.",
+      "inUse": "이미 다른 계정에 연결된 소셜 계정이에요.",
+      "emailInUse": "다른 방식으로 가입된 이메일이에요.",
+      "emailUnverified": "제공자에서 이메일 인증을 마친 뒤 다시 시도해 주세요.",
+      "notAllowed": "관리자·운영자 계정에는 소셜 계정을 연결할 수 없어요."
+    }
+  },
   "oauthDone": {
     "loading": "로그인하는 중이에요…"
   },
