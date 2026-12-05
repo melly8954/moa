@@ -8,6 +8,8 @@ import { expectNoHorizontalOverflow, expectNoSeriousA11yViolations } from "./sup
 //   2026-11-22: 드로어는 한 폼(이름·계정 종류·역할) + 계정 상태(로그인 막기·비밀번호 초기화) + 계정 삭제 (FR-007, research R16)
 //   2026-11-24: 소셜 계정은 아이디 뒤 제공자 배지, 드로어에 로그인 방식과 꺼진 비밀번호 초기화의 이유 (FR-004·FR-007, research R17)
 //   2026-11-24: 목록에서 체크해 한꺼번에 지운다. 지울 수 없는 행은 체크 칸이 꺼진다 (FR-006, research R18)
+//   2026-12-05: 한꺼번에 지우기는 사유 창(dialog)에서 사유를 받아 함께 보낸다. US3-AC6의 확인 창·요청 본문 단언을 그에 맞췄다
+//     (specs/018-member-withdrawal FR-023, plan D1과 같은 이유, 사용자 승인)
 
 type RoleRef = { id: number; name: string }
 const user = (
@@ -211,10 +213,11 @@ test("US3-AC6 계정 둘을 체크해 한꺼번에 지운다. 내 행·최고 �
   await expect(toolbar).toContainText("2개 선택")
 
   await toolbar.getByRole("button", { name: "삭제" }).click()
-  const confirmDialog = page.getByRole("alertdialog", { name: "계정 2개를 지울까요?" })
+  const confirmDialog = page.getByRole("dialog", { name: "계정 2개를 지울까요?" })
+  await confirmDialog.getByLabel("사유").fill("운영 정책 위반")
   await confirmDialog.getByRole("button", { name: "삭제" }).click()
   await expect(page.getByText("계정 2개를 지웠어요.")).toBeVisible()
-  expect(sent).toEqual({ ids: [4, 3] })
+  expect(sent).toEqual({ ids: [4, 3], reason: "운영 정책 위반" })
   await expect(toolbar.getByRole("button", { name: "삭제" })).toBeDisabled()
 })
 

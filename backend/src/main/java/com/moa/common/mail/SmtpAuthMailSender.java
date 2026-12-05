@@ -31,7 +31,15 @@ public class SmtpAuthMailSender implements AuthMailSender {
 
 	@Override
 	public void send(String to, AuthMail mail, @Nullable String code) {
-		AuthMailTemplates.Message message = AuthMailTemplates.of(mail, code);
+		deliver(to, AuthMailTemplates.of(mail, code));
+	}
+
+	@Override
+	public void sendNotice(String to, AuthMail mail, AccountNotice notice) {
+		deliver(to, AuthMailTemplates.notice(mail, notice));
+	}
+
+	private void deliver(String to, AuthMailTemplates.Message message) {
 		try {
 			MimeMessage mime = mailSender.createMimeMessage();
 			MimeMessageHelper helper = new MimeMessageHelper(mime, false, StandardCharsets.UTF_8.name());

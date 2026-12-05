@@ -69,6 +69,10 @@ public class User extends SoftDeleteEntity {
 	@Column(name = "purged_at", insertable = false, updatable = false)
 	private LocalDateTime purgedAt;
 
+	/** moa 018 US5: 관리자 삭제 사유. 복구·파기 때 비운다 (specs/018-member-withdrawal FR-023, research R14) */
+	@Column(name = "deleted_reason", length = 200)
+	private String deletedReason;
+
 	public User(String loginId, String encodedPassword, String name, Role role) {
 		this.loginId = loginId;
 		this.password = encodedPassword;
@@ -132,6 +136,18 @@ public class User extends SoftDeleteEntity {
 		if (withdrawnAt == null) {
 			withdrawnAt = now;
 		}
+	}
+
+	/**
+	 * moa 018 US5: 관리자가 사유와 함께 지운다. 이미 지웠으면 처음 시각·사유를 그대로 둔다 (FR-023).
+	 * 복구는 UserRepository.restoreDeleted(native)가 한다: 지운 시각은 키트 SoftDeleteEntity의 칸이다
+	 */
+	public void delete(Long actorId, String reason) {
+		if (isDeleted()) {
+			return;
+		}
+		delete(actorId);
+		this.deletedReason = reason;
 	}
 
 	/** moa 018: 유예 기간 안의 복구 */

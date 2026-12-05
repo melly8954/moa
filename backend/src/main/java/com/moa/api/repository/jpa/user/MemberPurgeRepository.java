@@ -42,7 +42,8 @@ public interface MemberPurgeRepository extends Repository<User, Long> {
 	 */
 	@Modifying(flushAutomatically = true, clearAutomatically = true)
 	@Query(value = "update tb_user set login_id = concat('withdrawn_', id), password = null, name = :name, "
-		+ "purged_at = :now, deleted_by = case when deleted_at is null then :systemId else deleted_by end, "
+		+ "deleted_reason = null, purged_at = :now, "
+		+ "deleted_by = case when deleted_at is null then :systemId else deleted_by end, "
 		+ "deleted_at = coalesce(deleted_at, :now), updated_at = :now, updated_by = :systemId where id = :id",
 		nativeQuery = true)
 	int erase(@Param("id") Long id, @Param("name") String name, @Param("now") LocalDateTime now,

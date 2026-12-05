@@ -45,6 +45,8 @@ public enum ErrorCode {
 	ACCOUNT_WITHDRAWN("A401", HttpStatus.UNAUTHORIZED, "탈퇴한 계정입니다. 유예 기간 안에 복구할 수 있습니다."),
 	ACCOUNT_PURGE_PENDING("A402", HttpStatus.UNAUTHORIZED, "복구할 수 있는 기간이 지난 계정입니다."),
 	RECOVERY_NOT_AVAILABLE("A403", HttpStatus.BAD_REQUEST, "복구할 수 없습니다. 다시 로그인해 주세요."),
+	// moa 018 US5: 관리자가 지운 지 30일 안의 계정으로 본인 확인에 성공함. details.supportEmail (specs/018-member-withdrawal R19)
+	ACCOUNT_DELETED_BY_ADMIN("A404", HttpStatus.UNAUTHORIZED, "관리자가 삭제한 계정입니다. 운영팀에 문의해 주세요."),
 	// moa 019 기본 회원가입·로그인 (specs/019-basic-signup contracts/auth-api.md). A501은 details.lockedUntil을 싣는다
 	LOGIN_TEMPORARILY_LOCKED("A501", HttpStatus.UNAUTHORIZED, "로그인을 여러 번 실패해 잠시 로그인할 수 없습니다."),
 	EMAIL_SIGNUP_EXPIRED("A502", HttpStatus.UNAUTHORIZED, "이메일 인증 시간이 지났습니다. 처음부터 다시 해 주세요."),
@@ -77,6 +79,8 @@ public enum ErrorCode {
 	NICKNAME_CHANGE_TOO_SOON("B202", HttpStatus.CONFLICT, "아직 닉네임을 바꿀 수 없습니다."),
 	// 고객센터 (specs/017-customer-center research R9)
 	FAQ_LIMIT_EXCEEDED("B301", HttpStatus.CONFLICT, "FAQ는 200개까지 둘 수 있습니다."),
+	// moa 018 US5: 관리자 복구를 할 수 없음 (지운 지 30일 지남, 관리자 계정. specs/018-member-withdrawal R19)
+	ADMIN_RESTORE_NOT_AVAILABLE("B401", HttpStatus.CONFLICT, "복구할 수 없는 계정입니다."),
 	// 기본 회원가입·로그인 (specs/019-basic-signup contracts/auth-api.md). B501은 details.remainingAttempts,
 	// B504는 details.retryAfterSeconds를 싣는다. B506·B507은 코드를 맞힌 사람에게만 준다
 	VERIFICATION_CODE_MISMATCH("B501", HttpStatus.BAD_REQUEST, "인증 코드가 맞지 않습니다."),

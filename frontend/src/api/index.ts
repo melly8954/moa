@@ -33,6 +33,9 @@ export const api = {
         http.post<TokenResponse>("/api/v1/auth/login", data, { skipAuth: true }).then((res) => res.data),
       refresh: refreshAccessToken,
       logout: () => http.post<void>("/api/v1/auth/logout", undefined, { skipAuth: true }).then(() => undefined),
+      // moa 018: 운영 이메일 (관리자가 지운 계정 안내, specs/018-member-withdrawal FR-025). 설정이 없으면 email이 null
+      supportContact: () =>
+        http.get<{ email: string | null }>("/api/v1/auth/support-contact", { skipAuth: true }).then((res) => res.data),
     },
     user: {
       me: () => http.get<Me>("/api/v1/users/me").then((res) => res.data),

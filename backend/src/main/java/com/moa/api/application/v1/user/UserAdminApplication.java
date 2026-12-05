@@ -1,5 +1,6 @@
 package com.moa.api.application.v1.user;
 
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,10 +14,12 @@ import org.springframework.transaction.annotation.Transactional;
 import com.moa.api.dto.role.GrantBlock;
 import com.moa.api.dto.role.RoleUserDto;
 import com.moa.api.dto.user.CreatedUserDto;
+import com.moa.api.dto.user.NoticeChannel;
 import com.moa.api.dto.user.UserAdminDto;
 import com.moa.api.dto.user.UserAdminRowDto;
 import com.moa.api.service.role.AccessRoleService;
 import com.moa.api.service.role.RoleUserService;
+import com.moa.api.service.user.AdminDeletionNoticeService;
 import com.moa.api.service.user.SocialAccountService;
 import com.moa.api.service.user.UserAdminService;
 import com.moa.common.security.AuthPrincipal;
@@ -48,11 +51,14 @@ public class UserAdminApplication {
 	private final PermissionGuard permissionGuard;
 	private final PermissionRegistry permissionRegistry;
 	private final SocialAccountService socialAccountService;
+	// moa 018 US5: 관리자 삭제·복구 알림 메일 (specs/018-member-withdrawal FR-024·FR-026)
+	private final AdminDeletionNoticeService adminDeletionNoticeService;
 
 	@Transactional(readOnly = true)
 	public Page<UserAdminRowDto> search(AuthPrincipal actor, String keyword, Role role, Boolean locked,
-		Pageable pageable) {
-		Page<UserAdminDto> users = userAdminService.search(keyword, role, locked, pageable);
+		boolean deleted, Pageable pageable) {
+		Page<UserAdminDto> users = deleted ? userAdminService.searchDeleted(keyword, role, pageable)
+			: userAdminService.search(keyword, role, locked, pageable);
 		List<RowFacts> facts = rowFacts(actor, users.getContent());
 		Map<Long, RowFacts> byId = new HashMap<>();
 		facts.forEach(fact -> byId.put(fact.user().id(), fact));
@@ -61,7 +67,9 @@ public class UserAdminApplication {
 
 	@Transactional(readOnly = true)
 	public UserAdminRowDto get(AuthPrincipal actor, Long id) {
-		return rowFacts(actor, List.of(userAdminService.get(id))).getFirst().row();
+		UserAdminRowDto row = rowFacts(actor, List.of(userAdminService.get(id))).getFirst().row();
+		// moa 018 US5: 지우기 확인 창이 보낼 곳을 미리 보인다 (주소 원문은 주지 않는다, FR-024)
+		return withNoticeChannel(row, adminDeletionNoticeService.channelOf(id));
 	}
 
 	@Transactional
@@ -114,14 +122,15 @@ public class UserAdminApplication {
 		return temporary;
 	}
 
-	/** moa: 지운 계정의 역할도 뺀다 */
+	/** moa: 지운 계정의 역할도 뺀다. moa 018: 사유를 남기고, 커밋된 뒤 알림 메일 (FR-023·FR-024) */
 	@Transactional
-	public void delete(AuthPrincipal actor, Long id) {
+	public void delete(AuthPrincipal actor, Long id, String reason) {
 		requireManageable(actor, id);
 		requireNotSuperAdmin(id);
-		userAdminService.delete(actor, id);
+		LocalDateTime deletedAt = userAdminService.delete(actor, id, reason);
 		accessRoleService.removeAllRolesOf(id);
 		authTokenService.revokeAll(id);
+		adminDeletionNoticeService.requestDeleted(id, reason, deletedAt);
 	}
 
 	/**
@@ -129,7 +138,7 @@ public class UserAdminApplication {
 	 * 최고 관리자 계정·자기 자신 B001이 하나라도 있으면 아무것도 지우지 않는다. 지운 계정마다 역할을 빼고 로그아웃시킨다
 	 */
 	@Transactional
-	public void deleteAll(AuthPrincipal actor, List<Long> ids) {
+	public void deleteAll(AuthPrincipal actor, List<Long> ids, String reason) {
 		List<Long> targets = ids.stream().distinct().toList();
 		List<UserAdminDto> users = targets.stream().map(userAdminService::get).toList();
 		for (RowFacts fact : rowFacts(actor, users)) {
@@ -138,10 +147,22 @@ public class UserAdminApplication {
 			userAdminService.requireNotSelf(actor, fact.user().id());
 		}
 		for (Long id : targets) {
-			userAdminService.delete(actor, id);
+			LocalDateTime deletedAt = userAdminService.delete(actor, id, reason);
 			accessRoleService.removeAllRolesOf(id);
 			authTokenService.revokeAll(id);
+			adminDeletionNoticeService.requestDeleted(id, reason, deletedAt);
 		}
+	}
+
+	/**
+	 * moa 018 US5: 관리자가 지운 회원을 30일 안에 복구한다 (specs/018-member-withdrawal FR-026, research R17).
+	 * 지운 행을 잠가 다시 보고, 사유를 지우고, 커밋된 뒤 복구 메일. 역할과 로그인은 돌아오지 않는다
+	 */
+	@Transactional
+	public UserAdminRowDto restore(AuthPrincipal actor, Long id) {
+		UserAdminDto restored = userAdminService.restore(actor, id, LocalDateTime.now());
+		adminDeletionNoticeService.requestRestored(id, LocalDateTime.now());
+		return rowFacts(actor, List.of(restored)).getFirst().row();
 	}
 
 	/** moa: 최고 관리자 계정이면 B001 (FR-007, research R13) */
@@ -180,8 +201,14 @@ public class UserAdminApplication {
 				}
 			}
 			return new RowFacts(user, new UserAdminRowDto(user, roles.getOrDefault(user.id(), List.of()),
-				superAdmins.contains(user.id()), protection, providers.getOrDefault(user.id(), List.of())));
+				superAdmins.contains(user.id()), protection, providers.getOrDefault(user.id(), List.of()),
+				userAdminService.purgeAtOf(user), userAdminService.isRestorable(user, LocalDateTime.now()), null));
 		}).toList();
+	}
+
+	private static UserAdminRowDto withNoticeChannel(UserAdminRowDto row, NoticeChannel channel) {
+		return new UserAdminRowDto(row.user(), row.accessRoles(), row.superAdmin(), row.protection(),
+			row.socialProviders(), row.purgeAt(), row.restorable(), channel);
 	}
 
 	private record RowFacts(UserAdminDto user, UserAdminRowDto row) {

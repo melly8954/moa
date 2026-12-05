@@ -9,5 +9,9 @@ public enum AuthMail {
 	/** 가입 코드 대신 "이미 가입돼 있다" 안내 (FR-005, US5-AC6) */
 	ALREADY_REGISTERED,
 	/** 비밀번호 재설정 코드 */
-	PASSWORD_RESET_CODE
+	PASSWORD_RESET_CODE,
+	/** moa 018 US5: 관리자가 계정을 탈퇴 처리했다는 알림 (FR-024) */
+	ACCOUNT_DELETED_BY_ADMIN,
+	/** moa 018 US5: 관리자가 계정을 복구했다는 알림 (FR-026) */
+	ACCOUNT_RESTORED_BY_ADMIN
 }

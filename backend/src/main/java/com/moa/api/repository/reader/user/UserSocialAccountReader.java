@@ -51,4 +51,10 @@ public class UserSocialAccountReader {
 	public boolean existsByEmail(String email) {
 		return repository.existsByEmail(email);
 	}
+
+	/** moa 018 US5: 먼저 연결한 소셜 계정의 이메일 (관리자 삭제·복구 알림 주소, specs/018-member-withdrawal research R15) */
+	public Optional<String> findEarliestEmail(Long userId) {
+		return repository.findFirstByUserIdAndEmailIsNotNullOrderByCreatedAtAscIdAsc(userId)
+			.map(UserSocialAccount::getEmail);
+	}
 }

@@ -59,10 +59,29 @@ public class UserAdminService {
 	private final UserProfileReader userProfileReader;
 	private final UserProfileWriter userProfileWriter;
 	private final NicknameTags nicknameTags;
+	// moa 018 US5: 지운 계정의 완전 삭제 예정일과 복구 기한 (specs/018-member-withdrawal FR-026)
+	private final WithdrawalProperties withdrawalProperties;
 
 	public Page<UserAdminDto> search(String keyword, Role role, Boolean locked, Pageable pageable) {
 		return userAdminReader.findPage(auditProperties.systemActorId(), keyword, role, locked, pageable)
 			.map(UserAdminDto::from);
+	}
+
+	/** moa 018 US5: 관리자가 지운 계정(파기 전)만, 지운 시각 최신 순 (specs/018-member-withdrawal FR-026) */
+	public Page<UserAdminDto> searchDeleted(String keyword, Role role, Pageable pageable) {
+		return userAdminReader.findDeletedPage(auditProperties.systemActorId(), keyword, role, pageable)
+			.map(UserAdminDto::from);
+	}
+
+	/** moa 018 US5: 지운 계정의 완전 삭제 예정일. 지우지 않았으면 null */
+	public LocalDateTime purgeAtOf(UserAdminDto user) {
+		return user.deletedAt() == null ? null : withdrawalProperties.purgeAt(user.deletedAt());
+	}
+
+	/** moa 018 US5: 관리자가 복구할 수 있는지. 회원이고 지운 지 유예 기간이 안 됨 */
+	public boolean isRestorable(UserAdminDto user, LocalDateTime now) {
+		return user.deletedAt() != null && user.role() == Role.USER
+			&& withdrawalProperties.recoverable(user.deletedAt(), now);
 	}
 
 	/**
@@ -170,13 +189,47 @@ public class UserAdminService {
 
 	/**
 	 * 소프트 삭제. 같은 아이디로 다시 만들 수 있다. 로그아웃(토큰 폐기)은 부르는 쪽이 한다.
+	 * moa 018 US5: 사유를 함께 남긴다 (specs/018-member-withdrawal FR-023)
 	 *
+	 * @return 지운 시각 (알림 메일의 처리 시각·완전 삭제 예정일)
 	 * @throws ServiceException 없으면 R001, 자기 자신이면 B001
 	 */
-	public void delete(AuthPrincipal actor, Long id) {
+	public LocalDateTime delete(AuthPrincipal actor, Long id, String reason) {
+		// moa 018 US5: 같은 계정을 둘이 함께 지우면 한 번만 지운다. 행을 잠가 다시 보고, 먼저 지운 쪽이 있으면 R001 (메일도 한 번)
+		if (userReader.findForUpdateIncludingWithdrawn(id).isEmpty()) {
+			throw new ServiceException(ErrorCode.NOT_FOUND);
+		}
 		User user = requireManageable(actor, id);
 		requireNotSelf(actor, id);
-		user.delete(actor.userId());
+		user.delete(actor.userId(), reason);
+		return user.getDeletedAt();
+	}
+
+	/**
+	 * moa 018 US5: 관리자가 지운 회원을 복구한다 (specs/018-member-withdrawal FR-026, research R17). 지운 행을 잠가 다시 본다.
+	 *
+	 * @throws ServiceException 지운 계정이 아니면(지우지 않음, 파기됨, 없음) R001, 관리자 계정이거나 지운 지 유예 기간이 지났으면 B401,
+	 *     같은 아이디의 계정이 있으면 B508
+	 */
+	public UserAdminDto restore(AuthPrincipal actor, Long id, LocalDateTime now) {
+		if (id.equals(auditProperties.systemActorId())) {
+			throw new ServiceException(ErrorCode.NOT_FOUND);
+		}
+		User deleted = userAdminReader.findDeletedForUpdate(id)
+			.orElseThrow(() -> new ServiceException(ErrorCode.NOT_FOUND));
+		if (deleted.getRole() != Role.USER || !withdrawalProperties.recoverable(deleted.getDeletedAt(), now)) {
+			throw new ServiceException(ErrorCode.ADMIN_RESTORE_NOT_AVAILABLE);
+		}
+		if (userAdminReader.existsLoginId(deleted.getLoginId())) {
+			throw new ServiceException(ErrorCode.LOGIN_ID_TAKEN);
+		}
+		try {
+			userAdminWriter.restoreDeleted(id, now, actor.userId());
+		} catch (DataIntegrityViolationException ex) {
+			// 위 확인과 이 사이에 같은 아이디의 계정이 생겼다 (uk_user_login_id_active_key)
+			throw new ServiceException(ErrorCode.LOGIN_ID_TAKEN);
+		}
+		return UserAdminDto.from(require(id));
 	}
 
 	private User require(Long id) {

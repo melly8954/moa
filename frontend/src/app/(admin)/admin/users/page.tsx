@@ -7,11 +7,13 @@ import { useTranslations } from "next-intl"
 import { useState } from "react"
 import { toast } from "sonner"
 import { api } from "@/api"
+import { toApiError } from "@/api/error"
 import { BulkToolbar } from "@/components/kit/bulk-toolbar"
 import { confirm } from "@/components/kit/confirm-dialog"
 import { type Column, DataTable } from "@/components/kit/data-table"
 import { ListPage } from "@/components/kit/page-header"
 import { ChoiceFilter, KeywordFilter, SearchField, SearchPanel, SearchRow } from "@/components/kit/search-panel"
+import { SegmentedButtons } from "@/components/kit/segmented-buttons"
 import { Button } from "@/components/ui/button"
 import { useListSearch } from "@/lib/list-search"
 import { useMe } from "@/lib/me"
@@ -20,6 +22,7 @@ import { CreateUserDrawer, UserDrawer, UserStatus } from "./user-drawer"
 import { UserExtraDialogs, useUserExtraActions } from "./user-extras"
 import { rolesText } from "./user-roles"
 import { SocialBadges } from "./user-social"
+import { DeletedUserDrawer, DeleteReasonDialog, useNoticeText } from "./user-delete"
 import { ROLES, TemporaryPasswordDialog, useInvalidateUsers, useUserErrorText } from "./user-dialogs"
 
 // 사용자 관리 (user-admin 헬퍼, 권한 USER_MANAGE)
@@ -32,7 +35,11 @@ import { ROLES, TemporaryPasswordDialog, useInvalidateUsers, useUserErrorText } 
 //   - 다룰 수 없는 계정(protection): 최고 관리자 계정, 나보다 권한이 많은 관리자 계정 (A005)
 //   - 비밀번호 없는 계정(소셜): 비밀번호 초기화 (B001)
 // 일괄 처리는 삭제만이다 (2026-11-24, FR-006). 위에서 지울 수 없는 행은 체크 칸이 꺼진다
-const DEFAULTS = { keyword: "", role: "", locked: "" }
+// moa 018 (specs/018-member-withdrawal US5): 지우기·한꺼번에 지우기는 사유를 받고(2~200자) 회원에게 알림 메일이 간다.
+//   "계정"·"삭제된 계정" 보기를 바꾼다(deleted=true). 삭제된 계정은 지운 시각·사유·완전 삭제 예정을 보이고 30일 안이면 복구한다
+const DEFAULTS = { keyword: "", role: "", locked: "", deleted: "" }
+
+type Deleting = { ids: number[]; title: string; description: string; notice?: string; single: boolean }
 
 export default function UsersPage() {
   const t = useTranslations("userAdmin")
@@ -49,6 +56,12 @@ export default function UsersPage() {
   const [creating, setCreating] = useState(false)
   const [openId, setOpenId] = useState<number>()
   const [password, setPassword] = useState<{ loginId: string; value: string }>()
+  // moa 018: 사유를 받는 지우기 창, 삭제된 계정 드로어
+  const [deleting, setDeleting] = useState<Deleting>()
+  const [deletingKey, setDeletingKey] = useState(0)
+  const [deletedOpenId, setDeletedOpenId] = useState<number>()
+  const noticeText = useNoticeText()
+  const deletedView = search.filters.deleted === "true"
 
   const run = useMutation({
     mutationFn: (action: () => Promise<unknown>) => action(),
@@ -66,20 +79,31 @@ export default function UsersPage() {
   const selected =
     picked.key === paramsKey ? picked.ids.filter((id) => rows.some((u) => u.id === id && canSelect(u))) : []
 
-  const bulkRemove = async () => {
-    const ids = selected
-    const ok = await confirm({
-      title: t("bulkRemoveTitle", { count: ids.length }),
+  const openDeleting = (next: Deleting) => {
+    setDeletingKey((key) => key + 1)
+    setDeleting(next)
+  }
+
+  const bulkRemove = () =>
+    openDeleting({
+      ids: selected,
+      title: t("bulkRemoveTitle", { count: selected.length }),
       description: t("bulkRemoveDescription"),
-      confirmLabel: t("remove"),
-      destructive: true,
+      notice: t("deletion.noticeBulk"),
+      single: false,
     })
-    if (!ok) return
+
+  // moa 018: 사유를 받아 지운다. 하나면 DELETE, 여럿이면 한꺼번에 지우기 (FR-023)
+  const confirmDelete = (reason: string) => {
+    const target = deleting
+    if (!target) return
     run.mutate(async () => {
-      await api.v1.userAdmin.bulkDelete(ids)
+      if (target.single) await api.v1.userAdmin.remove(target.ids[0], reason)
+      else await api.v1.userAdmin.bulkDelete(target.ids, reason)
+      setDeleting(undefined)
       setPicked({ key: paramsKey, ids: [] })
-      if (openId !== undefined && ids.includes(openId)) setOpenId(undefined)
-      toast.success(t("bulkRemoved", { count: ids.length }))
+      if (openId !== undefined && target.ids.includes(openId)) setOpenId(undefined)
+      toast.success(target.single ? t("removed") : t("bulkRemoved", { count: target.ids.length }))
     })
   }
 
@@ -104,19 +128,41 @@ export default function UsersPage() {
     })
   }
 
+  // moa 018: 하나 조회로 보낼 곳(noticeChannel)을 읽어 확인 창에 알린다 (주소 원문은 없다, FR-024)
   const remove = async (u: AdminUser) => {
-    const ok = await confirm({
+    const detail = await api.v1.userAdmin.get(u.id).catch(() => undefined)
+    openDeleting({
+      ids: [u.id],
       title: t("removeTitle", { loginId: u.loginId }),
       description: t("removeDescription"),
-      confirmLabel: t("remove"),
-      destructive: true,
+      notice: noticeText(detail?.noticeChannel),
+      single: true,
     })
-    if (!ok) return
-    run.mutate(async () => {
-      await api.v1.userAdmin.remove(u.id)
-      setOpenId(undefined)
-      toast.success(t("removed"))
+  }
+
+  // moa 018: 관리자가 지운 지 30일 안의 회원 복구 (FR-026). B508 같은 아이디의 계정, B401 복구할 수 없음
+  const restore = useMutation({
+    mutationFn: (id: number) => api.v1.userAdmin.restore(id),
+    onSuccess: () => {
+      setDeletedOpenId(undefined)
+      toast.success(t("deletion.restored"))
+      void invalidate()
+    },
+    onError: (error) => {
+      const code = toApiError(error).code
+      if (code === "B508") toast.error(t("deletion.restoreLoginIdTaken"))
+      else if (code === "B401") toast.error(t("deletion.restoreUnavailable"))
+      else toast.error(errorText(error))
+    },
+  })
+
+  const confirmRestore = async (u: AdminUser) => {
+    const ok = await confirm({
+      title: t("deletion.restoreTitle", { loginId: u.loginId }),
+      description: t("deletion.restoreDescription"),
+      confirmLabel: t("deletion.restore"),
     })
+    if (ok) restore.mutate(u.id)
   }
 
   const columns: Column<AdminUser>[] = [
@@ -147,8 +193,30 @@ export default function UsersPage() {
     { key: "status", header: t("status"), kind: "status", cell: (u) => <UserStatus user={u} /> },
     { key: "createdAt", header: t("createdAt"), kind: "datetime" },
   ]
+  // moa 018: 삭제된 계정 보기의 열
+  const deletedColumns: Column<AdminUser>[] = [
+    {
+      key: "loginId",
+      header: t("loginId"),
+      cell: (u) => (
+        <button type="button" className="text-left break-all" onClick={() => setDeletedOpenId(u.id)}>
+          {u.loginId}
+        </button>
+      ),
+    },
+    { key: "name", header: t("name") },
+    { key: "role", header: t("role"), kind: "status", cell: (u) => t(`roles.${u.role}`) },
+    { key: "deletedAt", header: t("deletion.deletedAt"), kind: "datetime" },
+    {
+      key: "deletedReason",
+      header: t("deletion.reason"),
+      cell: (u) => <span className="line-clamp-1 max-w-64 break-all">{u.deletedReason}</span>,
+    },
+    { key: "purgeAt", header: t("deletion.purgeAt"), kind: "datetime" },
+  ]
   // 드로어는 목록의 최신 값을 본다 (바꾸면 목록을 다시 읽는다)
-  const opened = users.data?.content.find((u) => u.id === openId)
+  const opened = deletedView ? undefined : users.data?.content.find((u) => u.id === openId)
+  const deletedOpened = deletedView ? users.data?.content.find((u) => u.id === deletedOpenId) : undefined
 
   return (
     <ListPage
@@ -166,15 +234,17 @@ export default function UsersPage() {
             <SearchField label={t("role")}>
               <ChoiceFilter name="role" options={ROLES.map((r) => ({ value: r, label: t(`roles.${r}`) }))} />
             </SearchField>
-            <SearchField label={t("status")}>
-              <ChoiceFilter
-                name="locked"
-                options={[
-                  { value: "false", label: t("statusActive") },
-                  { value: "true", label: t("statusLocked") },
-                ]}
-              />
-            </SearchField>
+            {!deletedView && (
+              <SearchField label={t("status")}>
+                <ChoiceFilter
+                  name="locked"
+                  options={[
+                    { value: "false", label: t("statusActive") },
+                    { value: "true", label: t("statusLocked") },
+                  ]}
+                />
+              </SearchField>
+            )}
           </SearchRow>
           <SearchField label={t("keyword")}>
             <KeywordFilter name="keyword" placeholder={t("keywordPlaceholder")} />
@@ -183,35 +253,74 @@ export default function UsersPage() {
       }
     >
       <div className="flex flex-col gap-2">
-        {/* 일괄 처리 줄은 늘 같은 자리·높이 (001-admin-menus FR-010) */}
-        <BulkToolbar
-          label={t("bulkToolbar")}
-          selected={selected.length > 0 ? t("bulkSelected", { count: selected.length }) : t("bulkHint")}
-        >
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={selected.length === 0 || run.isPending}
-            onClick={() => void bulkRemove()}
-          >
-            {t("remove")}
-          </Button>
-        </BulkToolbar>
-        <DataTable
-          caption={t("title")}
-          columns={columns}
-          query={users}
-          search={search}
-          rowKey={(u) => u.id}
-          onRowClick={(u) => setOpenId(u.id)}
-          selection={{
-            selected,
-            onChange: (ids) => setPicked({ key: paramsKey, ids: ids.map(Number) }),
-            canSelect,
-            rowLabel: (u) => u.loginId,
-          }}
+        {/* moa 018: "계정"·"삭제된 계정" 보기 (US5-AC6) */}
+        <SegmentedButtons
+          aria-label={t("views.label")}
+          items={[
+            { value: "", label: t("views.active") },
+            { value: "true", label: t("views.deleted") },
+          ]}
+          value={search.filters.deleted}
+          onChange={(value) => search.submit({ deleted: value, locked: "" })}
         />
+        {deletedView ? (
+          <DataTable
+            caption={t("views.deleted")}
+            columns={deletedColumns}
+            query={users}
+            search={search}
+            rowKey={(u) => u.id}
+            onRowClick={(u) => setDeletedOpenId(u.id)}
+          />
+        ) : (
+          <>
+            {/* 일괄 처리 줄은 늘 같은 자리·높이 (001-admin-menus FR-010) */}
+            <BulkToolbar
+              label={t("bulkToolbar")}
+              selected={selected.length > 0 ? t("bulkSelected", { count: selected.length }) : t("bulkHint")}
+            >
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={selected.length === 0 || run.isPending}
+                onClick={bulkRemove}
+              >
+                {t("remove")}
+              </Button>
+            </BulkToolbar>
+            <DataTable
+              caption={t("title")}
+              columns={columns}
+              query={users}
+              search={search}
+              rowKey={(u) => u.id}
+              onRowClick={(u) => setOpenId(u.id)}
+              selection={{
+                selected,
+                onChange: (ids) => setPicked({ key: paramsKey, ids: ids.map(Number) }),
+                canSelect,
+                rowLabel: (u) => u.loginId,
+              }}
+            />
+          </>
+        )}
       </div>
+      <DeleteReasonDialog
+        key={deletingKey}
+        open={!!deleting}
+        title={deleting?.title ?? ""}
+        description={deleting?.description ?? ""}
+        notice={deleting?.notice}
+        pending={run.isPending}
+        onCancel={() => setDeleting(undefined)}
+        onConfirm={confirmDelete}
+      />
+      <DeletedUserDrawer
+        user={deletedOpened}
+        pending={restore.isPending}
+        onClose={() => setDeletedOpenId(undefined)}
+        onRestore={() => deletedOpened && void confirmRestore(deletedOpened)}
+      />
       <CreateUserDrawer open={creating} onOpenChange={setCreating} />
       <UserDrawer
         user={opened}

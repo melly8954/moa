@@ -63,12 +63,26 @@ public class SocialAccountService {
 	private final UserSocialAccountWriter userSocialAccountWriter;
 	// moa 019: 약관·프로필은 두 가입이 함께 쓴다 (specs/019-basic-signup research R9)
 	private final MemberSignupSupport memberSignupSupport;
+	// moa 018 US5: 관리자가 지운 회원 안내의 유예 기간 (specs/018-member-withdrawal FR-027)
+	private final WithdrawalProperties withdrawalProperties;
 
 	/** 이 소셜 계정이 연결된 회원 (FR-003). moa 018: 탈퇴(유예 중·파기 대기)한 회원도 나온다 (관리자가 지운 회원은 아니다) */
 	public Optional<SocialLoginUserDto> findLinkedUser(OAuthIdentity identity) {
 		return userSocialAccountReader.findByProviderAndSubject(identity.provider(), identity.subject())
 			.flatMap(account -> userReader.findIncludingWithdrawn(account.getUserId()))
 			.map(user -> new SocialLoginUserDto(UserDto.from(user), user.isLocked(), user.getWithdrawnAt()));
+	}
+
+	/**
+	 * moa 018 US5: 연결된 회원이 관리자가 지운 지 유예 기간 안이고 스스로 탈퇴하지 않은 계정이면 그 아이디 (접속 이력용).
+	 * 제공자가 이 소셜 계정의 주인임을 확인한 뒤에만 부른다. 30일이 지났으면 지금처럼 비어 있다(연결 없음 길)
+	 * (specs/018-member-withdrawal FR-027, research R18, plan D8)
+	 */
+	public Optional<String> findAdminDeletedLoginId(OAuthIdentity identity) {
+		LocalDateTime cutoff = withdrawalProperties.purgeCutoff(LocalDateTime.now());
+		return userSocialAccountReader.findByProviderAndSubject(identity.provider(), identity.subject())
+			.flatMap(account -> userReader.findAdminDeletedSince(account.getUserId(), cutoff))
+			.map(User::getLoginId);
 	}
 
 	/** 소셜 계정이 하나라도 연결된 회원인지 (FR-007) */
