@@ -617,8 +617,10 @@ class EmailSignupAcceptanceTest extends AcceptanceTest {
 			});
 			start.countDown();
 
-			assertThat(List.of(emailStatus.get(), socialStatus.get())).containsOnly(201, 200, 409)
-				.filteredOn(status -> status == 409).hasSize(1);
+			// 2026-12-05: containsOnly는 "셋 다 있어야 함"이라 뜻과 달랐다(이번 PR에서 쓴 표현 오류, 사용자 승인). 셋 중에서만, 409는 하나
+			List<Integer> statuses = List.of(emailStatus.get(), socialStatus.get());
+			assertThat(statuses).isSubsetOf(201, 200, 409);
+			assertThat(statuses).filteredOn(status -> status == 409).hasSize(1);
 		} finally {
 			executor.shutdownNow();
 		}

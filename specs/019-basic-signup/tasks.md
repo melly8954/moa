@@ -141,6 +141,7 @@ description: "기본 회원가입·로그인 (basic-signup) 작업 목록"
   - **2026-12-05 연동으로 더할 것**: 코드 확인 때 주인이 더할 수 있는 소셜 회원이면 B506·B507이 아니라 `next = ADD_CREDENTIALS`(T064). B507은 더할 수 없는 소셜 회원(이미 비밀번호, 관리자 잠금, 탈퇴 유예)일 때만
   - **이번 구현** (2026-12-05): 가르기는 `EmailSignupService.emailTaken(owner)` 한 곳이다. 코드 확인(`requireSignupTarget`)과 계정 만들기(`signUp`의 점유 실패) 둘 다 쓴다. 화면 안내(T041)는 아직이다
   - **이번 구현** (2026-12-05, PR CI db-test 실패로 고침): 계정 만들기는 점유 저장 **전에** 주인을 찾아 B506·B507을 가르고, 점유 저장이 유일 제약에 걸리면(그 사이 함께 가입) 주인을 다시 찾지 않고 B506이다. 처음에는 저장 실패 뒤 같은 세션에서 주인을 조회해 Hibernate가 실패한 행을 다시 flush하며 500이 났다(`EmailSignupAcceptanceTest` 동시 가입, 상태 단언). 함께 가입한 상대가 소셜 가입이면 B507이어야 하나 이 좁은 경우는 B506으로 알린다
+  - **이번 구현** (2026-12-05, 교착 대비): `EmailClaims.claim`은 점유 삽입의 잠금 실패(`PessimisticLockingFailureException`: 교착·잠금 대기 초과)도 유일 위반처럼 "상대가 점유함"(false)으로 본다. 이메일 가입·소셜 가입이 같은 이메일을 함께 점유할 때 500 대신 B506·A015(409)가 된다. CI 실패의 원인은 아니었지만(단언 표현 오류) 남겨 둔다
 - [X] T041 [P] [US5] F/app/(public)/sign-up/page.tsx: B506·B507이면 안내와 "아이디·비밀번호 찾기"·로그인 길 (US5-AC5)
   - **이번 구현** (2026-12-05 마무리): 1단계(코드 확인의 B506·B507)는 이미 `errorExtra`로 안내·찾기·로그인 링크가 있었다. 계정 정보 화면(`/sign-up/account`)의 B506·B507에도 같은 링크(B506만 찾기)를 더했다. 문구는 기존 키라 ko.json은 바꾸지 않았다
 - [X] T064 [US5] 메일 종류·코드 확인 (research R2 "메일 종류와 연동"): B/api/service/user/EmailSignupService.java에 `credentialTarget(normalizedEmail)`(점유 주인이 더할 수 있는 소셜 회원이면 회원 id·닉네임·태그·제공자 목록, 아니면 빈 값)과 B506·B507 가르기(T040). B/api/application/v1/auth/EmailSignupApplication.java `requestCode`는 대상이 있으면 `CODE`, 대상 없이 주인만 있으면 `ALREADY_REGISTERED`. `verifyCode`는 그 시점의 주인으로 `ACCOUNT`·`ADD_CREDENTIALS`·B506·B507을 정하고, B/common/security/email/EmailFlowCookies.java `SignupTicket`에 `@Nullable Long userId`를 더한다. 응답 DTO(`EmailCodeVerifiedResponse`)에 `next`, `nickname`, `nicknameTag`, `providers` (FR-005, FR-025, US5-AC2·AC5·AC6·AC7, contracts "코드 확인")
@@ -176,7 +177,8 @@ description: "기본 회원가입·로그인 (basic-signup) 작업 목록"
 
 - [X] T045 [P] specs/010-social-login/spec.md (본인): 배경 "첫 회원 가입 경로"를 "가입 경로는 소셜(010)과 아이디·비밀번호(019)"로, FR-014·가정 240줄에 "019 회원 이메일도 이메일 점유 표로 함께 막는다", FR-001에 "회원도 아이디·비밀번호 폼을 쓴다" (spec 019 영향 목록)
 - [X] T046 [P] specs/018-member-withdrawal/spec.md·data-model.md (본인): 파기 대상에 회원 이메일·이메일 점유·인증 코드를 더한다
-- [ ] T047 [P] specs/README.md 019 상태(구현 중 → 구현됨), `docs/privacy.md` 019 네 줄의 상태 칸(구현됨, 정리기 이름)
+- [X] T047 [P] specs/README.md 019 상태(구현 중 → 구현됨), `docs/privacy.md` 019 네 줄의 상태 칸(구현됨, 정리기 이름)
+  - **이번 구현** (2026-12-05): `specs/README.md` 019 상태를 "구현됨"으로, `docs/privacy.md` 019 네 줄의 상태 칸을 "구현됨"과 정리기 이름(`MemberPurgeCleaner`·`EmailVerificationCleaner`·`LoginFailureCleaner`)으로 고쳤다(팀 문서, 사용자 승인). 이메일 점유의 연결 해제는 010 US5 미구현으로 적었다
 - [ ] T048 PR 설명에 담당 알림 목록(spec 영향 목록: 002·005·012·013·001·008 haily·hyeonchang), T001 세 쿼리 결과, 백필 수(quickstart 20), 관리자 잠금 악용 한계와 후속(plan "한계와 후속")을 적는다
 
 ---
@@ -190,6 +192,7 @@ description: "기본 회원가입·로그인 (basic-signup) 작업 목록"
 - [X] T050 [P] BT/api/EmailSignupAcceptanceTest.java (`@Tag("db")`): US1-AC2~AC11, US2-AC1~AC7, US5-AC1·AC2·AC5·AC6 하나씩. `US2-AC3`는 가입·재설정 합산을 본다. 동시 가입(같은 이메일 두 요청, 이메일 가입 + 구글 가입)이 회원 하나만 만드는지 (SC-002). 같은 이메일 동시 가입 테스트는 `OutputCaptureExtension`으로 잡은 출력에 그 이메일 원문과 점유 해시(`EmailNormalizer.sha256Hex`)가 없는지도 단언한다 (T044, `docs/privacy.md` "파기 방법" 로그 파일)
   - **이번 구현** (2026-12-05 마무리): US1·US2·US5-AC2·AC6~AC10은 이미 있었다. US5-AC1, US5-AC5(B506·B507), SC-002 이메일 가입 + 구글 가입 동시, test 프로필 우편함 닫힘(T055)을 더했다
   - **2026-12-05 연동으로 다시 고칠 것**: US5-AC2·AC6의 뜻이 바뀌었다(더할 수 있는 소셜 회원 이메일은 코드 메일). US5 테스트는 T069에 둔다
+  - **이번 구현** (2026-12-05, PR CI db-test 실패): SC-002 동시 가입 테스트의 `containsOnly(201, 200, 409)`는 "셋이 모두 있어야 함"이라 결과 `[409, 200]`(기대대로)에서 실패했다. 이번 PR에서 새로 쓴 테스트의 표현 오류로, 뜻("201·200·409 중에서만, 409는 하나")대로 `isSubsetOf` + 409 개수 검사로 고쳤다(사용자 승인). 같은 테스트의 US5-AC1 실패는 요청 DTO가 앞뒤 공백 이메일을 정규화 전에 V001로 막은 것이라 DTO에서 공백을 지우게 고쳤다(코드 쪽)
 - [X] T051 [P] BT/api/PasswordResetAcceptanceTest.java (`@Tag("db")`): US3-AC1~AC8. 없는 이메일·소셜 이메일·관리자 잠금·탈퇴 유예 이메일의 응답이 있는 계정과 같은지(본문·상태), 메일이 가지 않는지
   - **이번 구현** (2026-12-05 마무리): US3-AC1~AC8은 이미 있었다(이번에 더한 것 없음)
 - [X] T052 [P] BT/api/LoginLockAcceptanceTest.java (`@Tag("db")`): US4-AC1~AC9. 관리자 계정 5번 → 잠금(FR-015), 동시 10요청에서 비밀번호 확인이 5번을 넘지 않음(SC-003), 접속 이력 실패 코드 A006·A501, 임시 잠금 중 관리자 잠금 계정은 A501(D2), 018 탈퇴 회원 순서(비밀번호 맞힘 → A401)
