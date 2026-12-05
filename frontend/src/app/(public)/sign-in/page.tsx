@@ -33,6 +33,8 @@ const SOCIAL_PROVIDERS = ["google"] as const
 const ACCOUNT_WITHDRAWN = "A401"
 // moa: 로그인 실패 임시 잠금 (specs/019-basic-signup US4-AC2·AC3)
 const LOGIN_TEMPORARILY_LOCKED = "A501"
+// moa: 관리자가 지운 계정 (비밀번호를 맞혔을 때만 온다, specs/018-member-withdrawal FR-027)
+const ACCOUNT_DELETED_BY_ADMIN = "A404"
 
 // 폼 만드는 모양의 예시이기도 하다: Zod 스키마 → react-hook-form → shadcn Field → api 호출 → 오류 표시
 export default function SignInPage() {
@@ -76,6 +78,16 @@ export default function SignInPage() {
       const lockedUntil = apiError.details.lockedUntil
       if (apiError.code === LOGIN_TEMPORARILY_LOCKED && typeof lockedUntil === "string") {
         setFormError(tNotice("locked", { time: formatDateTime(lockedUntil) }))
+        return
+      }
+      // moa 018: 관리자가 지운 계정. 운영 이메일이 있으면 함께 보인다 (US5-AC10)
+      if (apiError.code === ACCOUNT_DELETED_BY_ADMIN) {
+        const supportEmail = apiError.details.supportEmail
+        setFormError(
+          typeof supportEmail === "string"
+            ? t("deletedByAdmin", { email: supportEmail })
+            : t("deletedByAdminNoContact"),
+        )
         return
       }
       // 서버 V001: 해당 칸만 오류로 표시하고 공통 문구를 보인다

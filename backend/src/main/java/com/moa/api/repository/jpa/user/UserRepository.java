@@ -6,6 +6,9 @@ import java.util.List;
 import java.util.Optional;
 
 import org.hibernate.jpa.HibernateHints;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.QueryHints;
 import org.springframework.data.repository.query.Param;
@@ -54,6 +57,43 @@ public interface UserRepository extends SoftDeleteRepository<User, Long> {
 	@Query(value = "select id from tb_user where withdrawn_at is not null and withdrawn_at <= :cutoff",
 		nativeQuery = true)
 	List<Long> findIdsWithdrawnBefore(@Param("cutoff") LocalDateTime cutoff);
+
+	// ---------- moa 018 US5: 관리자가 지운 계정 (specs/018-member-withdrawal FR-026·FR-027, research R17·R18) ----------
+
+	/** 관리자 삭제 조건: 지움, 스스로 탈퇴하지 않음, 파기 전 */
+	String ADMIN_DELETED = "deleted_at is not null and withdrawn_at is null and purged_at is null";
+
+	/** 이 아이디로 cutoff 뒤에 관리자가 지운 계정 중 가장 최근 것 (로그인 안내 A404) */
+	@Query(value = "select * from tb_user where login_id = :loginId and deleted_at > :cutoff and " + ADMIN_DELETED
+		+ " order by deleted_at desc, id desc limit 1", nativeQuery = true)
+	Optional<User> findAdminDeletedByLoginId(@Param("loginId") String loginId, @Param("cutoff") LocalDateTime cutoff);
+
+	/** 이 회원이 cutoff 뒤에 관리자가 지운 계정이면 (소셜 로그인 안내 A404) */
+	@Query(value = "select * from tb_user where id = :id and deleted_at > :cutoff and " + ADMIN_DELETED,
+		nativeQuery = true)
+	Optional<User> findAdminDeletedSince(@Param("id") Long id, @Param("cutoff") LocalDateTime cutoff);
+
+	/** 복구 전에 행을 잠근다. 지우기·파기도 같은 행을 잠가 하나만 된다 */
+	@Query(value = "select * from tb_user where id = :id and " + ADMIN_DELETED + " for update", nativeQuery = true)
+	Optional<User> findAdminDeletedForUpdate(@Param("id") Long id);
+
+	/** 관리자 목록의 "삭제된 계정" 보기. 지운 시각 최신 순 */
+	@Query(value = "select * from tb_user where id <> :systemId and " + ADMIN_DELETED + " and (:keyword is null "
+		+ "or login_id like concat('%', :keyword, '%') or name like concat('%', :keyword, '%')) "
+		+ "and (:role is null or role = :role) order by deleted_at desc, id desc",
+		countQuery = "select count(*) from tb_user where id <> :systemId and " + ADMIN_DELETED
+			+ " and (:keyword is null "
+			+ "or login_id like concat('%', :keyword, '%') or name like concat('%', :keyword, '%')) "
+			+ "and (:role is null or role = :role)",
+		nativeQuery = true)
+	Page<User> findAdminDeleted(@Param("systemId") Long systemId, @Param("keyword") String keyword,
+		@Param("role") String role, Pageable pageable);
+
+	/** 관리자 복구: 지운 칸 셋을 비운다. 같은 아이디의 계정이 있으면 uk_user_login_id_active_key 위반이다 */
+	@Modifying(flushAutomatically = true, clearAutomatically = true)
+	@Query(value = "update tb_user set deleted_at = null, deleted_by = null, deleted_reason = null, updated_at = :now, "
+		+ "updated_by = :actorId where id = :id and " + ADMIN_DELETED, nativeQuery = true)
+	int restoreDeleted(@Param("id") Long id, @Param("now") LocalDateTime now, @Param("actorId") Long actorId);
 
 	boolean existsByRole(Role role);
 

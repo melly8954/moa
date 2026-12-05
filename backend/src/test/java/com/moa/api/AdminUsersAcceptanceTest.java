@@ -39,6 +39,9 @@ import com.moa.support.TestUsers;
 
 /**
  * 관리자·운영자 계정. 스펙 specs/002-admin-users의 수용 시나리오다
+ *
+ * 2026-12-05: 지우기 요청 본문에 사유(reason)를 더했다. 지우기에 사유가 필수가 되었기 때문이다(specs/018-member-withdrawal FR-023,
+ * plan D1, 사용자 승인). 단언은 바꾸지 않았다(원칙 V)
  */
 class AdminUsersAcceptanceTest extends AcceptanceTest {
 
@@ -324,7 +327,8 @@ class AdminUsersAcceptanceTest extends AcceptanceTest {
 
 	private MvcTestResult bulkDelete(String bearer, String ids) {
 		return mvc.post().uri(ADMIN_USERS + "/bulk-delete").header(HttpHeaders.AUTHORIZATION, bearer)
-			.contentType(MediaType.APPLICATION_JSON).content("{\"ids\":" + ids + "}").exchange();
+			.contentType(MediaType.APPLICATION_JSON).content("{\"ids\":" + ids + ",\"reason\":\"운영 정책 위반\"}")
+			.exchange();
 	}
 
 	@Test
@@ -348,7 +352,8 @@ class AdminUsersAcceptanceTest extends AcceptanceTest {
 		assertThat(mvc.put().uri(ADMIN_USERS + "/2").header(HttpHeaders.AUTHORIZATION, manager)
 			.contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"남\"}").exchange()).hasStatus(403)
 			.bodyJson().extractingPath("$.code").isEqualTo("A005");
-		assertThat(mvc.delete().uri(ADMIN_USERS + "/2").header(HttpHeaders.AUTHORIZATION, manager).exchange())
+		assertThat(mvc.delete().uri(ADMIN_USERS + "/2").header(HttpHeaders.AUTHORIZATION, manager)
+			.contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"운영 정책 위반\"}").exchange())
 			.hasStatus(403);
 	}
 

@@ -17,4 +17,11 @@ public interface AuthMailSender {
 	 * @throws RuntimeException 보내지 못함
 	 */
 	void send(String to, AuthMail mail, @Nullable String code);
+
+	/**
+	 * moa 018 US5: 계정 알림 메일 (관리자 삭제·복구, FR-024·FR-026). 구현은 받는 주소와 사유를 로그에 남기지 않는다 (FR-028)
+	 *
+	 * @throws RuntimeException 보내지 못함
+	 */
+	void sendNotice(String to, AuthMail mail, AccountNotice notice);
 }

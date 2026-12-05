@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 import org.springframework.context.ApplicationEventPublisher;
@@ -16,6 +17,7 @@ import com.moa.api.repository.reader.user.UserReader;
 import com.moa.api.repository.writer.user.UserWriter;
 import com.moa.common.exception.ErrorCode;
 import com.moa.common.exception.ServiceException;
+import com.moa.common.mail.AuthMailProperties;
 import com.moa.common.security.LoginAttemptedEvent;
 import com.moa.common.security.Role;
 import com.moa.common.security.recovery.WithdrawnAccountException;
@@ -34,6 +36,8 @@ public class UserService {
 	private final PasswordEncoder passwordEncoder;
 	private final ApplicationEventPublisher eventPublisher;
 	private final WithdrawalProperties withdrawalProperties;
+	// moa 018 US5: 관리자가 지운 계정 안내의 운영 이메일 (FR-025)
+	private final AuthMailProperties authMailProperties;
 
 	/**
 	 * @throws ServiceException 없으면 R001
@@ -68,15 +72,27 @@ public class UserService {
 	 * (specs/018-member-withdrawal research R5, US2-AC3·AC8)
 	 *
 	 * @throws ServiceException 아이디가 없거나, 비밀번호가 틀리거나, 비밀번호로 로그인할 수 없는 계정이면 A006. 잠긴 계정이면 A007.
-	 *         탈퇴해 유예 중이면 A401({@link WithdrawnAccountException}, 복구 쿠키가 붙는다), 유예가 지났으면 A402
+	 *         탈퇴해 유예 중이면 A401({@link WithdrawnAccountException}, 복구 쿠키가 붙는다), 유예가 지났으면 A402.
+	 *         moa 018 US5: 관리자가 지운 지 유예 기간 안의 계정(스스로 탈퇴하지 않음)이면 A404(details.supportEmail)
 	 */
 	public UserDto authenticate(String loginId, String rawPassword) {
 		User user = userReader.findByLoginId(loginId).orElse(null);
-		String hash = user != null && user.hasPassword() ? user.getPassword() : DUMMY_HASH;
+		// moa 018 US5: 지우지 않은 계정이 없을 때만 관리자가 지운 계정을 본다. 비밀번호 비교는 어느 길이든 한 번이다
+		// (specs/018-member-withdrawal FR-027, research R18. 비밀번호가 틀리면 지금처럼 A006이라 지운 것을 알 수 없다)
+		User deleted = user != null ? null
+			: userReader.findAdminDeletedByLoginId(loginId, withdrawalProperties.purgeCutoff(LocalDateTime.now()))
+				.orElse(null);
+		User checked = user != null ? user : deleted;
+		String hash = checked != null && checked.hasPassword() ? checked.getPassword() : DUMMY_HASH;
 		boolean matches = passwordEncoder.matches(rawPassword, hash);
-		if (user == null || !user.hasPassword() || !matches) {
+		if (checked == null || !checked.hasPassword() || !matches) {
 			eventPublisher.publishEvent(LoginAttemptedEvent.failed(loginId, ErrorCode.INVALID_CREDENTIALS.getCode()));
 			throw new ServiceException(ErrorCode.INVALID_CREDENTIALS);
+		}
+		if (deleted != null) {
+			eventPublisher
+				.publishEvent(LoginAttemptedEvent.failed(loginId, ErrorCode.ACCOUNT_DELETED_BY_ADMIN.getCode()));
+			throw deletedByAdmin();
 		}
 		if (user.isLocked()) {
 			eventPublisher.publishEvent(LoginAttemptedEvent.failed(loginId, ErrorCode.ACCOUNT_LOCKED.getCode()));
@@ -87,6 +103,14 @@ public class UserService {
 		}
 		eventPublisher.publishEvent(LoginAttemptedEvent.succeeded(loginId, user.getId()));
 		return UserDto.from(user);
+	}
+
+	/** moa 018 US5: 관리자가 지운 계정 안내. 운영 이메일이 있으면 details.supportEmail로 싣는다 (FR-025·FR-027) */
+	private ServiceException deletedByAdmin() {
+		return Optional.ofNullable(authMailProperties.supportContact())
+			.map(email -> ServiceException.withDetails(ErrorCode.ACCOUNT_DELETED_BY_ADMIN,
+				Map.<String, Object>of("supportEmail", email)))
+			.orElseGet(() -> new ServiceException(ErrorCode.ACCOUNT_DELETED_BY_ADMIN));
 	}
 
 	/** moa 018: 본인 확인에 성공한 탈퇴 회원. 실패로 남긴다 (spec 가정) */

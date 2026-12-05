@@ -147,6 +147,13 @@ public class SocialLoginApplication {
 		if (linked.isPresent()) {
 			return logIn(linked.get(), next, request, response);
 		}
+		// moa 018 US5: 연결된 회원을 관리자가 지웠다. "다른 방식으로 가입된 이메일"이 아니라 삭제 안내로 보낸다
+		// (specs/018-member-withdrawal FR-027, contracts 콜백 표)
+		Optional<String> deletedLoginId = socialAccountService.findAdminDeletedLoginId(identity.get());
+		if (deletedLoginId.isPresent()) {
+			recordFailure(deletedLoginId.get(), ErrorCode.ACCOUNT_DELETED_BY_ADMIN);
+			return signInWithError("deletedByAdmin");
+		}
 		SocialSignUpCheck check = socialAccountService.checkSignUp(identity.get());
 		String unlinked = unlinkedLoginId(current, identity.get().subject());
 		return switch (check.result()) {

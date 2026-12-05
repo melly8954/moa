@@ -26,6 +26,29 @@ public final class AuthMailTemplates {
 					+ "아이디·비밀번호를 잊었다면 로그인 화면의 \"아이디·비밀번호 찾기\"를 이용해 주세요.\n"
 					+ "소셜 계정(구글, 디스코드)으로 로그인해 왔다면 그 계정으로 로그인해 주세요.\n\n"
 					+ "요청하지 않았다면 이 메일을 무시해 주세요.");
+			case ACCOUNT_DELETED_BY_ADMIN, ACCOUNT_RESTORED_BY_ADMIN ->
+				throw new IllegalArgumentException("계정 알림은 notice()로 만든다: " + mail);
+		};
+	}
+
+	/** moa 018 US5: 관리자 삭제·복구 알림 (specs/018-member-withdrawal contracts "메일", FR-024·FR-026) */
+	public static Message notice(AuthMail mail, AccountNotice notice) {
+		String contact = notice.supportAddress() == null ? "운영팀에 문의해 주세요."
+			: "복구나 문의는 " + notice.supportAddress() + "로 이 메일에 답장해 주세요.";
+		return switch (mail) {
+			case ACCOUNT_DELETED_BY_ADMIN -> new Message("[moa] 관리자가 계정을 탈퇴 처리했어요",
+				"moa 관리자가 회원님의 계정을 탈퇴 처리했습니다.\n\n"
+					+ "사유: " + notice.reason() + "\n"
+					+ "처리 시각: " + notice.processedAt() + " (한국 시각)\n"
+					+ "완전 삭제 예정일: " + notice.purgeAt() + " (한국 시각)\n\n"
+					+ "완전 삭제 전까지는 로그인할 수 없고, 그 뒤에는 계정과 개인정보를 되돌릴 수 없습니다.\n"
+					+ contact);
+			case ACCOUNT_RESTORED_BY_ADMIN -> new Message("[moa] 계정이 복구됐어요",
+				"moa 관리자가 회원님의 계정을 복구했습니다.\n\n"
+					+ "처리 시각: " + notice.processedAt() + " (한국 시각)\n\n"
+					+ "이제 전처럼 로그인할 수 있습니다.\n"
+					+ contact);
+			default -> throw new IllegalArgumentException("계정 알림이 아니다: " + mail);
 		};
 	}
 }
