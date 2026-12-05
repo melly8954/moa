@@ -45,7 +45,7 @@
 | `next` | 로그인 뒤 돌아갈 같은 사이트 경로 (`safeNextPath` 규칙과 같게 서버도 검사) |
 
 - `login`: 새 `oauth_state` 쿠키를 심고 302로 제공자 인가 화면 (구글: scope `openid email profile`, PKCE S256, nonce / 디스코드: scope `identify email`, PKCE S256)
-- `link`: `POST …/link`(아래)가 심은 같은 제공자의 `LINK` 모드 `oauth_state`가 있어야 한다. 없거나 만료면 302 `/settings?socialLink=failed&provider={provider}`
+- `link`: `POST …/link`(아래)가 심은 같은 제공자의 `LINK` 모드 `oauth_state`가 있어야 한다. 없거나 만료면 302 `/account/profile/manage?socialLink=failed&provider={provider}` (2026-12-05: 처음에는 `/settings`, 결정 D1)
 - 설정 없음: 302 `/sign-in?oauthError=disabled`
 
 ## GET `/api/v1/auth/oauth/{provider}/callback` — 공개, 제공자가 돌려보냄
@@ -117,15 +117,42 @@
 - `oauth_link` 쿠키를 지운다. 연동 화면의 취소가 부른다. 연결도 회원도 만들지 않는다 (US6-AC7)
 - 204. 쿠키가 없어도 같다
 
+## GET `/api/v1/users/me/social-accounts` — 로그인 필요 (2026-12-05, 결정 D1)
+
+계정 관리 탭의 제공자별 연결 상태. 관리자·운영자면 403 A010.
+
+- 200 `{ "accounts": [{ "provider": "GOOGLE", "email": "kim@example.com", "linkedAt": "…" }], "hasPassword": true }` — 켜진 제공자 중 연결된 것만. `hasPassword`는 "유일한 로그인 수단" 안내용
+
 ## POST `/api/v1/users/me/social-accounts/{provider}/link` — 로그인 필요
 
-연결 의도를 만든다 (R6). 관리자·운영자면 403 A010, 그 제공자가 이미 연결돼 있으면 409 B001.
+연결을 시작한다 (R6, 2026-12-05 결정 D9). GET으로 시작하지 않는다. 관리자·운영자면 403 A010, 그 제공자가 이미 연결돼 있으면 409 B001, 설정 없는 제공자면 404 A008.
 
-- 200 `{ "authorizeUrl": "/api/v1/auth/oauth/{provider}/authorize?mode=link" }` + `LINK` 모드 `oauth_state` 쿠키. 프론트는 이 주소로 이동한다
-- 이메일·재가입 확인은 제공자 신원을 받은 콜백에서 한다
+- 200 `{ "authorizeUrl": "/api/v1/auth/oauth/{provider}/authorize?mode=link" }` + `LINK` 모드 `oauth_state` 쿠키(회원 id 포함). 프론트는 이 주소로 이동한다
+- 이메일 확인은 제공자 신원을 받은 콜백에서 미리 하고, 마칠 때 다시 한다
+
+## POST `/api/v1/users/me/social-accounts/{provider}/complete` — 로그인 필요 (2026-12-05, 결정 D9)
+
+콜백이 심은 `oauth_connect` 쿠키의 신원을 지금 로그인한 회원에 연결한다 (US5-AC1·AC11, R6). 본문 없음.
+
+- 쿠키의 회원 id(시작한 회원)와 토큰의 회원 id가 같아야 한다. 다르거나 쿠키가 없거나 만료면 400 A009 (화면은 `failed`)
+- 한 트랜잭션: 회원이 활동 중이고 관리자가 아님(403 A010) → 그 소셜 계정이 다른 회원에 연결 안 됨(409 A012) → 이메일 점유 주인이 다른 회원이 아님(409 A015, 주인이 없으면 이 회원이 점유) → 연결 행 저장(유일 위반 A012)
+- 200 그 계정의 연결 목록(위 GET과 같다). `oauth_connect`를 지운다
+
+## 콜백 `mode=link` 갈 곳 (2026-12-05)
+
+| 상황 | 이동 |
+|---|---|
+| 취소(`access_denied`) | `/account/profile/manage` |
+| state·제공자·교환 실패, LINK state 없음 | `/account/profile/manage?socialLink=failed&provider=…` |
+| 이메일 없음·미인증 | `…?socialLink=emailUnverified&provider=…` (US5-AC10) |
+| 다른 회원에 연결됨 | `…?socialLink=inUse&provider=…` (US5-AC3) |
+| 이메일 점유 주인이 다른 회원 | `…?socialLink=emailInUse&provider=…` (US5-AC8) |
+| 통과 | `oauth_connect` 쿠키 + `…?socialLink=confirm&provider=…` (연결은 아직, 탭이 `complete`로 마친다) |
+
+- 접속 이력은 남기지 않는다 (결정 D10)
 
 ## DELETE `/api/v1/users/me/social-accounts/{provider}` — 로그인 필요
 
-연결 해제 (FR-006, US5-AC5). 비밀번호가 없고 남은 연결이 이것 하나면 409 A013 (US5-AC6). 연결이 없으면 204 그대로.
+연결 해제 (FR-006, US5-AC5). 회원 행을 잠그고(D13) 비밀번호가 없고 남은 연결이 이것 하나면 409 A013 (US5-AC6). 관리자·운영자면 403 A010. 연결이 없으면 204 그대로. 그 이메일을 회원 이메일·남은 연결이 쓰지 않으면 점유를 푼다(US5-AC12, D4). 파기 이력·접속 이력은 남기지 않는다(D5·D10).
 
 - 204
