@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test"
 import { signedIn } from "./support/api"
 import { expectNoHorizontalOverflow, setWidth } from "./support/layout"
-import { band, memberShell } from "./support/shell"
+import { band, memberShell, menuLoaded } from "./support/shell"
 
 // 사용자 셸 폭별 배치 (moa: specs/020-ui-foundation US2, contracts/user-shell.md "폭별 배치")
 //   폭을 테스트 안에서 정하므로 1280 프로젝트에서만 돈다(@wide). /dev/ui는 시험 곁줄 묶음이 있는 견본 화면이다
@@ -52,9 +52,9 @@ test("US2-AC3 1단계 메뉴를 고르면 굵게 aria-current가 붙고, 2단계
   await memberShell(page, { withTabs: true })
   await setWidth(page, 1440)
   await page.goto("/")
-  await band(page).getByRole("link", { name: "공지" }).click()
+  await band(page).getByRole("link", { name: "공지", exact: true }).click()
   await expect(page).toHaveURL(/\/notices$/)
-  const item = band(page).getByRole("link", { name: "공지" })
+  const item = band(page).getByRole("link", { name: "공지", exact: true })
   await expect(item).toHaveAttribute("aria-current", "page")
   await expect(item).toHaveCSS("font-weight", "700")
   const tabs = page.getByRole("navigation", { name: "공지 하위 메뉴" })
@@ -98,7 +98,7 @@ for (const width of [375, 320]) {
     await memberShell(page)
     await setWidth(page, width, 800)
     await page.goto("/notices")
-    await expect(page.getByRole("navigation", { name: "메뉴" })).toBeHidden()
+    await expect(page.getByRole("navigation", { name: "메뉴", exact: true })).toBeHidden()
     const tabbar = page.getByRole("navigation", { name: "빠른 메뉴" })
     await expect(tabbar.getByRole("link")).toHaveCount(4)
     await expect(page.locator("header").filter({ visible: true }).getByText("공지")).toBeVisible()
@@ -120,8 +120,9 @@ test("US2-AC7 메뉴 띠가 화면 높이에 다 들어가지 않으면 메뉴 �
   page,
 }) => {
   await memberShell(page)
-  await setWidth(page, 1440, 400)
+  await setWidth(page, 1440, 300)
   await page.goto("/notices")
+  await menuLoaded(page)
   const nav = band(page)
   expect(await nav.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
   const profile = nav.getByRole("button", { name: "e2e 계정 메뉴" })
@@ -169,13 +170,17 @@ test("US2-AC10 본문이 짧으면 푸터 줄이 화면 맨 아래에, 길면 �
   await setWidth(page, 1440, 900)
   await page.goto("/notices")
   const footer = page.getByRole("contentinfo").filter({ visible: true }).last()
+  await expect(footer).toBeVisible()
+  await menuLoaded(page)
   const short = await box(page, footer)
   expect(short.y + short.height).toBeGreaterThan(900 - 2)
 
   // 긴 본문(견본 화면, 곁줄 있음): 푸터 줄은 본문 끝 바로 아래이고 본문 열 안에 있다
   await setWidth(page, 1440, 500)
   await page.goto("/dev/ui")
-  const long = await box(page, page.getByRole("contentinfo").last())
+  const longFooter = page.getByRole("contentinfo").filter({ visible: true }).last()
+  await expect(longFooter).toBeVisible()
+  const long = await box(page, longFooter)
   const mainBox = await box(page, page.locator("#main"))
   expect(long.y).toBeGreaterThanOrEqual(mainBox.y + mainBox.height - 1)
   const col = await box(page, column(page))

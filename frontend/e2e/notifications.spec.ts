@@ -92,7 +92,8 @@ test("US1-AC1·AC4 공지가 게시되면 토스트와 공지 점이 생기고, 
   if ((viewport?.width ?? 0) >= 768) {
     await expect(page.getByRole("link", { name: /^공지\s*,\s*새 공지$/ })).toBeVisible()
   }
-  await page.getByRole("button", { name: "보기" }).click()
+  // 정확히: 아래 탭 줄의 "더보기"와 겹치지 않게
+  await page.getByRole("button", { name: "보기", exact: true }).click()
   await expect(page).toHaveURL(/\/notices\/5$/)
   await expect(page.getByRole("heading", { level: 1, name: "서버 점검 안내" })).toBeVisible()
 })

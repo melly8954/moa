@@ -71,9 +71,10 @@ test("US6-AC5 서랍을 열면 Tab이 서랍 안에서만 돌고, 닫으면 연 
   await more.click()
   const drawer = page.getByRole("dialog")
   await expect(drawer).toBeVisible()
+  // 맨 끝에서 Tab을 누르면 Base UI가 경계 요소를 거쳐 한 프레임 뒤 처음으로 돌려보낸다. 그래서 기다려 본다
   for (let i = 0; i < 12; i++) {
     await page.keyboard.press("Tab")
-    expect(await drawer.evaluate((el) => el.contains(document.activeElement))).toBe(true)
+    await expect.poll(() => drawer.evaluate((el) => el.contains(document.activeElement))).toBe(true)
   }
   await page.keyboard.press("Escape")
   await expect(drawer).toBeHidden()

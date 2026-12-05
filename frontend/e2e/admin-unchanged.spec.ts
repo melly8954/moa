@@ -15,12 +15,39 @@ async function adminPage(page: Page, mode: "light" | "dark") {
   )
 }
 
-async function rootValues(page: Page, names: string[]) {
-  return page.evaluate(
-    (keys) =>
-      Object.fromEntries(keys.map((k) => [k, getComputedStyle(document.documentElement).getPropertyValue(k).trim()])),
-    names,
-  )
+// 운영 빌드는 색·길이 값을 다른 표기로 바꿔 쓴다(oklch → lab, 0.625rem → .625rem). 글자로 견주지 않고
+//   같은 값을 시험 요소에 칠해 브라우저가 계산한 결과끼리 견준다
+//   색: 브라우저는 색 공간을 그대로 두므로(lab, oklch) color-mix로 sRGB에 옮긴 뒤 숫자를 견준다(반올림 차이 0.002까지)
+//   길이: width로 계산한 px
+async function sameAsBaseline(page: Page, expected: Record<string, string>) {
+  return page.evaluate((pairs) => {
+    const probe = document.createElement("div")
+    document.body.append(probe)
+    const resolve = (prop: "color" | "width", value: string) => {
+      probe.style.setProperty(prop, prop === "color" ? `color-mix(in srgb, ${value} 100%, transparent)` : value)
+      return getComputedStyle(probe).getPropertyValue(prop)
+    }
+    // "color(srgb 1 0.98 0.97)"에서 숫자만 (숫자·점·지수·부호가 아닌 글자를 빈칸으로)
+    const numbers = (text: string) =>
+      text
+        .replace(/[^\d.e-]+/g, " ")
+        .trim()
+        .split(" ")
+        .filter(Boolean)
+        .map(Number)
+    const result = Object.fromEntries(
+      Object.entries(pairs).map(([name, value]) => {
+        const prop = value.endsWith("rem") || value.endsWith("px") ? "width" : "color"
+        const actual = numbers(resolve(prop, `var(${name})`))
+        const base = numbers(resolve(prop, value))
+        const same =
+          actual.length > 0 && actual.length === base.length && actual.every((n, i) => Math.abs(n - base[i]) <= 0.002)
+        return [name, same]
+      }),
+    )
+    probe.remove()
+    return result
+  }, expected)
 }
 
 for (const mode of ["light", "dark"] as const) {
@@ -39,7 +66,8 @@ for (const mode of ["light", "dark"] as const) {
       else await expect(page.locator("html")).not.toHaveClass(/\bdark\b/)
 
       const expected = { ...ADMIN_BASELINE[mode], ...ADMIN_BASELINE.common }
-      expect(await rootValues(page, Object.keys(expected))).toEqual(expected)
+      const allSame = Object.fromEntries(Object.keys(expected).map((name) => [name, true]))
+      expect(await sameAsBaseline(page, expected)).toEqual(allSame)
       expect(await page.locator("body").evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/Geist/)
     })
   }

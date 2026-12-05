@@ -46,7 +46,7 @@ test("US1-AC2 로그인하지 않고 마이페이지 주소로 들어가면 로�
 
   await expect(page).toHaveURL(/\/account\/profile$/)
   await expect(page.getByRole("heading", { name: "마이페이지" })).toBeVisible()
-  await expect(page.getByText("모아킴#0421")).toBeVisible()
+  await expect(page.getByRole("main").getByText("모아킴#0421")).toBeVisible()
 })
 
 test("US2-AC1 닉네임을 바꾸면 안내가 보이고 계정 바의 닉네임이 새로고침 없이 바뀐다 @wide", async ({ page }) => {
@@ -73,15 +73,15 @@ test("US2-AC1 닉네임을 바꾸면 안내가 보이고 계정 바의 닉네임
   })
 
   await page.goto("/account/profile")
-  await expect(page.getByText("모아킴#0421")).toBeVisible()
+  await expect(page.getByRole("main").getByText("모아킴#0421")).toBeVisible()
   let loads = 0
   page.on("load", () => loads++)
   await page.getByLabel(/^닉네임/).fill("새닉네임")
   await page.getByRole("button", { name: "닉네임 바꾸기" }).click()
 
   await expect(page.getByText("닉네임을 바꿨어요.")).toBeVisible()
-  await expect(page.getByText("새닉네임#0421")).toBeVisible()
-  // 계정 바: 사이드바 바닥의 이름 자리
+  await expect(page.getByRole("main").getByText("새닉네임#0421")).toBeVisible()
+  // 프로필 줄: 메뉴 띠 바닥의 이름 자리 (moa 020에서 계정 바를 대신한다)
   await expect(page.getByText("새닉네임", { exact: true }).first()).toBeVisible()
   await expect(page.getByText("모아킴", { exact: true })).toHaveCount(0)
   expect(loads).toBe(0)
@@ -104,7 +104,8 @@ test("US7-AC4 저장을 누르면 끝날 때까지 단추가 진행 중으로 �
   })
   await page.goto("/account/profile")
   await page.getByLabel(/^자기소개/).fill("안녕하세요")
-  const save = page.getByRole("button", { name: "저장", exact: true })
+  // 저장 중에는 단추 안에 진행 표시(이름 Loading)가 붙어 이름이 바뀐다
+  const save = page.getByRole("button", { name: /저장$/ })
   await save.click()
   await expect(save).toBeDisabled()
   await expect(save).toHaveAttribute("aria-busy", "true")

@@ -29,14 +29,12 @@ for (const mode of ["light", "dark"] as const) {
     await setWidth(page, 1440)
     await page.goto("/dev/ui")
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
+    // 단추는 transition-all이라 외곽선 굵기가 기본값(3px)에서 2px로 바뀌는 중일 수 있다. 다 바뀐 값을 본다
     for (let i = 0; i < 4; i++) {
       await page.keyboard.press("Tab")
-      const outline = await page.evaluate(() => {
-        const el = document.activeElement as HTMLElement
-        const style = getComputedStyle(el)
-        return { width: style.outlineWidth, style: style.outlineStyle }
-      })
-      expect(outline).toEqual({ width: "2px", style: "solid" })
+      const focused = page.locator(":focus")
+      await expect(focused).toHaveCSS("outline-width", "2px")
+      await expect(focused).toHaveCSS("outline-style", "solid")
     }
   })
 }

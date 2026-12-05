@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test"
+import { expect, type Page } from "@playwright/test"
 import { signedIn, USER_MENUS } from "./api"
 
 // moa 020: 사용자 셸 e2e 공통 (specs/020-ui-foundation)
@@ -30,4 +30,11 @@ export async function memberShell(page: Page, { unread = 0, withTabs = false } =
   )
 }
 
-export const band = (page: Page) => page.getByRole("navigation", { name: "메뉴" }).filter({ visible: true })
+// 메뉴 띠 ("빠른 메뉴" 탭 줄과 겹치지 않게 이름을 정확히)
+export const band = (page: Page) =>
+  page.getByRole("navigation", { name: "메뉴", exact: true }).filter({ visible: true })
+
+// 사용자 메뉴는 로그인 상태가 정해진 뒤 읽는다(use-menu.ts). 메뉴로 배치를 재기 전에 메뉴가 그려지기를 기다린다
+export async function menuLoaded(page: Page) {
+  await expect(band(page).getByRole("link", { name: "고객센터", exact: true })).toBeVisible()
+}

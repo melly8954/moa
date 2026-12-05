@@ -391,7 +391,7 @@ test("사용자 셸은 서버의 사용자 메뉴를 그린다 (FR-007) @wide", 
   )
   await page.route("**/api/v1/notices/new", (route) => route.fulfill({ json: { hasNew: false } }))
   await page.goto("/")
-  await expect(menuLinks(page)).toHaveText(["홈", "이벤트"])
+  await expect(userMenuLinks(page)).toHaveText(["홈", "이벤트"])
 })
 
 // 메뉴 관리 화면 (moa, specs/001-admin-menus US4·US5, FR-009~FR-012, research R26)
