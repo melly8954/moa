@@ -73,7 +73,8 @@ test("US2-AC2·AC3 사용자 셸 본문 맨 아래에 푸터 줄이 있고 처�
   await page.goto("/")
   const privacy = footer(page).getByRole("link", { name: "개인정보처리방침" })
   // 첫 화면은 로그인 확인 뒤 다시 그려진다. 한 번 읽지 않고 맞을 때까지 다시 본다 (CI에서 다시 그리는 중에 빈 값을 읽었다)
-  await expect(privacy).toHaveCSS("font-weight", "600")
+  // moa 020: 사용자 화면 글꼴은 400·500·700만 받아 굵게는 700이다 (specs/020-ui-foundation design-system.md 2장)
+  await expect(privacy).toHaveCSS("font-weight", "700")
   // 본문이 짧아도 화면 맨 아래에 붙는다
   const viewportHeight = page.viewportSize()?.height ?? 0
   await expect
@@ -86,11 +87,12 @@ test("US2-AC2·AC3 사용자 셸 본문 맨 아래에 푸터 줄이 있고 처�
   await expect(page).toHaveURL(/\/privacy$/)
 })
 
-test("US2-AC2 사이드바를 접어도 사용자 셸 푸터 줄은 본문 맨 아래에 있다 @wide", async ({ page }) => {
+// moa 020: 사용자 셸에는 사이드바 접기가 없고, 768~1023px에서 메뉴 띠가 아이콘만 남는다 (specs/020-ui-foundation FR-005)
+test("US2-AC2 메뉴 띠가 아이콘만 남는 폭에서도 사용자 셸 푸터 줄은 본문 맨 아래에 있다", async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 800 })
   await signedIn(page)
   await page.route("**/api/v1/notices/new", (route) => route.fulfill({ json: { hasNew: false } }))
   await page.goto("/")
-  await page.getByRole("button", { name: "사이드바 접기" }).click()
   await expect(footer(page).getByRole("link", { name: "이용약관" })).toBeVisible()
 })
 

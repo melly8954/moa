@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/kit/page-header"
 import { QueryState } from "@/components/kit/query-state"
 import { NEW_NOTICE_QUERY_KEY } from "@/components/notice/use-new-notice"
 import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { formatDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -22,6 +23,7 @@ const SIZE = 20
 export default function NoticesPage() {
   const t = useTranslations("notice")
   const tt = useTranslations("table")
+  const tc = useTranslations("common")
   const queryClient = useQueryClient()
   const signedIn = useAuthStore((s) => s.status === "signedIn")
   const [page, setPage] = useState(0)
@@ -42,7 +44,13 @@ export default function NoticesPage() {
   return (
     <>
       <PageHeader title={t("title")} description={t("description")} />
-      <QueryState query={notices} isEmpty={(data) => data.content.length === 0} empty={t("empty")}>
+      {/* moa 020: 처음 불러올 때는 목록 줄과 같은 높이의 자리 표시, 다시 불러올 때는 있던 목록을 그대로 둔다 (US7-AC1·AC2) */}
+      <QueryState
+        query={notices}
+        isEmpty={(data) => data.content.length === 0}
+        empty={t("empty")}
+        loading={<NoticeRowsSkeleton label={tc("loading")} />}
+      >
         {(data) => (
           <>
             {/* 표: 번호(게시 순번, 고정 공지는 고정 표시)·제목·게시일 (FR-010). 좁은 폭에서도 넘치지 않게 열 폭을 고정한다 */}
@@ -70,7 +78,7 @@ export default function NoticesPage() {
                           <span className="sr-only">{t("pinnedMark")}</span>
                         </span>
                       ) : (
-                        <span className="text-muted-foreground tabular-nums">{n.number}</span>
+                        <span className="font-mono text-muted-foreground">{n.number}</span>
                       )}
                     </TableCell>
                     <TableCell className="truncate">
@@ -81,7 +89,7 @@ export default function NoticesPage() {
                         {n.title}
                       </Link>
                     </TableCell>
-                    <TableCell className="text-muted-foreground tabular-nums">
+                    <TableCell className="font-mono text-muted-foreground">
                       <time dateTime={n.publishedAt}>{formatDate(n.publishedAt)}</time>
                     </TableCell>
                   </TableRow>
@@ -93,7 +101,7 @@ export default function NoticesPage() {
                 <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(page - 1)}>
                   {tt("previous")}
                 </Button>
-                <span className="text-sm">
+                <span className="font-mono text-sm">
                   {page + 1} / {data.totalPages}
                 </span>
                 <Button
@@ -110,5 +118,21 @@ export default function NoticesPage() {
         )}
       </QueryState>
     </>
+  )
+}
+
+// 공지 목록을 불러오는 동안 보이는 자리 표시: 표 줄과 같은 높이로 다섯 줄 (moa 020 design-system.md 8장)
+function NoticeRowsSkeleton({ label }: { label: string }) {
+  return (
+    <div className="flex flex-col divide-y" aria-busy="true">
+      <span className="sr-only">{label}</span>
+      {[0, 1, 2, 3, 4].map((i) => (
+        <div key={i} className="flex h-10 items-center gap-4 px-2">
+          <Skeleton className="h-4 w-8" />
+          <Skeleton className="h-4 flex-1" />
+          <Skeleton className="h-4 w-20" />
+        </div>
+      ))}
+    </div>
   )
 }

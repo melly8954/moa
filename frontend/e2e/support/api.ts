@@ -12,11 +12,16 @@ export const E2E_ME = {
 }
 
 // 사용자 셸 메뉴 (/menus/user, 메뉴 관리의 사용자 메뉴 처음 구성. moa: specs/001-admin-menus FR-007)
+//   회원에게 보이는 차례: 홈, 공지, 모집, 알림(020), 내 파티, 고객센터
 export const USER_MENUS = [
   { id: 101, name: "홈", path: "/", icon: "home", children: [] },
   { id: 102, name: "공지", path: "/notices", icon: "megaphone", children: [] },
+  { id: 103, name: "모집", path: "/parties", icon: "gamepad", children: [] },
+  { id: 106, name: "알림", path: "/notifications", icon: "bell", children: [] },
+  { id: 104, name: "내 파티", path: "/my-party", icon: "users", children: [] },
   { id: 105, name: "고객센터", path: "/support", icon: "mail", children: [] },
 ]
+export const USER_MENU_NAMES = USER_MENUS.map((m) => m.name)
 
 // 백엔드 없이 로그인한 상태로 화면을 연다: 재발급 요청에 토큰을, 내 정보·내 권한에 정해 둔 값을 돌려준다
 // 화면이 부르는 다른 API도 page.route로 가로채 첫 화면 상태를 정한다
@@ -24,14 +29,18 @@ export const USER_MENUS = [
 //   moa (specs/001-admin-menus FR-005, research R28): 셸은 메뉴가 아니라 계정 종류(me.role)로 고른다.
 //   역할 없는 관리자 계정은 me: { role: "ADMIN" }과 빈 menus로 연다
 //   나중에 page.route로 다시 가로채면 그것이 먼저다
+//   unread: 알림 안 읽은 수(사용자 셸 "알림" 메뉴 배지, moa 020 FR-006). 주지 않으면 가로채지 않는다
 export async function signedIn(
   page: Page,
   {
     me = {},
     permissions = [],
     menus = [],
-  }: { me?: Partial<typeof E2E_ME>; permissions?: string[]; menus?: unknown[] } = {},
+    unread,
+  }: { me?: Partial<typeof E2E_ME>; permissions?: string[]; menus?: unknown[]; unread?: number } = {},
 ) {
+  if (unread !== undefined)
+    await page.route("**/api/v1/notifications/unread-count", (route) => route.fulfill({ json: { count: unread } }))
   await page.route("**/api/v1/menus/me", (route) => route.fulfill({ json: menus }))
   await page.route("**/api/v1/menus/user", (route) => route.fulfill({ json: USER_MENUS }))
   await page.route("**/api/v1/auth/token/refresh", (route) =>

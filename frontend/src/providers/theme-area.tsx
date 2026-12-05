@@ -15,6 +15,11 @@ const AREA = {
   admin: { storageKey: "theme", defaultTheme: "system" },
 } as const
 
+// 영역 레이아웃은 영역을 오갈 때 클라이언트에서 다시 그려진다. 그때 공급자가 그리는 <script>를 React 19가 오류로 알린다
+//   서버가 그린 스크립트만 실행되면 된다(첫 화면 깜빡임 막기). 클라이언트에서는 실행되지 않으니 데이터 종류로 둔다
+//   next-themes가 이 스크립트에 suppressHydrationWarning을 달아 두어 서버·클라이언트 값이 달라도 된다
+const SCRIPT_PROPS = typeof window === "undefined" ? undefined : ({ type: "application/json" } as const)
+
 export function ThemeArea({ area, children }: { area: UiArea; children: React.ReactNode }) {
   const { storageKey, defaultTheme } = AREA[area]
   return (
@@ -24,6 +29,7 @@ export function ThemeArea({ area, children }: { area: UiArea; children: React.Re
       defaultTheme={defaultTheme}
       enableSystem
       disableTransitionOnChange
+      scriptProps={SCRIPT_PROPS}
     >
       {area === "moa" ? (
         <div data-ui="moa" className="contents">

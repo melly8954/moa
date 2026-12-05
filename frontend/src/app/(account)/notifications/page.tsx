@@ -43,7 +43,7 @@ export default function NotificationsPage() {
       <QueryState query={notifications} isEmpty={(data) => data.content.length === 0} empty={t("empty")}>
         {(data) => (
           <>
-            <ul className="flex flex-col divide-y rounded-md border">
+            <ul className="flex flex-col divide-y rounded-lg border">
               {data.content.map((n) => (
                 <li key={n.id}>
                   <button
@@ -51,7 +51,13 @@ export default function NotificationsPage() {
                     className="flex w-full min-w-0 items-center gap-3 px-4 py-3 text-left hover:bg-muted focus-visible:bg-muted"
                     onClick={() => void openNotification(n)}
                   >
-                    {!n.read && <span className="size-2 shrink-0 rounded-full bg-destructive" aria-hidden />}
+                    {/* moa 020: 사용자 화면에서는 안 읽음 점에 빨강 대신 시그널 (design-system.md 4.3). 관리 셸은 그대로 */}
+                    {!n.read && (
+                      <span
+                        className="size-2 shrink-0 rounded-full bg-destructive in-data-[ui=moa]:bg-signal-strong"
+                        aria-hidden
+                      />
+                    )}
                     <span className={cn("min-w-0 flex-1 truncate", !n.read && "font-medium")}>
                       {n.title}
                       {!n.read && <span className="sr-only">, {t("unread")}</span>}

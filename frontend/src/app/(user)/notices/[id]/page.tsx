@@ -27,7 +27,7 @@ export default function NoticePage() {
     <article className="flex min-w-0 flex-col gap-4">
       {missing ? (
         <div className="flex flex-col items-start gap-3">
-          <h1 className="text-xl font-semibold">{t("notFound")}</h1>
+          <h1 className="text-xl font-bold">{t("notFound")}</h1>
           <LinkButton href="/notices" variant="outline">
             {t("backToList")}
           </LinkButton>
@@ -37,7 +37,7 @@ export default function NoticePage() {
           {(data) => (
             <>
               <header className="flex flex-col gap-1 border-b pb-3">
-                <h1 className="text-xl font-semibold break-words">{data.title}</h1>
+                <h1 className="text-xl font-bold break-words">{data.title}</h1>
                 <p className="flex items-center gap-2 text-sm text-muted-foreground">
                   {data.pinned && (
                     <span className="flex items-center gap-1 font-medium text-foreground">

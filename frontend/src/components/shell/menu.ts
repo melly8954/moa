@@ -29,6 +29,8 @@ export type MenuItem = {
   icon?: LucideIcon
   // 새 소식 점. 값은 화면 낭독기가 읽을 글자 (moa 006: "공지" 옆 새 공지 점, 키트로 옮길 것)
   badge?: string
+  // moa 020: 수 배지 (알림 안 읽은 수). 0이면 넣지 않는다. 점(badge)과 따로다 (specs/020-ui-foundation research R7)
+  count?: number
   // moa: 권한이 없어 들어갈 수 없다. 흐리게 자물쇠와 함께 보이고, 누르면 토스트만 띄운다 (001 FR-002, 2026-11-22)
   locked?: boolean
   children?: MenuItem[]
@@ -66,6 +68,11 @@ export function isActive(item: MenuItem, pathname: string): boolean {
   )
     return true
   return item.children?.some((child) => isActive(child, pathname)) ?? false
+}
+
+// 메뉴가 가리키는 주소. 주소 없는 묶음은 첫 하위 메뉴 주소 (moa 020: 사용자 셸 메뉴 띠는 묶음도 링크 한 줄이다)
+export function menuHref(item: MenuItem): string | undefined {
+  return item.href ?? item.children?.map(menuHref).find(Boolean)
 }
 
 // 헤더에 보일 위치. 가장 깊이 맞는 메뉴 (맞는 메뉴가 없으면 undefined)

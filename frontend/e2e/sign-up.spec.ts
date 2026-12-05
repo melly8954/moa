@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test"
 import { E2E_ME, signedOut, USER_MENUS } from "./support/api"
 import { expectNoHorizontalOverflow, expectNoSeriousA11yViolations } from "./support/layout"
 import { mockLegal } from "./support/legal"
+import { signOutFromShell } from "./support/shell"
 
 // moa: 아이디·비밀번호 가입 핵심 흐름 (specs/019-basic-signup US1, tasks T058. 원칙 II "e2e는 핵심 흐름만")
 // 백엔드 없이 돈다: 코드 메일은 보내지 않고 코드 확인 API가 정해 둔 값을 돌려준다(서버 규칙은 EmailSignupAcceptanceTest가 본다)
@@ -92,7 +93,8 @@ test("US1-AC1·AC4·AC5 로그인 화면 → 회원가입 → 이메일 코드 �
     ],
   })
 
-  await page.locator('[data-slot="sidebar-footer"]').getByRole("button", { name: "로그아웃" }).click()
+  // moa 020: 사용자 셸의 로그아웃은 프로필 줄 메뉴에 있다
+  await signOutFromShell(page)
   await expect(page).toHaveURL(/\/sign-in$/)
 
   await page.getByLabel("아이디").fill("kim_user")

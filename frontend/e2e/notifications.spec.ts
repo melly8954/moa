@@ -92,7 +92,8 @@ test("US1-AC1·AC4 공지가 게시되면 토스트와 공지 점이 생기고, 
   if ((viewport?.width ?? 0) >= 768) {
     await expect(page.getByRole("link", { name: /^공지\s*,\s*새 공지$/ })).toBeVisible()
   }
-  await page.getByRole("button", { name: "보기" }).click()
+  // 정확히: 아래 탭 줄의 "더보기"와 겹치지 않게
+  await page.getByRole("button", { name: "보기", exact: true }).click()
   await expect(page).toHaveURL(/\/notices\/5$/)
   await expect(page.getByRole("heading", { level: 1, name: "서버 점검 안내" })).toBeVisible()
 })
@@ -114,7 +115,8 @@ test("US3-AC1 새 개인 알림이 오면 토스트가 뜨고 벨 숫자가 하�
   const stomp = await mockStomp(page)
   await mockSignedInApis(page, { unread: () => count })
   await page.goto("/")
-  await expect(page.getByRole("button", { name: "알림", exact: true }).first()).toBeVisible()
+  // moa 020: 사용자 셸에서 벨 배지는 고정 메뉴 "알림" 항목의 배지로 옮겼다 (specs/020-ui-foundation FR-006)
+  await expect(page.getByRole("link", { name: "알림", exact: true }).filter({ visible: true }).first()).toBeVisible()
 
   count = 1
   await stomp.send("/user/queue/notifications", {
@@ -127,7 +129,9 @@ test("US3-AC1 새 개인 알림이 오면 토스트가 뜨고 벨 숫자가 하�
   })
 
   await expect(page.getByText("새 알림이 왔어요")).toBeVisible()
-  await expect(page.getByRole("button", { name: "알림, 안 읽은 알림 1개" }).first()).toBeVisible()
+  await expect(
+    page.getByRole("link", { name: "알림, 안 읽은 알림 1개" }).filter({ visible: true }).first(),
+  ).toBeVisible()
 })
 
 test("US3-AC4 연결 화면을 보고 있을 때 개인 알림이 오면 토스트 없이 벨 숫자만 하나 는다", async ({ page }) => {
@@ -135,7 +139,7 @@ test("US3-AC4 연결 화면을 보고 있을 때 개인 알림이 오면 토스�
   const stomp = await mockStomp(page)
   await mockSignedInApis(page, { unread: () => count })
   await page.goto("/")
-  await expect(page.getByRole("button", { name: "알림", exact: true }).first()).toBeVisible()
+  await expect(page.getByRole("link", { name: "알림", exact: true }).filter({ visible: true }).first()).toBeVisible()
 
   count = 1
   await stomp.send("/user/queue/notifications", {
@@ -147,7 +151,9 @@ test("US3-AC4 연결 화면을 보고 있을 때 개인 알림이 오면 토스�
     createdAt: "2026-11-22T09:00:00+09:00",
   })
 
-  await expect(page.getByRole("button", { name: "알림, 안 읽은 알림 1개" }).first()).toBeVisible()
+  await expect(
+    page.getByRole("link", { name: "알림, 안 읽은 알림 1개" }).filter({ visible: true }).first(),
+  ).toBeVisible()
   await expect(page.getByText("보고 있는 화면의 알림")).toHaveCount(0)
 })
 
@@ -180,15 +186,17 @@ test("US4-AC4 브라우저 알림 권한을 거부했으면 설정 화면에서 
   await expectNoSeriousA11yViolations(page)
 })
 
-test("벨: 좁은 폭에서는 화면 머리에 벨이 있고, 펼친 목록의 가로 넘침·접근성을 지킨다 (FR-005)", async ({ page }) => {
+// moa 020: 사용자 셸에서는 벨 대신 고정 메뉴 "알림"(넓은 폭 메뉴 띠, 좁은 폭 아래 탭 줄)이 안 읽은 수를 보이고 알림 화면으로 간다
+//   (specs/020-ui-foundation FR-006. 관리 셸의 벨은 아래 테스트가 본다)
+test("벨: 사용자 셸에서는 알림 메뉴가 안 읽은 수를 보이고, 누르면 알림 화면으로 간다 (FR-005)", async ({ page }) => {
   await mockSignedInApis(page, { unread: () => 3 })
   await page.goto("/")
 
-  const bell = page.getByRole("button", { name: "알림, 안 읽은 알림 3개" }).first()
-  await expect(bell).toBeVisible()
-  await bell.click()
-  await expect(page.getByText("최근 알림")).toBeVisible()
-  await expect(page.getByRole("link", { name: "모두 보기" })).toBeVisible()
+  const item = page.getByRole("link", { name: "알림, 안 읽은 알림 3개" }).filter({ visible: true }).first()
+  await expect(item).toBeVisible()
+  await expect(item).toContainText("3")
+  await item.click()
+  await expect(page).toHaveURL(/\/notifications$/)
   await expectNoHorizontalOverflow(page)
   await expectNoSeriousA11yViolations(page)
 })

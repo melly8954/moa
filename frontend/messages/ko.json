@@ -96,7 +96,22 @@
     "notifications": "알림",
     "preferences": "설정 메뉴",
     "noAccess": "접근 권한이 없습니다.",
-    "locked": "권한 없음"
+    "locked": "권한 없음",
+    "nav": "메뉴",
+    "aside": "추천",
+    "asideMore": "더 보기",
+    "tabbar": "빠른 메뉴",
+    "skipToMain": "본문으로 건너뛰기",
+    "more": "더보기",
+    "closeDrawer": "메뉴 닫기",
+    "tabs": "{name} 하위 메뉴",
+    "unreadCount": "안 읽은 알림 {count}개",
+    "profileMenu": {
+      "open": "{name} 계정 메뉴",
+      "profile": "내 프로필",
+      "settings": "설정",
+      "signOut": "로그아웃"
+    }
   },
   "menu": {
     "home": "홈",
@@ -301,7 +316,13 @@
     "viewCurrent": "지금 버전 보기",
     "versionNotFound": "없는 버전이에요",
     "more": "더보기",
-    "viewPrivacy": "개인정보처리방침 보기"
+    "viewPrivacy": "개인정보처리방침 보기",
+    "footerLinks": {
+      "about": "소개",
+      "support": "고객센터",
+      "notices": "공지사항"
+    },
+    "copyright": "© {year} {name}"
   },
   "password": {
     "title": "비밀번호 변경",
@@ -1252,7 +1273,15 @@
       "chooseGameFirst": "게임을 먼저 골라 주세요",
       "empty": "아직 모집 중인 파티가 없어요. 첫 파티를 만들어 보세요.",
       "emptyFiltered": "조건에 맞는 파티가 없어요. 거르기를 바꾸거나 파티를 만들어 보세요.",
-      "more": "더 보기"
+      "more": "더 보기",
+      "columns": {
+        "game": "게임",
+        "title": "제목",
+        "condition": "조건",
+        "policy": "방식",
+        "members": "인원",
+        "host": "방장"
+      }
     },
     "policy": {
       "OPEN": "공개",
@@ -1456,5 +1485,34 @@
       "dissolved": "파티가 해산됐어요.",
       "kicked": "방장이 파티에서 내보냈어요."
     }
+  },
+  "sample": {
+    "title": "화면 견본",
+    "description": "사용자 화면의 셸과 부품 모양을 한곳에서 봐요.",
+    "buttons": "단추",
+    "signal": "시그널",
+    "primary": "저장",
+    "outline": "취소",
+    "ghost": "더 보기",
+    "destructive": "지우기",
+    "badges": "배지",
+    "loading": "불러오는 중",
+    "empty": "빈 결과",
+    "emptyText": "아직 글이 없어요.",
+    "emptyAction": "글 쓰기",
+    "error": "오류",
+    "errorText": "목록을 불러오지 못했어요.",
+    "traceId": "문의 번호: 3f2a9c1e",
+    "retry": "다시 시도",
+    "aside": {
+      "first": "모집 중 파티",
+      "second": "인기 숏폼",
+      "item": "견본 항목 {n}",
+      "meta": "{n}분 전"
+    },
+    "status": "상태",
+    "statusDone": "완료",
+    "statusFailed": "실패",
+    "statusWaiting": "대기"
   }
 }
