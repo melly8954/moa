@@ -159,3 +159,70 @@ spec에 미결 표시가 없다. 아래는 spec이 plan에 맡긴 것을 코드�
 - 탈퇴할 때 그 회원의 `tb_push_subscription` 행을 모두 지운다. 파기할 때 남은 것을 다시 지운다
 - **Rationale**: 알림을 보내는 길이 이 메서드 하나다. 보내는 기능마다 거르게 하면 빠뜨린다
 - **전체 공지**(`/topic/notices`)는 저장하지 않고 열린 연결에만 간다. 유예 중인 회원의 연결은 닫힌다(R3)
+
+---
+
+# 2026-12-05 더함: 관리자가 지운 회원에게 알리기와 복구 (US5, FR-023~FR-029)
+
+## R14. 삭제 사유를 어디에 두는가 — `tb_user.deleted_reason` (FR-023)
+
+- **결정**: `tb_user`에 `deleted_reason VARCHAR(200) NULL`을 더한다. 관리자가 지울 때 채우고, 복구하면 비우고, 파기(`MemberPurgeRepository.erase`)에서 `NULL`로 덮는다. 새 마이그레이션 `V18__admin_deletion_reason.sql`(dev 마지막 `V17` 다음, PR 직전 다시 확인)
+- **이유**: 사유는 지운 상태(`deleted_at`·`deleted_by`)에 딸린 1:1 값이고 그 상태와 함께 생기고 사라진다. 파기는 이미 `tb_user`의 개인정보 열을 한 UPDATE로 덮으므로 열 하나를 더하는 것이 가장 단순하다
+- **고른 것과 버린 것**: 따로 된 테이블(`tb_user_deletion`, 지운 이력을 여러 번 남김)은 복구·다시 지우기 이력을 남길 수 있지만 지금 쓰는 곳이 없고 파기 대상이 하나 늘어 버렸다
+- 엔터티: 키트 `User`([공용])에 칸과 `delete(actorId, reason)`, `restoreDeleted()`를 더한다. 기존 `delete(actorId)`는 그대로 둔다(다른 곳이 부르면 사유 없이 지워진다. 사용자 관리는 새 메서드만 부른다)
+
+## R15. 알림 메일 (FR-024)
+
+- **결정**: 019의 메일 길을 그대로 쓴다. 지우기 트랜잭션 안에서 받는 주소를 고르고 이벤트를 남기면, `@Async` `@TransactionalEventListener(AFTER_COMMIT)` 리스너가 `AuthMailSender`로 보낸다 (019 `AuthMailListener`와 같은 방식)
+  - `AuthMail`에 `ACCOUNT_DELETED_BY_ADMIN`, `ACCOUNT_RESTORED_BY_ADMIN`을 더한다. 지금 `send(to, mail, code)`는 코드 하나만 받으므로, 이 둘은 값 묶음(사유, 처리 시각, 완전 삭제 예정일, 운영 이메일)을 받는 메서드를 더한다. `FakeAuthMailSender` 우편함에도 남는다(테스트)
+  - 시각은 `Asia/Seoul`로 `yyyy-MM-dd HH:mm`. 완전 삭제 예정일은 `deleted_at + app.withdrawal.grace-days`(파기 기준과 같은 값)
+  - 받는 주소: 회원 이메일(`tb_user_email`) → 없으면 소셜 연결 중 `created_at`이 가장 이른 것의 이메일 → 없으면 보내지 않는다. 고르는 것은 user 도메인 부품 하나(`AccountNoticeRecipient`)가 하고 지우기·복구·미리 보기가 함께 쓴다
+  - 관리자 미리 보기: 하나 조회 응답에 `noticeChannel`(`MEMBER_EMAIL`·`SOCIAL_EMAIL`·`NONE`)을 더한다. 주소 원문은 보내지 않는다. 확인 창이 `NONE`이면 "알림 메일을 보낼 주소가 없어요"
+- **이유**: 메일 서버가 느리거나 실패해도 지우기는 끝나야 한다(FR-024, SC-009). 019가 같은 이유로 이미 이 길을 만들었다
+- **실패**: 리스너는 메일 종류와 예외 클래스 이름만 로그에 남긴다(FR-028). 다시 보내지 않는다. 한꺼번에 지우기는 회원마다 이벤트 하나다
+
+## R16. 운영 이메일 (FR-025)
+
+- **결정**: `AuthMailProperties`에 `supportAddress`(`app.mail.support-address: ${MAIL_SUPPORT_ADDRESS:}`)를 더한다. 비면 `from`(`MAIL_FROM`)을 쓴다. 둘 다 비면(메일 꺼짐) 안내에 주소 없이 "운영팀에 문의해 주세요"
+- `backend/.env.example`에 주석과 빈 값 한 줄. `application.yaml`은 [공용]이라 더하기만, 구현 전에 diff
+- 화면에 보일 값: 로그인 실패 A404의 `details.supportEmail`, 소셜 콜백은 주소에 넣지 않고 공개 API `GET /api/v1/auth/support-contact`(`{ "email": "…" | null }`)로 읽는다. 운영 주소는 공개해도 되는 값이다
+
+## R17. 관리자 복구 (FR-026)
+
+- **결정**: `POST /api/v1/admin/users/{id}/restore`(권한은 지우기와 같은 `UserPermissions.MANAGE`, 컨트롤러 클래스의 `@RequirePermission`). Application 한 트랜잭션
+  1. 지운 행을 잠가 읽는다(native `select … where id = ? and deleted_at is not null and purged_at is null for update`). 없으면 R001
+  2. `USER`가 아니거나, `deleted_at`이 `grace-days`보다 오래면 B401(복구할 수 없음)
+  3. 같은 로그인 아이디의 지우지 않은 계정이 있으면 B508. 유일 제약(`uk_user_login_id_active_key`)이 동시에 생긴 것도 막는다(그때도 B508)
+  4. `deleted_at`·`deleted_by`·`deleted_reason`을 비운다. 메일 이벤트
+- 동시성: 지우기·복구·파기가 모두 같은 회원 행을 잠근다(파기는 `lockIfDue`). 먼저 잠근 쪽이 끝난 뒤 다음 쪽은 바뀐 상태를 보고 R001·B401이 되거나(복구 뒤 파기는 대상이 아님) 아무것도 하지 않는다. 같은 회원을 둘이 지우면 둘째는 지금처럼 R001이라 메일도 한 번이다
+- 목록: `GET /api/v1/admin/users?deleted=true`이면 지우고 파기되지 않은 계정만, 지운 시각 최신 순. 응답에 `deletedAt`, `deletedReason`, `purgeAt`, `restorable`. 기본(`deleted` 없음)은 지금과 같다(관리자 기능 동작 그대로)
+- 역할(003)과 로그인은 돌아오지 않는다. 회원(`USER`)은 업무 역할이 없고, 로그인은 다시 하면 된다
+- "복구됨" 이벤트(FR-017)는 내지 않는다. FR-017의 복구는 스스로 탈퇴한 회원의 것이고, 관리자가 지운 회원에게는 "파기됨"만 일어난다
+
+## R18. 지운 계정으로 로그인할 때의 안내 (FR-027)
+
+- **아이디·비밀번호**: 키트 `UserService.authenticate`([공용])에서 지우지 않은 계정을 못 찾았을 때만, 같은 아이디의 관리자가 지운 지 `grace-days` 안이고 스스로 탈퇴하지 않은(`withdrawn_at is null`) 계정 중 가장 최근 것을 읽어(native) 그 비밀번호와 비교한다. 맞으면 A404(`details.supportEmail`), 틀리면 지금처럼 A006
+  - 비밀번호 비교는 어느 길이든 한 번(없으면 더미 해시)이라 응답 시간이 같다
+  - 019 실패 잠금 순서(019 research R7)에서는 A007처럼 "비밀번호를 맞힌 뒤의 실패"다. 실패 기록을 지운다
+  - 같은 아이디의 새 계정이 있으면 새 계정이 먼저다(지금과 같음). 지운 계정의 안내는 나오지 않는다
+- 삭제 안내 범위는 plan D8(정함): 지운 지 30일 안이고 스스로 탈퇴하지 않은 계정만
+- **소셜**: `SocialAccountService.findLinkedUser`가 연결 행의 회원이 관리자가 지운 지 `grace-days` 안이고 스스로 탈퇴하지 않은 상태면 "지움"을 알린다. 30일이 지난 계정과 탈퇴 뒤 지운 계정은 지금처럼(A006, `emailInUse`)이다 — 기존 단언(`MemberWithdrawalAcceptanceTest` US2-AC11의 A006, `MemberPurgeAcceptanceTest` US3-AC16의 `emailInUse`)을 그대로 두는 경계다 (plan D8). 콜백은 접속 이력 A404를 남기고 `/sign-in?oauthError=deletedByAdmin`으로 보낸다. 지금은 회원을 못 찾아 "연결 없음"으로 흘러 A015가 났다
+- **화면**: 로그인 화면은 A404와 `oauthError=deletedByAdmin`에 "관리자가 삭제한 계정이에요. 문의: {운영 이메일}"을 보인다. 운영 이메일은 A404의 `details`나 R16의 공개 API에서 읽는다
+
+## R19. 오류 코드 (FR-023·FR-026·FR-027)
+
+| 코드 | 이름 | HTTP | 언제 |
+|---|---|---|---|
+| A404 | `ACCOUNT_DELETED_BY_ADMIN` | 401 | 지운 계정으로 본인 확인에 성공함. `details.supportEmail` |
+| B401 | `ADMIN_RESTORE_NOT_AVAILABLE` | 409 | 복구할 수 없는 계정: 30일 지남, 관리자 계정 |
+| B508 | (019 `LOGIN_ID_TAKEN`) | 409 | 복구하려는 아이디를 새 계정이 씀 |
+| V001 | (기존) | 400 | 사유가 비었거나 2자 미만·200자 초과 (칸 `reason`) |
+
+- A4xx·B4xx는 018 자리다(A401~A403 다음). 구현 직전 `ErrorCode.java`에서 비었는지 다시 본다
+
+## R20. 테스트 (원칙 II)
+
+- 인수: 새 `AdminDeletionNoticeAcceptanceTest`(US5-AC1~AC13. 메일은 019 가짜 발송기 우편함, 동시 지우기·복구, 복구와 파기 겹침, 로그에 이메일·사유 없음)
+- 기존 `AdminUsersAcceptanceTest`(`bulkDelete` 도우미, 직접 DELETE 1곳)와 키트 `UserAdminAcceptanceTest`(직접 DELETE 2곳)의 지우기 요청은 사유가 없어 400이 된다. 단언은 그대로 두고 요청 본문에 사유만 더한다 (원칙 V, plan D1 정함, 2026-12-05 사용자 승인)
+- 프론트 단위: 지우기 확인 창(사유·주소 없음 안내), "삭제된 계정" 보기와 복구, 로그인 화면 A404·`deletedByAdmin`
+- e2e: 관리자가 사유를 적어 지우고 "삭제된 계정"에서 복구하는 흐름 하나

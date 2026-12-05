@@ -71,3 +71,70 @@
 ## 접속 이력
 
 - A401·A402는 실패, 복구는 성공으로 남는다
+
+---
+
+# 2026-12-05 더함: 관리자가 지운 회원 (US5, FR-023~FR-029)
+
+근거는 [research.md](../research.md) R14~R19. `002-admin-users` API에 더하기만 한다(haily 승인).
+
+## 오류 코드 (더함)
+
+| 코드 | 이름 | HTTP | 언제 |
+|---|---|---|---|
+| A404 | `ACCOUNT_DELETED_BY_ADMIN` | 401 | 관리자가 지운 지 30일이 안 된 계정(스스로 탈퇴하지 않음)으로 본인 확인에 성공함. `details.supportEmail`(없으면 빠짐) |
+| B401 | `ADMIN_RESTORE_NOT_AVAILABLE` | 409 | 지운 지 30일이 지남, 관리자 계정 |
+
+그대로 쓰는 것: V001(칸 `reason`), R001, B508(019, 아이디를 새 계정이 씀), A005, B001.
+
+## DELETE `/api/v1/admin/users/{id}` — 지우기 (기존, 본문이 생김)
+
+- 요청 `{ "reason": "string" }` — 앞뒤 공백을 뺀 2~200자. 없거나 어긋나면 400 V001(칸 `reason`) (US5-AC1)
+- 204 (지금과 같음). 저장된 뒤 받는 주소가 있으면 알림 메일 (US5-AC2~AC5)
+- 그 밖의 오류는 지금과 같다(R001, A005, B001)
+
+## POST `/api/v1/admin/users/bulk-delete` — 한꺼번에 지우기 (기존, 칸이 늘어남)
+
+- 요청 `{ "ids": [1, 2], "reason": "string" }`. 사유 규칙은 위와 같다. 모두에게 같은 사유 (US5-AC13)
+- 204. 회원마다 받는 주소가 있으면 메일 하나씩
+
+## GET `/api/v1/admin/users` — 목록 (기존, 조건이 늘어남)
+
+- `deleted=true`면 관리자가 지우고 파기되지 않은 계정만, `deletedAt` 최신 순 (US5-AC6). 없으면 지금과 같다
+- 응답 항목에 칸을 더한다(기본 목록에서는 비어 있음): `deletedAt`, `deletedReason`, `purgeAt`, `restorable`(회원이고 30일 안)
+
+## GET `/api/v1/admin/users/{id}` — 하나 (기존, 칸이 늘어남)
+
+- `noticeChannel`: `MEMBER_EMAIL` | `SOCIAL_EMAIL` | `NONE`. 주소 원문은 없다. 지우기 확인 창이 `NONE`이면 "알림 메일을 보낼 주소가 없어요" (US5-AC4)
+- 지운 계정을 열 때(`deleted=true` 목록에서): 위 지운 칸들
+
+## POST `/api/v1/admin/users/{id}/restore` — 복구 (새)
+
+- 권한은 지우기와 같다. 본문 없음
+- 200 그 계정(`UserAdminResponse`). 사유는 비고, 저장된 뒤 받는 주소가 있으면 "계정이 복구됐어요" 메일 (US5-AC7)
+- 404 R001 지운 계정이 아님(지우지 않음, 파기됨, 없음)
+- 409 B401 30일 지남, 관리자 계정 (US5-AC9) / 409 B508 같은 아이디의 계정이 있음 (US5-AC8)
+
+## POST `/api/v1/auth/login` — 로그인 (기존, 응답이 늘어남)
+
+| 상황 | 응답 |
+|---|---|
+| 지우지 않은 계정을 못 찾고, 같은 아이디의 관리자가 지운 지 30일이 안 된 계정(스스로 탈퇴하지 않음)이 있음, 비밀번호 맞음 | 401 A404 `details.supportEmail` (US5-AC10) |
+| 같은 상황, 비밀번호 틀림 | 401 A006 (지금과 같음) |
+
+## GET `/api/v1/auth/oauth/{provider}/callback` — 소셜 콜백 (기존, 갈 곳이 늘어남)
+
+| 상황 | 이동 |
+|---|---|
+| 연결된 회원이 관리자가 지운 지 30일이 안 된 상태(스스로 탈퇴하지 않음). 30일이 지났으면 지금처럼 `emailInUse` | `/sign-in?oauthError=deletedByAdmin`. 접속 이력 A404 (US5-AC11). 지금은 A015 `emailInUse`로 갔다 |
+
+## GET `/api/v1/auth/support-contact` — 운영 이메일 (새, 공개)
+
+- 로그인 없이 부른다. 200 `{ "email": "help@moa.example" }`. 설정이 모두 비면 `{ "email": null }` (FR-025)
+
+## 메일 (019 `AuthMailSender`에 더함)
+
+| 종류 | 제목 | 본문에 담는 것 |
+|---|---|---|
+| `ACCOUNT_DELETED_BY_ADMIN` | [moa] 관리자가 계정을 탈퇴 처리했어요 | 탈퇴 처리 사실, 사유, 처리 시각, 완전 삭제 예정일(Asia/Seoul), "복구·문의는 {운영 이메일}로 답장해 주세요" |
+| `ACCOUNT_RESTORED_BY_ADMIN` | [moa] 계정이 복구됐어요 | 복구 사실, 처리 시각, 다시 로그인할 수 있다는 것, 문의 주소 |
