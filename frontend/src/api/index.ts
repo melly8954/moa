@@ -22,6 +22,7 @@ import { inquiryAdminApi, inquiryApi } from "./inquiry"
 import { legalApi } from "./legal"
 import { emailSignupApi, passwordResetApi } from "./email-auth"
 import { partyApi } from "./party"
+import { socialAccountsApi } from "./social-accounts"
 // @helpers:imports
 
 // 백엔드 API 창구. 화면은 이것만 부른다 (axios·fetch를 직접 부르지 않는다)
@@ -51,6 +52,8 @@ export const api = {
     noticeAdmin: noticeAdminApi,
     notification: notificationApi,
     oauth: oauthApi,
+    // moa 010 US5: 계정 관리 탭의 소셜 연결·해제
+    socialAccounts: socialAccountsApi,
     profile: profileApi,
     terms: termsApi,
     purgeLog: purgeLogApi,

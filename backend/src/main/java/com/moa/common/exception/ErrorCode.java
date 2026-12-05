@@ -30,8 +30,12 @@ public enum ErrorCode {
 	// moa 010 소셜 로그인 (specs/010-social-login contracts/auth-oauth.md). A010·A013·A016은 US5·FR-015 때 더한다
 	OAUTH_PROVIDER_DISABLED("A008", HttpStatus.NOT_FOUND, "사용할 수 없는 로그인 방식입니다."),
 	OAUTH_FAILED("A009", HttpStatus.BAD_REQUEST, "소셜 로그인에 실패했습니다. 다시 시도해 주세요."),
+	// moa 010 US5: 관리자·운영자는 소셜 계정을 연결하지 않는다 (specs/010-social-login FR-007, 결정 D12)
+	SOCIAL_LINK_NOT_ALLOWED("A010", HttpStatus.FORBIDDEN, "관리자·운영자 계정에는 소셜 계정을 연결할 수 없습니다."),
 	SOCIAL_MEMBER_ROLE_NOT_ALLOWED("A011", HttpStatus.CONFLICT, "소셜 계정 회원에게는 관리 역할을 줄 수 없습니다."),
 	SOCIAL_ACCOUNT_IN_USE("A012", HttpStatus.CONFLICT, "이미 다른 회원에 연결된 소셜 계정입니다."),
+	// moa 010 US5: 비밀번호가 없는 회원의 마지막 소셜 연결 (FR-006, US5-AC6)
+	SOCIAL_UNLINK_LAST_METHOD("A013", HttpStatus.CONFLICT, "유일한 로그인 수단이라 연결을 해제할 수 없습니다."),
 	SOCIAL_EMAIL_UNVERIFIED("A014", HttpStatus.BAD_REQUEST, "제공자에서 이메일 인증을 마친 뒤 다시 시도해 주세요."),
 	SOCIAL_EMAIL_IN_USE("A015", HttpStatus.CONFLICT, "다른 방식으로 가입된 이메일입니다."),
 	TERMS_NOT_AGREED("A017", HttpStatus.BAD_REQUEST, "필수 약관에 동의해 주세요."),

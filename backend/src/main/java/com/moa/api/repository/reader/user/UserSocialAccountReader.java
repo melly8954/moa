@@ -57,4 +57,14 @@ public class UserSocialAccountReader {
 		return repository.findFirstByUserIdAndEmailIsNotNullOrderByCreatedAtAscIdAsc(userId)
 			.map(UserSocialAccount::getEmail);
 	}
+
+	/** moa 010 US5: 이 회원의 연결, 먼저 연결한 순서 (specs/010-social-login FR-006) */
+	public List<UserSocialAccount> findAllByUserId(Long userId) {
+		return repository.findAllByUserIdOrderByCreatedAtAscIdAsc(userId);
+	}
+
+	/** moa 010 US5: 이 회원의 이 제공자 연결 */
+	public Optional<UserSocialAccount> findByUserIdAndProvider(Long userId, SocialProvider provider) {
+		return repository.findByUserIdAndProvider(userId, provider);
+	}
 }
