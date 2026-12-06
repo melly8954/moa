@@ -31,14 +31,15 @@ public class ApiMyWithdrawalController {
 	private final RefreshTokenTransport refreshTokenTransport;
 
 	@Operation(summary = "회원 탈퇴",
-		description = "닉네임이 다르면 V001(칸 nickname), 관리자 계정은 A201. 성공하면 리프레시 쿠키를 지우고 완전 삭제 예정 시각을 준다. "
+		description = "확인 문구가 다르면 V001(칸 confirmation), 비밀번호가 있는 계정의 비밀번호가 틀리면 V001(칸 password), "
+			+ "관리자 계정은 A201. 성공하면 리프레시 쿠키를 지우고 완전 삭제 예정 시각을 준다. "
 			+ "이미 탈퇴한 요청이 겹치면 처음 시각으로 답한다")
 	@PostMapping("/users/me/withdrawal")
 	public ResponseEntity<WithdrawalResponse> withdraw(@CurrentUser AuthPrincipal user,
 		@Valid @RequestBody WithdrawalRequest request, HttpServletRequest httpRequest,
 		HttpServletResponse httpResponse) {
 		WithdrawalResponse response = WithdrawalResponse
-			.from(memberWithdrawalApplication.withdraw(user.userId(), request.nickname()));
+			.from(memberWithdrawalApplication.withdraw(user.userId(), request.password(), request.confirmation()));
 		refreshTokenTransport.clear(httpRequest, httpResponse);
 		return ResponseEntity.ok(response);
 	}
