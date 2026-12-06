@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { E2E_ME, signedIn, signedOut, USER_MENUS } from "./support/api"
+import { beforeSignIn, E2E_ME, signedIn, signedOut, USER_MENUS } from "./support/api"
 import { expectNoHorizontalOverflow, expectNoSeriousA11yViolations } from "./support/layout"
 import { mockLegal } from "./support/legal"
 
@@ -9,6 +9,8 @@ import { mockLegal } from "./support/legal"
 
 test("US1-AC1 Google로 계속하기 → 닉네임·약관 → 첫 화면", async ({ page }) => {
   await signedIn(page)
+  // 아직 가입 전이라 세션 표시가 없어 `/`가 랜딩을 그린다 (020 FR-025)
+  await beforeSignIn(page)
   await page.route("**/api/v1/auth/oauth/providers", (route) => route.fulfill({ json: { providers: ["google"] } }))
   await page.route("**/api/v1/auth/oauth/google/authorize**", (route) =>
     route.fulfill({ status: 302, headers: { location: "/sign-up/nickname" } }),

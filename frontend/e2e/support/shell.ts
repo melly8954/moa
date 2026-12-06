@@ -39,8 +39,14 @@ export async function menuLoaded(page: Page) {
   await expect(band(page).getByRole("link", { name: "내 파티", exact: true })).toBeVisible()
 }
 
-// 사용자 셸에서 로그아웃: 설정 화면 계정 칸의 "로그아웃" 줄 (020 FR-026, 2026-12-06. 프로필 줄 메뉴에서 옮겼다)
+// 사용자 셸에서 로그아웃: 프로필 줄 톱니로 설정 화면에 가서 계정 칸의 "로그아웃" 줄 (020 FR-026, 2026-12-06)
+//   주소를 새로 열면 메모리의 로그인이 사라지므로 화면 안에서 옮긴다. 좁은 폭은 톱니가 "더보기" 서랍 안에 있다
 export async function signOutFromShell(page: Page) {
-  await page.goto("/settings")
+  const gear = page.getByRole("link", { name: "설정 열기" }).filter({ visible: true })
+  if ((await gear.count()) === 0) {
+    await page.getByRole("navigation", { name: "빠른 메뉴" }).getByRole("button", { name: "더보기" }).click()
+  }
+  await gear.first().click()
+  await expect(page).toHaveURL(/\/settings$/)
   await page.getByRole("button", { name: "로그아웃", exact: true }).click()
 }
