@@ -15,9 +15,10 @@ describe("로그인 뒤 돌아갈 주소", () => {
   })
 
   it("로그인 화면 주소에 next를 붙인다 (첫 화면이면 붙이지 않는다)", () => {
-    expect(signInPath("/orders?page=2")).toBe("/sign-in?next=%2Forders%3Fpage%3D2")
-    expect(signInPath("/")).toBe("/sign-in")
-    expect(signInPath()).toBe("/sign-in")
-    expect(signInPath("https://evil.example")).toBe("/sign-in")
+    // moa 020: 로그인 화면을 랜딩(/)으로 합쳤다 (specs/020-ui-foundation FR-025)
+    expect(signInPath("/orders?page=2")).toBe("/?next=%2Forders%3Fpage%3D2")
+    expect(signInPath("/")).toBe("/")
+    expect(signInPath()).toBe("/")
+    expect(signInPath("https://evil.example")).toBe("/")
   })
 })

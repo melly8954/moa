@@ -89,9 +89,15 @@ describe("마이페이지 화면", () => {
     expect(screen.getByLabelText(/^자기소개/)).toHaveValue("같이 해요")
     expect(screen.getByLabelText(/^출생 연도/)).toHaveValue("2000")
     expect(screen.getByText(`${new Date().getFullYear() - 2000}세`)).toBeInTheDocument()
-    expect(screen.getByLabelText(/^성별/)).toHaveValue("FEMALE")
+    // 성별·공개 범위는 한 번 눌러 고르는 단추 묶음이다 (specs/020-ui-foundation, 2026-12-06)
+    expect(within(screen.getByRole("group", { name: /^성별/ })).getByRole("button", { name: "여성" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    )
     expect(screen.getByLabelText(/^디스코드 사용자 이름/)).toHaveValue("moa_user")
-    expect(screen.getByLabelText(/^디스코드 공개 범위/)).toHaveValue("MEMBERS")
+    expect(
+      within(screen.getByRole("group", { name: /^디스코드 공개 범위/ })).getByRole("button", { name: "전체 회원" }),
+    ).toHaveAttribute("aria-pressed", "true")
     expect(screen.getByRole("checkbox", { name: "새벽" })).toBeChecked()
   })
 
@@ -134,7 +140,9 @@ describe("마이페이지 화면", () => {
     await openPage(FILLED)
     for (const label of [/^자기소개/, /^출생 연도/, /^디스코드 사용자 이름/])
       await userEvent.clear(screen.getByLabelText(label))
-    await userEvent.selectOptions(screen.getByLabelText(/^성별/), "")
+    await userEvent.click(
+      within(screen.getByRole("group", { name: /^성별/ })).getByRole("button", { name: "선택 안 함" }),
+    )
 
     expect(await saved()).toMatchObject({ bio: null, birthYear: null, gender: null, discordTag: null })
   })

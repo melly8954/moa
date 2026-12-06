@@ -2,6 +2,11 @@ import { type BrowserContext, expect, type Locator, type Page, type Route, test 
 import { signedIn, signedOut } from "./support/api"
 import { expectNoSeriousA11yViolations } from "./support/layout"
 
+// 고르기 칸은 드롭다운이 아니라 한 번 눌러 고르는 단추 묶음이다 (020 FR-027, 2026-12-06)
+async function choose(scope: Locator, label: string, option: string) {
+  await scope.getByRole("group", { name: label }).getByRole("button", { name: option, exact: true }).click()
+}
+
 // 파티 (specs/008-party spec.md "e2e로 확인할 흐름", T056)
 //   백엔드 대신 한 테스트 안에서 함께 쓰는 가짜 백엔드(Backend)를 두고, 회원마다 브라우저 문맥을 따로 연다
 //   REST는 page.route로, 실시간 연결(STOMP over WebSocket)은 page.routeWebSocket으로 흉내 낸다 (007 notifications.spec.ts와 같다)
@@ -390,15 +395,13 @@ test("US2-AC6·US1-AC1·US2-AC1·US3-AC1·US9-AC1·US9-AC3·US9-AC7 로그인하
 }) => {
   const backend = new Backend()
 
-  // 1. 로그인하지 않은 채 모집 페이지를 보고 "파티 만들기"를 누르면 로그인 화면을 거쳐 돌아온다 (US2-AC6)
+  // 1. 로그인하지 않은 채 모집 페이지를 열면 랜딩으로 가고, 랜딩에서 로그인하면 모집으로 돌아온다 (US2-AC6)
+  //   moa 020(FR-025, 2026-12-06): 로그인 전에는 랜딩만 보인다
   backend.sockets.set(HOST.id, await mockStomp(page))
   await signedOut(page)
   await mockApis(page, backend, undefined)
   await page.goto("/recruit")
-  await expect(page.getByRole("heading", { level: 1, name: "모집" })).toBeVisible()
-  await expectNoSeriousA11yViolations(page)
-  await pressEnterOn(page.getByRole("button", { name: "파티 만들기" }).first())
-  await expect(page).toHaveURL(/\/sign-in\?next=%2Frecruit$/)
+  await expect(page).toHaveURL(/\/\?next=%2Frecruit$/)
 
   await page.unrouteAll()
   await signedIn(page, { me: { id: HOST.id, loginId: HOST.loginId, name: HOST.name } })
@@ -420,8 +423,8 @@ test("US2-AC6·US1-AC1·US2-AC1·US3-AC1·US9-AC1·US9-AC3·US9-AC7 로그인하
   await expect(create).toBeHidden()
   await pressEnterOn(createButton)
   await expect(create).toBeVisible()
-  await create.getByLabel("게임").selectOption("LOL")
-  await create.getByLabel("최소 티어").selectOption("GOLD")
+  await choose(create, "게임", "리그 오브 레전드")
+  await choose(create, "최소 티어", "골드")
   await expectNoSeriousA11yViolations(page)
   const title = create.getByLabel("제목")
   await title.focus()
@@ -508,7 +511,7 @@ test("US1-AC2·US4-AC1·US4-AC2 비공개 파티를 만들면 초대 링크가 �
   await page.goto("/recruit")
   await page.getByRole("button", { name: "파티 만들기" }).first().click()
   const create = dialog(page, "파티 만들기")
-  await create.getByLabel("게임").selectOption("PUBG")
+  await choose(create, "게임", "배틀그라운드")
   await create.getByLabel("제목").fill("친구끼리 스쿼드")
   await create.getByRole("radio", { name: "비공개" }).click()
   await create.getByRole("button", { name: "만들기" }).click()
@@ -576,7 +579,7 @@ test("US10-AC5·US10-AC8 롤 포지션 파티에서 빈 포지션을 골라 들�
   // 찬 포지션(방장의 미드)은 고를 수 없다
   await expect(join.getByRole("radio", { name: /미드/ })).toBeDisabled()
   await join.getByRole("radio", { name: /정글/ }).click()
-  await join.getByLabel("내 티어").selectOption("GOLD")
+  await choose(join, "내 티어", "골드")
   await expect(join.getByText("파티의 티어 범위 밖이에요. 그래도 들어갈 수 있어요.")).toBeVisible()
   await expectNoSeriousA11yViolations(page)
   await join.getByRole("button", { name: "참가", exact: true }).click()

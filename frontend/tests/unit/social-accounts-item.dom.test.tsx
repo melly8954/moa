@@ -19,7 +19,7 @@ const confirm = vi.hoisted(() => vi.fn())
 
 vi.mock("next/navigation", () => ({
   useRouter: () => router,
-  usePathname: () => "/account/profile/manage",
+  usePathname: () => "/settings",
   useSearchParams: () => new URLSearchParams(params.value),
 }))
 vi.mock("sonner", () => ({ toast }))
@@ -44,7 +44,7 @@ describe("계정 관리 탭의 소셜 계정", () => {
     renderWithIntl(<SocialAccountsItem />)
 
     expect(await screen.findByText("연결 안 됨")).toBeInTheDocument()
-    await userEvent.click(screen.getByRole("button", { name: "연결" }))
+    await userEvent.click(screen.getByRole("button", { name: /계정 연결$/ }))
 
     expect(socialAccounts.start).toHaveBeenCalledWith("google")
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/api/v1/auth/oauth/google/authorize?mode=link"))
@@ -57,7 +57,7 @@ describe("계정 관리 탭의 소셜 계정", () => {
     renderWithIntl(<SocialAccountsItem />)
 
     expect(await screen.findByText("kim@example.com로 연결됨")).toBeInTheDocument()
-    await userEvent.click(screen.getByRole("button", { name: "해제" }))
+    await userEvent.click(screen.getByRole("button", { name: /연결 해제$/ }))
 
     await waitFor(() => expect(socialAccounts.disconnect).toHaveBeenCalledWith("google"))
     expect(toast.success).toHaveBeenCalledWith("연결을 해제했어요.")
@@ -68,7 +68,7 @@ describe("계정 관리 탭의 소셜 계정", () => {
     renderWithIntl(<SocialAccountsItem />)
 
     expect(await screen.findByText(/유일한 로그인 수단이라 해제할 수 없어요/)).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "해제" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: /연결 해제$/ })).toBeDisabled()
   })
 
   it("US5-AC11 제공자에서 socialLink=failed로 돌아오면 연결하지 못했다는 안내가 보이고 주소의 쿼리를 지운다", async () => {
@@ -76,7 +76,7 @@ describe("계정 관리 탭의 소셜 계정", () => {
     renderWithIntl(<SocialAccountsItem />)
 
     expect(await screen.findByText("소셜 계정을 연결하지 못했어요. 다시 시도해 주세요.")).toBeInTheDocument()
-    expect(router.replace).toHaveBeenCalledWith("/account/profile/manage")
+    expect(router.replace).toHaveBeenCalledWith("/settings")
     expect(socialAccounts.complete).not.toHaveBeenCalled()
   })
 

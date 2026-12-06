@@ -44,7 +44,7 @@ test("US6-AC3 아이콘만 보이는 메뉴 단추는 이름이 읽히고, 마�
   await expect(item).toBeVisible()
   await item.hover()
   await expect(page.locator('[data-slot="tooltip-content"]')).toHaveText("알림, 안 읽은 알림 2개")
-  await expect(band(page).getByRole("button", { name: "e2e 계정 메뉴" })).toBeVisible()
+  await expect(band(page).getByRole("button", { name: "e2e 프로필 카드 열기" })).toBeVisible()
 })
 
 test.describe("동작 줄이기", () => {

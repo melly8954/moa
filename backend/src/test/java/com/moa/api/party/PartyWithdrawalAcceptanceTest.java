@@ -22,6 +22,7 @@ import com.jayway.jsonpath.JsonPath;
 import com.moa.api.application.v1.user.AccountRecoveryApplication;
 import com.moa.api.application.v1.user.MemberWithdrawalApplication;
 import com.moa.api.scheduler.PartyWithdrawalCleaner;
+import com.moa.api.service.user.MemberWithdrawalService;
 import com.moa.common.security.recovery.RecoveryTicket;
 import com.moa.support.AcceptanceTest;
 import com.moa.support.CodeSeed;
@@ -79,7 +80,7 @@ class PartyWithdrawalAcceptanceTest extends AcceptanceTest {
 		assertThat(join(first, partyId)).hasStatus(200);
 		assertThat(join(second, partyId)).hasStatus(200);
 
-		memberWithdrawalApplication.withdraw(HOST, PartyFixtures.displayName(HOST));
+		memberWithdrawalApplication.withdraw(HOST, null, MemberWithdrawalService.CONFIRMATION);
 
 		assertThat(jdbcTemplate.queryForObject("select host_user_id from tb_party where id = ?", Long.class, partyId))
 			.isEqualTo(FIRST);
@@ -118,7 +119,7 @@ class PartyWithdrawalAcceptanceTest extends AcceptanceTest {
 		assertThat(apply(applicant, two)).hasStatus(201);
 		long notificationsBefore = allNotifications();
 
-		memberWithdrawalApplication.withdraw(APPLICANT, PartyFixtures.displayName(APPLICANT));
+		memberWithdrawalApplication.withdraw(APPLICANT, null, MemberWithdrawalService.CONFIRMATION);
 
 		assertThat(jdbcTemplate.queryForList("select status from tb_party_join_request where user_id = ?",
 			String.class, APPLICANT)).containsExactly("CANCELLED", "CANCELLED");

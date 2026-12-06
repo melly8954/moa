@@ -58,10 +58,9 @@ async function mockSupport(page: Page) {
   )
 }
 
-test("US2-AC3·AC2 로그인 없이 FAQ에서 분류를 고르고 질문을 눌러 답을 펼치고 접는다 (가로 넘침·접근성)", async ({
-  page,
-}) => {
-  await signedOut(page)
+// moa 020(FR-025, 2026-12-06): 로그인 전에는 랜딩만 보여, 고객센터는 로그인한 회원이 설정에서 연다
+test("US2-AC3·AC2 FAQ에서 분류를 고르고 질문을 눌러 답을 펼치고 접는다 (가로 넘침·접근성)", async ({ page }) => {
+  await signedIn(page)
   await mockSupport(page)
   await page.goto("/support")
 
@@ -79,13 +78,11 @@ test("US2-AC3·AC2 로그인 없이 FAQ에서 분류를 고르고 질문을 눌�
   await expect(page.getByText("모집에서 만들어요")).toBeHidden()
 })
 
-test("US3-AC2 로그인하지 않고 1:1 문의하기를 누르면 돌아올 주소와 함께 로그인 화면으로 간다", async ({ page }) => {
+test("US3-AC2 로그인하지 않고 문의 쓰기 주소를 열면 돌아올 주소와 함께 랜딩으로 간다", async ({ page }) => {
   await signedOut(page)
   await mockSupport(page)
-  await page.goto("/support")
-
-  await page.getByRole("link", { name: "1:1 문의하기" }).first().click()
-  await expect(page).toHaveURL(/\/sign-in\?next=%2Fsupport%2Finquiries%2Fnew$/)
+  await page.goto("/support/inquiries/new")
+  await expect(page).toHaveURL(/\/\?next=%2Fsupport%2Finquiries%2Fnew$/)
 })
 
 test("US3-AC1·AC3 문의 쓰기: 다섯 장이면 붙이기가 꺼지고 안내가 보이며, 두 장으로 보내면 상세로 간다 (가로 넘침·접근성)", async ({
@@ -128,7 +125,7 @@ test("US3-AC1·AC3 문의 쓰기: 다섯 장이면 붙이기가 꺼지고 안내
   )
   await page.goto("/support/inquiries/new")
 
-  await page.getByLabel("분류").selectOption("ACCOUNT")
+  await page.getByRole("group", { name: "분류" }).getByRole("button", { name: "계정", exact: true }).click()
   await page.getByLabel("제목").fill("로그인이 안 돼요")
   await page.getByLabel("내용").fill("어제부터 안 돼요")
   const files = Array.from({ length: 5 }, (_, i) => ({ name: `shot${i}.png`, mimeType: "image/png", buffer: PNG }))

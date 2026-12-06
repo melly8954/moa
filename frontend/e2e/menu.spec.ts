@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test"
-import { signedIn, USER_MENU_NAMES } from "./support/api"
+import { beforeSignIn, signedIn, USER_MENU_NAMES } from "./support/api"
 import { keyboardMoveUp } from "./support/drag"
 import { expectNoHorizontalOverflow, expectNoSeriousA11yViolations } from "./support/layout"
 
@@ -175,7 +175,9 @@ async function signIn(page: Page, menus: unknown[]) {
     route.fulfill({ json: { content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 } }),
   )
   await page.route("**/api/v1/notices/new", (route) => route.fulfill({ json: { hasNew: false } }))
-  await page.goto("/sign-in")
+  // moa 020(FR-025): 로그인 화면을 랜딩(/)으로 합쳤다. 로그인 전이라 세션 표시가 없다
+  await beforeSignIn(page)
+  await page.goto("/")
   await page.getByLabel("아이디").fill("e2e")
   await page.getByLabel("비밀번호").fill("e2e-pass")
   await page.getByRole("button", { name: "로그인" }).click()
@@ -309,7 +311,7 @@ test("US2-AC1 일반 회원 사이드바에는 관리 메뉴가 없다 @wide", a
   await expect(userMenuLinks(page)).toHaveText(USER_MENU_NAMES)
 })
 
-test("US2-AC4 일반 회원은 로그인하면 사용자 셸 첫 화면이 열리고 사이드바에 홈, 공지, 고객센터가 있다 @wide", async ({
+test("US2-AC4 일반 회원은 로그인하면 사용자 셸 첫 화면이 열리고 메뉴 띠에 사용자 메뉴가 있다 @wide", async ({
   page,
 }) => {
   await signIn(page, [])
@@ -326,7 +328,9 @@ test("FR-005 역할이 없는 관리자 계정은 로그인하면 관리 셸에�
   await page.route("**/api/v1/auth/login", (route) =>
     route.fulfill({ json: { accessToken: "e2e-token", tokenType: "Bearer", expiresIn: 900 } }),
   )
-  await page.goto("/sign-in")
+  // moa 020(FR-025): 로그인 화면을 랜딩(/)으로 합쳤다. 로그인 전이라 세션 표시가 없다
+  await beforeSignIn(page)
+  await page.goto("/")
   await page.getByLabel("아이디").fill("e2e")
   await page.getByLabel("비밀번호").fill("e2e-pass")
   await page.getByRole("button", { name: "로그인" }).click()

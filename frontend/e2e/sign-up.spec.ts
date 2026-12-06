@@ -43,7 +43,7 @@ async function mockSignedInApis(page: Page) {
   await page.route("**/api/v1/users/me/permissions", (route) => route.fulfill({ json: { permissions: [] } }))
 }
 
-test("US1-AC1·AC4·AC5 로그인 화면 → 회원가입 → 이메일 코드 → 계정 정보 → 첫 화면 → 로그아웃 → 아이디·비밀번호 로그인 @wide", async ({
+test("US1-AC1·AC4·AC5 랜딩 → 계정 만들기 → 이메일 코드 → 계정 정보 → 첫 화면 → 로그아웃 → 아이디·비밀번호 로그인 @wide", async ({
   page,
 }) => {
   await signedOut(page)
@@ -61,8 +61,9 @@ test("US1-AC1·AC4·AC5 로그인 화면 → 회원가입 → 이메일 코드 �
     return route.fulfill({ json: TOKEN })
   })
 
-  await page.goto("/sign-in")
-  await page.getByRole("link", { name: "회원가입" }).click()
+  // moa 020(FR-025): 로그인 화면을 랜딩(/)으로 합쳤다. 가입은 랜딩의 "계정 만들기"로 간다
+  await page.goto("/")
+  await page.getByRole("link", { name: "계정 만들기" }).click()
   await expect(page).toHaveURL(/\/sign-up$/)
 
   await page.getByLabel("이메일").fill(EMAIL)
@@ -93,9 +94,10 @@ test("US1-AC1·AC4·AC5 로그인 화면 → 회원가입 → 이메일 코드 �
     ],
   })
 
-  // moa 020: 사용자 셸의 로그아웃은 프로필 줄 메뉴에 있다
+  // moa 020: 로그아웃은 설정 화면 계정 칸에 있다(2026-12-06). 로그아웃하면 랜딩으로 간다
   await signOutFromShell(page)
-  await expect(page).toHaveURL(/\/sign-in$/)
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.getByRole("link", { name: "계정 만들기" })).toBeVisible()
 
   await page.getByLabel("아이디").fill("kim_user")
   await page.getByLabel("비밀번호").fill("moa12345")

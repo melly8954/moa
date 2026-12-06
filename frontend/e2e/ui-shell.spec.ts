@@ -70,7 +70,7 @@ test("US2-AC4 1024~1279px에서는 곁줄 없이 메뉴 띠(아이콘과 이름)
   await setWidth(page, 1100)
   await page.goto("/dev/ui")
   await expect(band(page)).toBeVisible()
-  await expect(band(page).getByText("고객센터", { exact: true })).toBeVisible()
+  await expect(band(page).getByText("내 파티", { exact: true })).toBeVisible()
   await expect(aside(page)).toBeHidden()
   await expectNoHorizontalOverflow(page)
 })
@@ -106,10 +106,11 @@ for (const width of [375, 320]) {
 
     await tabbar.getByRole("button", { name: "더보기" }).click()
     const drawer = page.getByRole("dialog")
-    await expect(drawer.getByRole("link", { name: "고객센터" })).toBeVisible()
-    await expect(drawer.getByRole("button", { name: "e2e 계정 메뉴" })).toBeVisible()
+    await expect(drawer.getByRole("link", { name: "내 파티" })).toBeVisible()
+    await expect(drawer.getByRole("button", { name: "e2e 프로필 카드 열기" })).toBeVisible()
+    await expect(drawer.getByRole("link", { name: "설정 열기" })).toBeVisible()
     // 메뉴를 고르면 서랍이 닫힌다
-    await drawer.getByRole("link", { name: "고객센터" }).click()
+    await drawer.getByRole("link", { name: "내 파티" }).click()
     await expect(page.getByRole("dialog")).toBeHidden()
   })
 }
@@ -125,18 +126,19 @@ test("US2-AC7 메뉴 띠가 화면 높이에 다 들어가지 않으면 메뉴 �
   await menuLoaded(page)
   const nav = band(page)
   expect(await nav.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
-  const profile = nav.getByRole("button", { name: "e2e 계정 메뉴" })
+  const profile = nav.getByRole("button", { name: "e2e 프로필 카드 열기" })
   await profile.scrollIntoViewIfNeeded()
   await expect(profile).toBeInViewport()
 })
 
-test("US2-AC8 프로필 줄은 위 메뉴와 선·바탕 차이 없이 이어지고, 누르면 내 프로필·설정·로그아웃 메뉴가 열린다 @wide", async ({
+// moa 020(FR-023, 2026-12-06): 프로필 줄을 누르면 작은 프로필 카드("프로필 편집" 하나)가 열리고, 오른쪽 톱니는 설정으로 간다
+test("US2-AC8 프로필 줄은 위 메뉴와 선·바탕 차이 없이 이어지고, 누르면 프로필 편집만 있는 작은 프로필 카드가 열린다 @wide", async ({
   page,
 }) => {
   await memberShell(page)
   await setWidth(page, 1440)
   await page.goto("/notices")
-  const profile = band(page).getByRole("button", { name: "e2e 계정 메뉴" })
+  const profile = band(page).getByRole("button", { name: "e2e 프로필 카드 열기" })
   await expect(profile).toContainText("#0421")
   await expect(profile).toHaveCSS("border-top-width", "0px")
   const bandColor = await band(page).evaluate((el) => getComputedStyle(el).backgroundColor)
@@ -144,11 +146,13 @@ test("US2-AC8 프로필 줄은 위 메뉴와 선·바탕 차이 없이 이어지
   expect(["rgba(0, 0, 0, 0)", bandColor]).toContain(
     await profile.evaluate((el) => getComputedStyle(el).backgroundColor),
   )
+  await expect(band(page).getByRole("link", { name: "설정 열기" })).toHaveAttribute("href", "/settings")
   await profile.click()
-  const menu = page.getByRole("menu")
-  await expect(menu.getByRole("menuitem", { name: "내 프로필" })).toHaveAttribute("href", "/account/profile")
-  await expect(menu.getByRole("menuitem", { name: "설정" })).toHaveAttribute("href", "/settings")
-  await expect(menu.getByRole("menuitem", { name: "로그아웃" })).toBeVisible()
+  const card = page.getByRole("dialog", { name: "e2e 프로필" })
+  await expect(card.getByText("#0421")).toBeVisible()
+  await expect(card.getByRole("link")).toHaveCount(1)
+  await expect(card.getByRole("link", { name: "프로필 편집" })).toHaveAttribute("href", "/account/profile")
+  await expect(card.getByRole("button")).toHaveCount(0)
 })
 
 test("US2-AC9 안 읽은 알림이 있으면 알림 항목에 수 배지가 있고, 좁은 폭에서는 아래 탭 줄 알림 칸에 있다 @wide", async ({
@@ -163,32 +167,27 @@ test("US2-AC9 안 읽은 알림이 있으면 알림 항목에 수 배지가 있�
   await expect(tabbar.getByRole("link", { name: "알림, 안 읽은 알림 3개" })).toContainText("3")
 })
 
-test("US2-AC10 본문이 짧으면 푸터 줄이 화면 맨 아래에, 길면 본문 끝에 있고 곁줄이 있어도 본문 열 아래다 @wide", async ({
-  page,
-}) => {
+// moa 020(FR-024, 2026-12-06): 푸터 줄은 랜딩과 설정 화면에만 있다
+test("US2-AC10 사용자 셸에서는 설정 화면 맨 아래에만 푸터 줄이 있다 @wide", async ({ page }) => {
   await memberShell(page)
+  await page.route("**/api/v1/auth/oauth/providers", (route) => route.fulfill({ json: { providers: [] } }))
+  await page.route("**/api/v1/users/me/social-accounts", (route) =>
+    route.fulfill({ json: { hasPassword: true, accounts: [] } }),
+  )
   await setWidth(page, 1440, 900)
   await page.goto("/notices")
-  const footer = page.getByRole("contentinfo").filter({ visible: true }).last()
-  await expect(footer).toBeVisible()
   await menuLoaded(page)
-  const short = await box(page, footer)
-  expect(short.y + short.height).toBeGreaterThan(900 - 2)
+  await expect(page.getByRole("navigation", { name: "약관과 방침" })).toHaveCount(0)
 
-  // 긴 본문(견본 화면, 곁줄 있음): 푸터 줄은 본문 끝 바로 아래이고 본문 열 안에 있다
-  await setWidth(page, 1440, 500)
-  await page.goto("/dev/ui")
-  const longFooter = page.getByRole("contentinfo").filter({ visible: true }).last()
-  await expect(longFooter).toBeVisible()
-  const long = await box(page, longFooter)
-  const mainBox = await box(page, page.locator("#main"))
-  expect(long.y).toBeGreaterThanOrEqual(mainBox.y + mainBox.height - 1)
-  const col = await box(page, column(page))
-  expect(long.x).toBeGreaterThanOrEqual(col.x - 1)
-  expect(long.x + long.width).toBeLessThanOrEqual(col.x + col.width + 1)
+  await page.goto("/settings")
+  const footer = page.getByRole("navigation", { name: "약관과 방침" })
+  await expect(footer).toBeVisible()
+  const withdraw = await box(page, page.getByRole("region", { name: "탈퇴" }))
+  expect((await box(page, footer)).y).toBeGreaterThan(withdraw.y + withdraw.height)
 })
 
-test("로그인하지 않았으면 프로필 줄 자리에 로그인 링크가 있다 (FR-023) @wide", async ({ page }) => {
+// moa 020(FR-025, 2026-12-06): 로그인 전에는 랜딩만 보인다. 로그인이 이어지지 않으면 돌아갈 주소를 붙여 랜딩으로 간다
+test("로그인이 이어지지 않으면 사용자 화면에서 랜딩으로 간다 (FR-025) @wide", async ({ page }) => {
   await signedIn(page)
   await page.route("**/api/v1/auth/token/refresh", (route) =>
     route.fulfill({ status: 401, json: { code: "A003", message: "", timestamp: "", path: "" } }),
@@ -198,5 +197,6 @@ test("로그인하지 않았으면 프로필 줄 자리에 로그인 링크가 �
   )
   await setWidth(page, 1440)
   await page.goto("/notices")
-  await expect(band(page).getByRole("link", { name: "로그인" })).toHaveAttribute("href", /\/sign-in\?next=/)
+  await expect(page).toHaveURL(/\/\?next=%2Fnotices$/)
+  await expect(page.getByRole("link", { name: "계정 만들기" })).toBeVisible()
 })

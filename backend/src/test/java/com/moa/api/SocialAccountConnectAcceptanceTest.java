@@ -39,7 +39,7 @@ class SocialAccountConnectAcceptanceTest extends AcceptanceTest {
 
 	private static final String ACCOUNTS = "/api/v1/users/me/social-accounts";
 	private static final String OAUTH = "/api/v1/auth/oauth/google";
-	private static final String MANAGE = "/account/profile/manage";
+	private static final String MANAGE = "/settings";
 	private static final long MEMBER_ID = 10L;
 	private static final long OTHER_ID = 11L;
 	private static final long ADMIN_ACCOUNT_ID = 20L;

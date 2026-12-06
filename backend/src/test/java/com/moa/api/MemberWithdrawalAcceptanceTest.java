@@ -35,6 +35,7 @@ import com.jayway.jsonpath.JsonPath;
 import com.moa.api.application.v1.notification.NotificationApplication;
 import com.moa.api.dto.notification.NotificationType;
 import com.moa.api.service.user.MemberActivityPolicy;
+import com.moa.api.service.user.MemberWithdrawalService;
 import com.moa.common.security.Role;
 import com.moa.common.security.recovery.RecoveryCookies;
 import com.moa.common.security.recovery.RecoveryTicket;
@@ -116,22 +117,28 @@ class MemberWithdrawalAcceptanceTest extends AcceptanceTest {
 	// ---------- US1 탈퇴 ----------
 
 	@Test
-	@DisplayName("US1-AC4 닉네임이 다른 탈퇴 요청은 화면을 거치지 않아도 V001(칸 nickname)로 막히고 탈퇴되지 않는다. 대소문자도 다르면 막힌다")
-	void nicknameMismatch() {
-		for (String wrong : List.of("다른닉네임", "MOA_KIM", "")) {
+	@DisplayName("US1-AC4 비밀번호가 틀리거나 확인 문구가 다르면 V001(칸 password·confirmation)로 막히고 탈퇴되지 않는다")
+	void passwordOrConfirmationMismatch() {
+		for (String wrong : java.util.Arrays.asList("wrong-password!", "", null)) {
 			MvcTestResult result = withdraw(member, wrong);
 
 			assertThat(result).hasStatus(400);
 			assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("V001");
-			assertThat(result).bodyJson().extractingPath("$.errors[0].field").isEqualTo("nickname");
+			assertThat(result).bodyJson().extractingPath("$.errors[0].field").isEqualTo("password");
+		}
+		for (String wrong : List.of("탈퇴합니다", "탈퇴 하겠습니다", "")) {
+			MvcTestResult result = withdraw(member, PASSWORD, wrong);
+
+			assertThat(result).hasStatus(400);
+			assertThat(result).bodyJson().extractingPath("$.errors[0].field").isEqualTo("confirmation");
 		}
 		assertThat(withdrawnAt(MEMBER_ID)).isNull();
 	}
 
 	@Test
-	@DisplayName("US1-AC5 닉네임이 같으면(앞뒤 공백 무시) 탈퇴되고, 리프레시 쿠키가 지워지며 30일 뒤의 완전 삭제 예정 시각을 준다")
+	@DisplayName("US1-AC5 비밀번호와 확인 문구가 맞으면(문구 앞뒤 공백 무시) 탈퇴되고, 리프레시 쿠키가 지워지며 30일 뒤의 완전 삭제 예정 시각을 준다")
 	void withdrawSucceeds() {
-		MvcTestResult result = withdraw(member, "  " + LOGIN_ID + " ");
+		MvcTestResult result = withdraw(member, PASSWORD, "  " + MemberWithdrawalService.CONFIRMATION + " ");
 
 		assertThat(result).hasStatus(200);
 		OffsetDateTime purgeAt = OffsetDateTime.parse(JsonPath.read(body(result), "$.purgeAt"));
@@ -149,7 +156,7 @@ class MemberWithdrawalAcceptanceTest extends AcceptanceTest {
 		Cookie otherBrowserRefresh = login(LOGIN_ID, PASSWORD).getResponse().getCookie("refresh_token");
 		assertThat(get(ME, member)).hasStatus(200);
 
-		assertThat(withdraw(member, LOGIN_ID)).hasStatus(200);
+		assertThat(withdraw(member, PASSWORD)).hasStatus(200);
 
 		MvcTestResult me = get(ME, member);
 		assertThat(me).hasStatus(401);
@@ -162,7 +169,7 @@ class MemberWithdrawalAcceptanceTest extends AcceptanceTest {
 	@Test
 	@DisplayName("Edge 탈퇴 뒤 옛 토큰으로 로그인 없이 되는 API를 부르면 로그인하지 않은 것으로 답한다")
 	void publicApiAfterWithdrawal() {
-		assertThat(withdraw(member, LOGIN_ID)).hasStatus(200);
+		assertThat(withdraw(member, PASSWORD)).hasStatus(200);
 
 		assertThat(get(NOTICES, member)).hasStatus(200);
 	}
@@ -171,7 +178,7 @@ class MemberWithdrawalAcceptanceTest extends AcceptanceTest {
 	@DisplayName("US1-AC7 탈퇴한 회원은 기본 조회에 없다: 관리자 상세는 R001, 이름은 \"탈퇴한 회원\"으로 보인다(MemberDisplayTest)")
 	void withdrawnMemberIsNotFound() {
 		String admin = superAdmin();
-		assertThat(withdraw(member, LOGIN_ID)).hasStatus(200);
+		assertThat(withdraw(member, PASSWORD)).hasStatus(200);
 
 		MvcTestResult detail = get(ADMIN_USERS + "/" + MEMBER_ID, admin);
 		assertThat(detail).hasStatus(404);
@@ -184,7 +191,7 @@ class MemberWithdrawalAcceptanceTest extends AcceptanceTest {
 		ownedRows(MEMBER_ID);
 		int before = ownedRowCount(MEMBER_ID);
 
-		assertThat(withdraw(member, LOGIN_ID)).hasStatus(200);
+		assertThat(withdraw(member, PASSWORD)).hasStatus(200);
 
 		assertThat(ownedRowCount(MEMBER_ID)).isEqualTo(before).isPositive();
 		assertThat(count("select count(*) from tb_purge_log")).isZero();
@@ -195,7 +202,7 @@ class MemberWithdrawalAcceptanceTest extends AcceptanceTest {
 	void adminCannotWithdraw() {
 		testUsers.create(ADMIN_ID, "admin", "admin1234!", Role.ADMIN);
 
-		MvcTestResult result = withdraw(bearer(ADMIN_ID, "ADMIN"), "admin");
+		MvcTestResult result = withdraw(bearer(ADMIN_ID, "ADMIN"), "admin1234!");
 
 		assertThat(result).hasStatus(403);
 		assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("A201");
@@ -210,7 +217,7 @@ class MemberWithdrawalAcceptanceTest extends AcceptanceTest {
 		pushSubscription(MEMBER_ID, "https://push.test/b");
 		pushSubscription(OTHER_ID, "https://push.test/c");
 
-		assertThat(withdraw(member, LOGIN_ID)).hasStatus(200);
+		assertThat(withdraw(member, PASSWORD)).hasStatus(200);
 		assertThat(count("select count(*) from tb_push_subscription where user_id = ?", MEMBER_ID)).isZero();
 
 		assertThat(recover(login(LOGIN_ID, PASSWORD).getResponse().getCookie(RECOVERY_COOKIE))).hasStatus(200);
@@ -221,7 +228,7 @@ class MemberWithdrawalAcceptanceTest extends AcceptanceTest {
 	@Test
 	@DisplayName("US1-AC12 유예 중인 회원에게 개인 알림을 보내면 저장하지 않고 null을 돌려준다(보낸 쪽은 실패하지 않는다)")
 	void noNotificationDuringGrace() {
-		assertThat(withdraw(member, LOGIN_ID)).hasStatus(200);
+		assertThat(withdraw(member, PASSWORD)).hasStatus(200);
 
 		assertThat(notificationApplication.notify(MEMBER_ID, NotificationType.SYSTEM, "제목", "/")).isNull();
 		assertThat(count("select count(*) from tb_notification where user_id = ?", MEMBER_ID)).isZero();
@@ -233,7 +240,7 @@ class MemberWithdrawalAcceptanceTest extends AcceptanceTest {
 		String admin = superAdmin();
 		assertThat(adminListLoginIds(admin)).contains(LOGIN_ID);
 
-		assertThat(withdraw(member, LOGIN_ID)).hasStatus(200);
+		assertThat(withdraw(member, PASSWORD)).hasStatus(200);
 		assertThat(adminListLoginIds(admin)).doesNotContain(LOGIN_ID);
 
 		assertThat(recover(login(LOGIN_ID, PASSWORD).getResponse().getCookie(RECOVERY_COOKIE))).hasStatus(200);
@@ -258,12 +265,12 @@ class MemberWithdrawalAcceptanceTest extends AcceptanceTest {
 		try {
 			Future<MvcTestResult> late = executor.submit(() -> {
 				Thread.currentThread().setName(LATE_REQUEST);
-				return withdraw(member, LOGIN_ID);
+				return withdraw(member, PASSWORD);
 			});
 			assertThat(checked.await(10, TimeUnit.SECONDS)).isTrue();
 			Future<MvcTestResult> early = executor.submit(() -> {
 				Thread.currentThread().setName("early-withdrawal");
-				return withdraw(member, LOGIN_ID);
+				return withdraw(member, PASSWORD);
 			});
 			// 고친 뒤에는 늦은 요청이 행을 잡고 있어 먼저 끝나지 못한다. 잠깐 기다린 뒤 늦은 요청을 풀어 준다
 			try {
@@ -289,7 +296,7 @@ class MemberWithdrawalAcceptanceTest extends AcceptanceTest {
 	@Test
 	@DisplayName("Edge 두 브라우저에서 동시에 탈퇴해도 탈퇴는 한 번이고, 둘 다 처음 시각의 완전 삭제 예정 시각을 받는다")
 	void concurrentWithdrawals() throws Exception {
-		List<MvcTestResult> results = concurrently(() -> withdraw(member, LOGIN_ID), () -> withdraw(member, LOGIN_ID));
+		List<MvcTestResult> results = concurrently(() -> withdraw(member, PASSWORD), () -> withdraw(member, PASSWORD));
 
 		assertThat(results).allSatisfy(result -> assertThat(result).hasStatus(200));
 		assertThat(results.stream().map(result -> (String)JsonPath.read(body(result), "$.purgeAt")).distinct())
@@ -302,7 +309,7 @@ class MemberWithdrawalAcceptanceTest extends AcceptanceTest {
 	@DisplayName("US2-AC1 유예 중인 소셜 회원이 로그인하면 복구 쿠키와 함께 복구 화면(next 붙음)으로 가고, 새 회원은 생기지 않는다")
 	void socialLoginShowsRecovery() {
 		long socialId = socialMember("google-sub-0001", "kim@example.com");
-		assertThat(withdraw(bearer(socialId, "USER"), nameOf(socialId))).hasStatus(200);
+		assertThat(withdraw(bearer(socialId, "USER"), null)).hasStatus(200);
 		int users = count("select count(*) from tb_user");
 
 		MvcTestResult callback = socialCallback("code-again", "google-sub-0001", "kim@example.com", "/parties");
@@ -319,7 +326,7 @@ class MemberWithdrawalAcceptanceTest extends AcceptanceTest {
 	@Test
 	@DisplayName("US2-AC2 유예 중인 비밀번호 회원이 맞는 비밀번호로 로그인하면 A401과 복구 쿠키를 받고, 안내에 완전 삭제 예정 시각이 있다")
 	void passwordLoginShowsRecovery() {
-		assertThat(withdraw(member, LOGIN_ID)).hasStatus(200);
+		assertThat(withdraw(member, PASSWORD)).hasStatus(200);
 
 		MvcTestResult result = login(LOGIN_ID, PASSWORD);
 
@@ -341,7 +348,7 @@ class MemberWithdrawalAcceptanceTest extends AcceptanceTest {
 		testUsers.create(OTHER_ID, "active_member", PASSWORD, Role.USER);
 		testUsers.create(12L, "pending_member", PASSWORD, Role.USER);
 		withdrawnAt(12L, LocalDateTime.now().minusDays(31));
-		assertThat(withdraw(member, LOGIN_ID)).hasStatus(200);
+		assertThat(withdraw(member, PASSWORD)).hasStatus(200);
 
 		for (String loginId : List.of(LOGIN_ID, "pending_member", "active_member", "nobody")) {
 			MvcTestResult result = login(loginId, "wrong-password!");
@@ -359,7 +366,7 @@ class MemberWithdrawalAcceptanceTest extends AcceptanceTest {
 		ownedRows(MEMBER_ID);
 		String profileBefore = body(get(PROFILE, member));
 		int rowsBefore = ownedRowCount(MEMBER_ID);
-		assertThat(withdraw(member, LOGIN_ID)).hasStatus(200);
+		assertThat(withdraw(member, PASSWORD)).hasStatus(200);
 
 		MvcTestResult recovered = recover(login(LOGIN_ID, PASSWORD).getResponse().getCookie(RECOVERY_COOKIE));
 
@@ -382,7 +389,7 @@ class MemberWithdrawalAcceptanceTest extends AcceptanceTest {
 		withdrawnAt(OTHER_ID, LocalDateTime.now().minusDays(20));
 		assertThat(recover(login("again", PASSWORD).getResponse().getCookie(RECOVERY_COOKIE))).hasStatus(200);
 
-		MvcTestResult again = withdraw(bearer(OTHER_ID, "USER"), "again");
+		MvcTestResult again = withdraw(bearer(OTHER_ID, "USER"), PASSWORD);
 
 		assertThat(OffsetDateTime.parse(JsonPath.read(body(again), "$.purgeAt")).toLocalDateTime())
 			.isCloseTo(LocalDateTime.now().plusDays(30), within(1, ChronoUnit.MINUTES));
@@ -391,7 +398,7 @@ class MemberWithdrawalAcceptanceTest extends AcceptanceTest {
 	@Test
 	@DisplayName("US2-AC8 잠긴 유예 중 회원은 잠긴 회원과 똑같이 A007이고 복구 쿠키가 없다. 잠기기 전에 받은 쿠키로도 복구되지 않는다(A007)")
 	void lockedMemberCannotRecover() {
-		assertThat(withdraw(member, LOGIN_ID)).hasStatus(200);
+		assertThat(withdraw(member, PASSWORD)).hasStatus(200);
 		Cookie before = login(LOGIN_ID, PASSWORD).getResponse().getCookie(RECOVERY_COOKIE);
 		jdbcTemplate.update("update tb_user set locked_at = ? where id = ?", LocalDateTime.now(), MEMBER_ID);
 
@@ -428,7 +435,7 @@ class MemberWithdrawalAcceptanceTest extends AcceptanceTest {
 	@Test
 	@DisplayName("US2-AC10 쿠키 없음·위조·다시 탈퇴한 뒤의 옛 쿠키·이미 쓴 쿠키로는 복구되지 않는다(A403)")
 	void recoveryNeedsValidCookie() {
-		assertThat(withdraw(member, LOGIN_ID)).hasStatus(200);
+		assertThat(withdraw(member, PASSWORD)).hasStatus(200);
 		Cookie old = login(LOGIN_ID, PASSWORD).getResponse().getCookie(RECOVERY_COOKIE);
 
 		assertThat(getRecovery(null)).hasStatus(400).bodyJson().extractingPath("$.code").isEqualTo("A403");
@@ -464,7 +471,7 @@ class MemberWithdrawalAcceptanceTest extends AcceptanceTest {
 	@DisplayName("US2-AC12 유예 중인 회원의 로그인 아이디로 새 계정을 만들면 R002로 막히고, 그 회원은 복구할 수 있다")
 	void loginIdIsHeld() {
 		String admin = superAdmin();
-		assertThat(withdraw(member, LOGIN_ID)).hasStatus(200);
+		assertThat(withdraw(member, PASSWORD)).hasStatus(200);
 
 		MvcTestResult created = mvc.post().uri(ADMIN_USERS).header(HttpHeaders.AUTHORIZATION, admin)
 			.contentType(MediaType.APPLICATION_JSON)
@@ -479,7 +486,7 @@ class MemberWithdrawalAcceptanceTest extends AcceptanceTest {
 	@DisplayName("US2-AC13 유예 중인 소셜 회원의 이메일로 다른 소셜 계정이 가입하면 emailInUse로 막히고, 그 회원은 복구할 수 있다")
 	void emailIsHeld() {
 		long socialId = socialMember("google-sub-0003", "park@example.com");
-		assertThat(withdraw(bearer(socialId, "USER"), nameOf(socialId))).hasStatus(200);
+		assertThat(withdraw(bearer(socialId, "USER"), null)).hasStatus(200);
 
 		assertThat(location(socialCallback("code-other", "google-sub-9999", "park@example.com", null)))
 			.isEqualTo("/sign-in?oauthError=emailInUse");
@@ -490,9 +497,20 @@ class MemberWithdrawalAcceptanceTest extends AcceptanceTest {
 
 	// ---------- 도우미 ----------
 
-	private MvcTestResult withdraw(String bearer, String nickname) {
+	/** 탈퇴 요청. password는 지금 비밀번호(비밀번호가 없는 계정은 null), 확인 문구는 맞게 보낸다 */
+	private MvcTestResult withdraw(String bearer, String password) {
+		return withdraw(bearer, password, MemberWithdrawalService.CONFIRMATION);
+	}
+
+	private MvcTestResult withdraw(String bearer, String password, String confirmation) {
 		return mvc.post().uri(WITHDRAWAL).header(HttpHeaders.AUTHORIZATION, bearer)
-			.contentType(MediaType.APPLICATION_JSON).content("{\"nickname\":\"" + nickname + "\"}").exchange();
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"password\":" + json(password) + ",\"confirmation\":" + json(confirmation) + "}").exchange();
+	}
+
+	/** null이면 JSON null, 아니면 따옴표로 감싼다 */
+	private static String json(String value) {
+		return value == null ? "null" : "\"" + value + "\"";
 	}
 
 	private MvcTestResult login(String loginId, String password) {
@@ -584,10 +602,6 @@ class MemberWithdrawalAcceptanceTest extends AcceptanceTest {
 
 	private void withdrawnAt(long userId, LocalDateTime at) {
 		jdbcTemplate.update("update tb_user set withdrawn_at = ? where id = ?", at, userId);
-	}
-
-	private String nameOf(long userId) {
-		return jdbcTemplate.queryForObject("select name from tb_user where id = ?", String.class, userId);
 	}
 
 	private String lastLoginFailure() {

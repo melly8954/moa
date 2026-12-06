@@ -30,7 +30,8 @@ test("US1-AC1 Google로 계속하기 → 닉네임·약관 → 첫 화면", asyn
     return route.fulfill({ json: { accessToken: "e2e-token", tokenType: "Bearer", expiresIn: 900 } })
   })
 
-  await page.goto("/sign-in")
+  // moa 020(FR-025): 로그인 화면을 랜딩(/)으로 합쳤다
+  await page.goto("/")
   await page.getByRole("button", { name: "Google로 계속하기" }).click()
   await expect(page).toHaveURL(/\/sign-up\/nickname$/)
 
@@ -53,9 +54,7 @@ test("US1-AC1 Google로 계속하기 → 닉네임·약관 → 첫 화면", asyn
   })
 })
 
-test("US1-AC7 약관 칸에 전문이 바로 보이고, 더보기·처리방침 보기·푸터 줄은 새 탭에서 연다 (012 US2-AC4)", async ({
-  page,
-}) => {
+test("US1-AC7 약관 칸에 전문이 바로 보이고, 더보기·처리방침 보기는 새 탭에서 연다 (012 US2-AC4)", async ({ page }) => {
   await signedOut(page)
   await page.route("**/api/v1/terms", (route) =>
     route.fulfill({
@@ -78,10 +77,8 @@ test("US1-AC7 약관 칸에 전문이 바로 보이고, 더보기·처리방침 
   for (const name of ["더보기", "개인정보처리방침 보기"]) {
     await expect(page.getByRole("link", { name })).toHaveAttribute("target", "_blank")
   }
-  const footer = page.getByRole("navigation", { name: "약관과 방침" })
-  for (const name of ["이용약관", "개인정보처리방침"]) {
-    await expect(footer.getByRole("link", { name })).toHaveAttribute("target", "_blank")
-  }
+  // moa 020(FR-024, 2026-12-06): 푸터 줄은 랜딩과 설정에만 있어 가입 화면에는 없다
+  await expect(page.getByRole("navigation", { name: "약관과 방침" })).toHaveCount(0)
   const opened = page.waitForEvent("popup")
   await page.getByRole("link", { name: "더보기" }).click()
   await expect(await opened).toHaveURL(/\/terms$/)
