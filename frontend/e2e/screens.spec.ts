@@ -4,7 +4,8 @@ import { expectNoHorizontalOverflow, expectNoSeriousA11yViolations } from "./sup
 
 // 화면 공통 검사. 화면을 만들면 경로를 더한다
 //   publicRoutes: 로그인 없이 보는 화면 / routes: 로그인 뒤 화면 / wideRoutes: 넓은 폭만 지원하는 화면
-const publicRoutes = ["/sign-in"]
+// moa 020(2026-12-06): 로그인 화면은 랜딩(/)으로 합쳤고, 소개·도움말·쿠키 문서를 더했다
+const publicRoutes = ["/", "/about", "/help", "/cookies"]
 const routes = [
   "/",
   "/account/password",
@@ -15,7 +16,10 @@ const wideRoutes: string[] = []
 
 for (const route of publicRoutes) {
   test(`공개 화면 ${route}: 가로 넘침·접근성`, async ({ page }) => {
+    await signedOut(page)
+    await page.route("**/api/v1/auth/oauth/providers", (r) => r.fulfill({ json: { providers: [] } }))
     await page.goto(route)
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible()
     await expectNoHorizontalOverflow(page)
     await expectNoSeriousA11yViolations(page)
   })
@@ -123,8 +127,9 @@ test("관리자 계정이 사용자 화면(공지)을 열면 관리 셸 첫 화�
   await expect(page).toHaveURL(/\/admin\/users$/)
 })
 
-test("로그인하지 않았으면 로그인 화면으로 보낸다", async ({ page }) => {
+test("로그인하지 않았으면 첫 주소에서 랜딩을 보여 준다 (020 FR-025)", async ({ page }) => {
   await signedOut(page)
   await page.goto("/")
-  await expect(page).toHaveURL(/\/sign-in$/)
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.getByRole("link", { name: "계정 만들기" })).toBeVisible()
 })

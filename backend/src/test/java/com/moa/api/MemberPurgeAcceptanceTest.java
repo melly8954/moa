@@ -316,7 +316,7 @@ class MemberPurgeAcceptanceTest extends AcceptanceTest {
 	@DisplayName("019 US6-AC1 탈퇴 유예 중인 이메일 회원의 이메일로 코드를 받으면 응답은 같고 코드가 아닌 안내 메일이 가며 그 회원은 복구할 수 있다")
 	void graceMemberEmailCannotSignUp() {
 		long userId = emailMember("kim_user", EMAIL, "모아킴");
-		withdraw(userId, "모아킴");
+		withdraw(userId, EMAIL_PASSWORD);
 		mailSender.clear();
 		backdateVerifications();
 		MvcTestResult fresh = requestSignupCode("new@example.com");
@@ -335,7 +335,7 @@ class MemberPurgeAcceptanceTest extends AcceptanceTest {
 	@DisplayName("019 US6-AC2 탈퇴 유예 중인 이메일 회원의 아이디로 가입하면 B508로 막힌다")
 	void graceMemberLoginIdIsTaken() {
 		long userId = emailMember("kim_user", EMAIL, "모아킴");
-		withdraw(userId, "모아킴");
+		withdraw(userId, EMAIL_PASSWORD);
 
 		MvcTestResult result = signUpWithEmail("other@example.com", "kim_user", "다른회원");
 
@@ -346,7 +346,7 @@ class MemberPurgeAcceptanceTest extends AcceptanceTest {
 	@DisplayName("019 US6-AC3 탈퇴 유예 중인 이메일 회원이 비밀번호 재설정을 요청하면 응답은 같고 메일이 가지 않는다")
 	void graceMemberGetsNoResetMail() {
 		long userId = emailMember("kim_user", EMAIL, "모아킴");
-		withdraw(userId, "모아킴");
+		withdraw(userId, EMAIL_PASSWORD);
 		mailSender.clear();
 		backdateVerifications();
 
@@ -403,7 +403,7 @@ class MemberPurgeAcceptanceTest extends AcceptanceTest {
 		assertThat(mvc.post().uri(RESET).cookie(verified.getResponse().getCookie("password_reset"))
 			.contentType(MediaType.APPLICATION_JSON).content("{\"newPassword\":\"" + NEW_PASSWORD + "\"}")
 			.exchange()).hasStatus(204);
-		withdraw(userId, "모아킴");
+		withdraw(userId, NEW_PASSWORD);
 		withdrawnAt(userId, LocalDateTime.now().minusDays(31));
 		assertThat(memberPurgeApplication.purgeDue()).isOne();
 
@@ -466,11 +466,18 @@ class MemberPurgeAcceptanceTest extends AcceptanceTest {
 			.content("{\"email\":\"" + email + "\"}").exchange();
 	}
 
-	private void withdraw(long userId, String nickname) {
+	/** 탈퇴 요청. password는 지금 비밀번호, 확인 문구는 맞게 보낸다 (020, 2026-12-06) */
+	private void withdraw(long userId, String password) {
 		assertThat(
 			mvc.post().uri("/api/v1/users/me/withdrawal").header(HttpHeaders.AUTHORIZATION, bearer(userId, "USER"))
-				.contentType(MediaType.APPLICATION_JSON).content("{\"nickname\":\"" + nickname + "\"}").exchange())
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"password\":" + json(password) + ",\"confirmation\":\"탈퇴하겠습니다\"}").exchange())
 			.hasStatus2xxSuccessful();
+	}
+
+	/** null이면 JSON null, 아니면 따옴표로 감싼다 */
+	private static String json(String value) {
+		return value == null ? "null" : "\"" + value + "\"";
 	}
 
 	/** 다시 받기 간격(60초)만 지나게 한다 */

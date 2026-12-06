@@ -11,7 +11,6 @@ import { api } from "@/api"
 import { NETWORK_ERROR, toApiError } from "@/api/error"
 import { EmailCodeStep } from "@/components/auth/email-code-step"
 import { useRedirectIfSignedIn } from "@/components/auth/use-redirect-if-signed-in"
-import { LegalFooter } from "@/components/legal/legal-footer"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -95,7 +94,6 @@ export default function FindAccountPage() {
           </p>
         </CardContent>
       </Card>
-      <LegalFooter className="mt-4" />
     </>
   )
 }

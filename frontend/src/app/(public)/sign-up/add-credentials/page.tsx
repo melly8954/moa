@@ -11,7 +11,6 @@ import { toast } from "sonner"
 import { api } from "@/api"
 import { NETWORK_ERROR, toApiError } from "@/api/error"
 import { useRedirectIfSignedIn } from "@/components/auth/use-redirect-if-signed-in"
-import { LegalFooter } from "@/components/legal/legal-footer"
 import { fetchLandingPath } from "@/components/shell/landing"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -227,7 +226,6 @@ export default function AddCredentialsPage() {
           </p>
         </CardContent>
       </Card>
-      <LegalFooter className="mt-4" />
     </>
   )
 }

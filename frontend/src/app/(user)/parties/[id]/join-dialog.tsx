@@ -130,7 +130,9 @@ export function JoinDialog({
           </FieldSet>
         )}
         <Field>
-          <FieldLabel htmlFor="join-tier">{t("tier")}</FieldLabel>
+          <FieldLabel id="join-tier-label" htmlFor="join-tier">
+            {t("tier")}
+          </FieldLabel>
           <CodeSelect
             id="join-tier"
             groupCode={`${party.gameCode}_TIER`}

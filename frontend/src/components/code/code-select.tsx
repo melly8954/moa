@@ -2,11 +2,13 @@
 
 import { useTranslations } from "next-intl"
 import { ChoiceFilter, SelectFilter } from "@/components/kit/search-panel"
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
+import { ChoiceButtons } from "@/components/form/choice-buttons"
 import { useCodes } from "@/lib/codes"
 
-// 공통코드 선택 상자 (폼). 사용하는 코드만 고를 수 있다
-//   <CodeSelect groupCode="ORDER_STATUS" value={field.value} onChange={field.onChange} id="status" />
+// 공통코드 고르기 (폼). 사용하는 코드만 고를 수 있다
+//   <FieldLabel id="status-label">…</FieldLabel><CodeSelect groupCode="ORDER_STATUS" value={field.value} onChange={field.onChange} id="status" />
+// moa 020: 드롭다운이 아니라 한 번 눌러 고르는 단추 묶음이다 (ChoiceButtons, 2026-12-06 사용자 결정)
+//   placeholder를 주면 맨 앞에 빈 값 단추(예: "조건 없음", "모든 게임")를 둔다. 주지 않으면 빈 값 단추가 없다(꼭 골라야 하는 칸)
 // 지금 값이 사용 안 함 코드면 그 코드도 목록에 남겨 둔다 (모르는 사이 값이 바뀌지 않게)
 export function CodeSelect({
   groupCode,
@@ -18,22 +20,16 @@ export function CodeSelect({
   groupCode: string
   value: string
   onChange: (value: string) => void
-  // 맨 앞 빈 선택지 글자. 기본은 "선택"
   placeholder?: string
-} & Omit<React.ComponentProps<typeof NativeSelect>, "value" | "onChange">) {
+} & Omit<React.ComponentProps<typeof ChoiceButtons>, "value" | "onChange" | "items">) {
   const t = useTranslations("code")
   const all = useCodes(groupCode, { includeDisabled: true }).data ?? []
   const options = all.filter((c) => c.enabled || c.code === value)
-  return (
-    <NativeSelect {...props} value={value} onChange={(e) => onChange(e.target.value)}>
-      <NativeSelectOption value="">{placeholder ?? t("choose")}</NativeSelectOption>
-      {options.map((c) => (
-        <NativeSelectOption key={c.code} value={c.code}>
-          {c.enabled ? c.name : t("disabledName", { name: c.name })}
-        </NativeSelectOption>
-      ))}
-    </NativeSelect>
-  )
+  const items = [
+    ...(placeholder === undefined ? [] : [{ value: "", label: placeholder }]),
+    ...options.map((c) => ({ value: c.code, label: c.enabled ? c.name : t("disabledName", { name: c.name }) })),
+  ]
+  return <ChoiceButtons {...props} items={items} value={value} onChange={onChange} />
 }
 
 // 검색 영역 조건 (SearchPanel 안 SearchField에 둔다). 코드가 4개 이하면 누름 단추, 5개 이상이면 선택 상자

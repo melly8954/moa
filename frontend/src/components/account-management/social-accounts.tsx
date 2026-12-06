@@ -9,10 +9,12 @@ import { api } from "@/api"
 import { toApiError } from "@/api/error"
 import { confirm } from "@/components/kit/confirm-dialog"
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import { SettingsRow } from "@/components/settings/settings-row"
 import { Button } from "@/components/ui/button"
 import type { SocialAccountProvider } from "@/types/social-accounts"
 
-// moa 010 US5: 계정 관리 탭의 첫 항목 "소셜 계정" (specs/010-social-login FR-006, contracts/users-me-and-screens.md, 결정 D1·D9·D14)
+// moa 010 US5: 계정 관리 항목 "소셜 계정". 020(2026-12-06)부터 설정 계정 칸의 줄로 그린다(제공자마다 한 줄, 오른쪽 연결·해제)
+//   원래: 계정 관리 탭의 첫 항목 (specs/010-social-login FR-006, contracts/users-me-and-screens.md, 결정 D1·D9·D14)
 //   켜진 제공자마다 한 줄. 연결 안 됨 → "연결"(로그인한 POST로 시작해 받은 주소로 이동), 연결됨 → 이메일과 "해제"
 //   비밀번호가 없고 연결이 하나뿐이면 해제 대신 "유일한 로그인 수단" 안내 (US5-AC6)
 //   제공자에서 돌아오면 ?socialLink=confirm → 로그인한 POST complete로 마친다(시작한 회원과 같아야 연결, US5-AC11). 그 밖의 값은 안내
@@ -20,6 +22,9 @@ import type { SocialAccountProvider } from "@/types/social-accounts"
 const RESULTS = ["failed", "inUse", "emailInUse", "emailUnverified", "notAllowed"] as const
 type Result = (typeof RESULTS)[number]
 const QUERY_KEY = ["users", "me", "socialAccounts"]
+// 계정 칸에 늘 보이는 제공자 차례 (로그인 화면 단추와 같은 차례, specs/020-ui-foundation FR-009).
+//   서버에서 꺼진 제공자도 줄은 보이고 "지금은 연결할 수 없어요"라고 알린다 (2026-12-06 사용자 결정: 계정 칸에 소셜 계정이 늘 있어야 한다)
+const PROVIDERS = ["discord", "google"] as const
 
 function toProvider(pathValue: string): SocialAccountProvider {
   return pathValue.toUpperCase() as SocialAccountProvider
@@ -70,51 +75,53 @@ function SocialAccountsSection() {
   }
 
   return (
-    <section aria-labelledby="social-accounts-title" className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1">
-        <h2 id="social-accounts-title" className="text-base font-semibold">
-          {t("title")}
-        </h2>
-        <p className="text-sm break-keep text-muted-foreground">{t("description")}</p>
-      </div>
+    <>
       {notice && (
-        <Alert>
-          <AlertDescription className="break-keep">{notice}</AlertDescription>
-        </Alert>
+        <li className="px-4 py-3">
+          <Alert>
+            <AlertDescription className="break-keep">{notice}</AlertDescription>
+          </Alert>
+        </li>
       )}
-      <ul className="flex flex-col divide-y rounded-lg border">
-        {providers.data.providers.map((pathValue) => {
-          const provider = toProvider(pathValue)
-          const name = t(`providers.${provider}`)
-          const account = linked.find((item) => item.provider === provider)
-          return (
-            <li key={pathValue} className="flex flex-wrap items-center justify-between gap-3 p-3">
-              <div className="flex min-w-0 flex-col gap-0.5">
-                <span className="font-medium">{name}</span>
-                <span className="text-sm [overflow-wrap:anywhere] text-muted-foreground">
-                  {account ? t("connectedAs", { email: account.email }) : t("notConnected")}
-                </span>
-                {account && lastMethod && <span className="text-xs text-muted-foreground">{t("lastMethod")}</span>}
-              </div>
-              {account ? (
+      {PROVIDERS.map((pathValue) => {
+        const enabled = providers.data.providers.includes(pathValue)
+        const provider = toProvider(pathValue)
+        const name = t(`providers.${provider}`)
+        const account = linked.find((item) => item.provider === provider)
+        return (
+          <SettingsRow
+            key={pathValue}
+            title={t("rowTitle", { provider: name })}
+            description={
+              <>
+                {account ? t("connectedAs", { email: account.email }) : enabled ? t("notConnected") : t("unavailable")}
+                {account && lastMethod && <span className="block text-xs">{t("lastMethod")}</span>}
+              </>
+            }
+            control={
+              account ? (
                 <Button
-                  size="sm"
                   variant="outline"
                   disabled={lastMethod || disconnect.isPending}
+                  aria-label={t("disconnectAria", { provider: name })}
                   onClick={() => void askDisconnect(pathValue, name)}
                 >
                   {t("disconnect")}
                 </Button>
-              ) : (
-                <Button size="sm" disabled={start.isPending} onClick={() => start.mutate(pathValue)}>
+              ) : enabled ? (
+                <Button
+                  disabled={start.isPending}
+                  aria-label={t("connectAria", { provider: name })}
+                  onClick={() => start.mutate(pathValue)}
+                >
                   {t("connect")}
                 </Button>
-              )}
-            </li>
-          )
-        })}
-      </ul>
-    </section>
+              ) : undefined
+            }
+          />
+        )
+      })}
+    </>
   )
 }
 

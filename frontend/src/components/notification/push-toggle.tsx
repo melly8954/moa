@@ -5,13 +5,14 @@ import { useTranslations } from "next-intl"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { api } from "@/api"
-import { Card, CardContent } from "@/components/ui/card"
+import { SettingsRow } from "@/components/settings/settings-row"
 import { Switch } from "@/components/ui/switch"
 import { useErrorMessages } from "@/lib/error-messages"
 import { disablePush, enablePush, type PushState, pushState } from "@/lib/web-push"
 
 // 브라우저 알림 켜기·끄기 (specs/007-notifications US4, contracts/notifications-screens.md)
 //   지원 안 함 / 권한 거부(브라우저 설정 안내) / 서버 웹 푸시 꺼짐(공개 키 없음) 안내
+//   moa 020: 설정 화면의 줄(왼쪽 이름·설명, 오른쪽 스위치)이다. 설정의 칸 목록(SettingsSection) 안에 둔다 (2026-12-06)
 export function PushToggle() {
   const t = useTranslations("notification")
   const { describeError } = useErrorMessages()
@@ -53,16 +54,11 @@ export function PushToggle() {
           : t("pushDescription")
 
   return (
-    <Card>
-      <CardContent className="flex items-center justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-1">
-          <label htmlFor="push-toggle" className="text-sm font-medium">
-            {t("push")}
-          </label>
-          <p id="push-note" className="text-sm text-muted-foreground">
-            {note}
-          </p>
-        </div>
+    <SettingsRow
+      title={<label htmlFor="push-toggle">{t("push")}</label>}
+      description={note}
+      descriptionId="push-note"
+      control={
         <Switch
           id="push-toggle"
           aria-label={t("push")}
@@ -71,7 +67,7 @@ export function PushToggle() {
           disabled={busy || !state || state === "unsupported" || state === "denied" || serverOff}
           onCheckedChange={(checked) => void toggle(checked)}
         />
-      </CardContent>
-    </Card>
+      }
+    />
   )
 }

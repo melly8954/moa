@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test"
-import { signedIn, signedOut } from "./support/api"
+import { signedIn } from "./support/api"
 import { expectNoHorizontalOverflow, expectNoSeriousA11yViolations } from "./support/layout"
 
 // 공지사항 (specs/006-notices) 핵심 흐름. 백엔드 대신 API를 가로챈다
@@ -44,8 +44,9 @@ async function mockPublic(page: Page) {
   )
 }
 
-test("사용자 공지: 로그인 없이 목록과 상세를 본다 (가로 넘침·접근성)", async ({ page }) => {
-  await signedOut(page)
+// moa 020(FR-025, 2026-12-06): 로그인 전에는 랜딩만 보여, 공지도 로그인한 회원이 본다
+test("사용자 공지: 회원이 목록과 상세를 본다 (가로 넘침·접근성)", async ({ page }) => {
+  await signedIn(page)
   await mockPublic(page)
   await page.goto("/notices")
   // 표: 번호(게시 순번)·제목·게시일. 고정 공지는 번호 자리에 고정 표시 (FR-010)
@@ -54,14 +55,13 @@ test("사용자 공지: 로그인 없이 목록과 상세를 본다 (가로 넘�
   await expect(page.getByRole("row", { name: /서버 점검 안내/ })).not.toContainText("8")
   await expect(page.getByRole("row", { name: /이벤트 당첨자 발표/ })).toContainText("7")
   await expect(page.getByRole("row", { name: /이벤트 당첨자 발표/ })).toContainText("2026-11-13")
-  // 사용자 셸 안에 있다: 메뉴 띠(넓은 폭) 또는 아래 탭 줄(좁은 폭)과 로그인 단추 (001 FR-005, FR-010. moa 020 FR-005)
+  // 사용자 셸 안에 있다: 메뉴 띠(넓은 폭) 또는 아래 탭 줄(좁은 폭) (001 FR-005, FR-010. moa 020 FR-005)
   await expect(
     page
       .getByRole("navigation", { name: /^(메뉴|빠른 메뉴)$/ })
       .filter({ visible: true })
       .first(),
   ).toBeVisible()
-  await expect(page.getByRole("link", { name: "로그인" }).first()).toBeVisible()
   await expectNoHorizontalOverflow(page)
   await expectNoSeriousA11yViolations(page)
 
@@ -74,7 +74,7 @@ test("사용자 공지: 로그인 없이 목록과 상세를 본다 (가로 넘�
 })
 
 test("사용자 공지: 없는 공지는 안내와 목록 링크를 보인다", async ({ page }) => {
-  await signedOut(page)
+  await signedIn(page)
   await mockPublic(page)
   await page.goto("/notices/99")
   await expect(page.getByRole("heading", { name: "없는 공지예요." })).toBeVisible()

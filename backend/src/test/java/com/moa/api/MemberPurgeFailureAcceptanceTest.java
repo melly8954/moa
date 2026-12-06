@@ -142,13 +142,13 @@ class MemberPurgeFailureAcceptanceTest extends AcceptanceTest {
 		long socialId = idOf(socialToken);
 		testUsers.create(SECOND_ID, "password_member", PASSWORD, Role.USER);
 
-		assertThat(withdraw("Bearer " + socialToken, nameOf(socialId))).hasStatus(200);
+		assertThat(withdraw("Bearer " + socialToken, null)).hasStatus(200);
 		Cookie recovery = socialCallback("code-back", subject, email).getResponse().getCookie(RecoveryCookies.COOKIE);
 		MvcTestResult recovered = mvc.post().uri("/api/v1/auth/recovery").cookie(recovery).exchange();
 		assertThat(recovered).hasStatus(200);
 		String recoveredToken = JsonPath.read(body(recovered), "$.accessToken");
-		assertThat(withdraw("Bearer " + recoveredToken, nameOf(socialId))).hasStatus(200);
-		assertThat(withdraw(bearer(SECOND_ID, "USER"), "password_member")).hasStatus(200);
+		assertThat(withdraw("Bearer " + recoveredToken, null)).hasStatus(200);
+		assertThat(withdraw(bearer(SECOND_ID, "USER"), PASSWORD)).hasStatus(200);
 		assertThat(login("password_member", PASSWORD)).hasStatus(401);
 		assertThat(login("password_member", "wrong-" + PASSWORD)).hasStatus(401);
 		jdbcTemplate.update("update tb_user set withdrawn_at = ? where id in (?, ?)", LocalDateTime.now().minusDays(31),
@@ -168,7 +168,7 @@ class MemberPurgeFailureAcceptanceTest extends AcceptanceTest {
 	void listenersRunAfterCommit() {
 		testUsers.create(FIRST_ID, "first_member", PASSWORD, Role.USER);
 
-		assertThat(withdraw(bearer(FIRST_ID, "USER"), "first_member")).hasStatus(200);
+		assertThat(withdraw(bearer(FIRST_ID, "USER"), PASSWORD)).hasStatus(200);
 		assertThat(listener.withdrawn).containsExactly(FIRST_ID);
 		assertThat(listener.withdrawnSeenInDb).containsExactly(true);
 
@@ -188,7 +188,7 @@ class MemberPurgeFailureAcceptanceTest extends AcceptanceTest {
 		listener.fail = true;
 		testUsers.create(FIRST_ID, "first_member", PASSWORD, Role.USER);
 
-		assertThat(withdraw(bearer(FIRST_ID, "USER"), "first_member")).hasStatus(200);
+		assertThat(withdraw(bearer(FIRST_ID, "USER"), PASSWORD)).hasStatus(200);
 		assertThat(withdrawnAt(FIRST_ID)).isNotNull();
 
 		Cookie recovery = login("first_member", PASSWORD).getResponse().getCookie(RecoveryCookies.COOKIE);
@@ -286,9 +286,16 @@ class MemberPurgeFailureAcceptanceTest extends AcceptanceTest {
 		return snapshot + "|logs=" + count("select count(*) from tb_purge_log");
 	}
 
-	private MvcTestResult withdraw(String bearer, String nickname) {
+	/** 탈퇴 요청. password는 지금 비밀번호(비밀번호가 없는 계정은 null), 확인 문구는 맞게 보낸다 (020, 2026-12-06) */
+	private MvcTestResult withdraw(String bearer, String password) {
 		return mvc.post().uri("/api/v1/users/me/withdrawal").header(HttpHeaders.AUTHORIZATION, bearer)
-			.contentType(MediaType.APPLICATION_JSON).content("{\"nickname\":\"" + nickname + "\"}").exchange();
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"password\":" + json(password) + ",\"confirmation\":\"탈퇴하겠습니다\"}").exchange();
+	}
+
+	/** null이면 JSON null, 아니면 따옴표로 감싼다 */
+	private static String json(String value) {
+		return value == null ? "null" : "\"" + value + "\"";
 	}
 
 	private MvcTestResult login(String loginId, String password) {
@@ -322,10 +329,6 @@ class MemberPurgeFailureAcceptanceTest extends AcceptanceTest {
 		Number id = JsonPath.read(body(mvc.get().uri("/api/v1/users/me")
 			.header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken).exchange()), "$.id");
 		return id.longValue();
-	}
-
-	private String nameOf(long id) {
-		return jdbcTemplate.queryForObject("select name from tb_user where id = ?", String.class, id);
 	}
 
 	private LocalDateTime withdrawnAt(long id) {

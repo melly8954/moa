@@ -2,7 +2,7 @@ import { screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiError } from "@/api/error"
-import SignInPage from "@/app/(public)/sign-in/page"
+import { SignInForm as SignInPage } from "@/components/auth/sign-in-form"
 import { OAuthErrorAlert } from "@/components/auth/oauth-error-alert"
 import { renderWithIntl } from "../intl"
 

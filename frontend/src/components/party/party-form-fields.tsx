@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl"
 import { Controller, type UseFormReturn, useWatch } from "react-hook-form"
 import { CodeSelect } from "@/components/code/code-select"
+import { ChoiceButtons } from "@/components/form/choice-buttons"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
   Field,
@@ -14,7 +15,6 @@ import {
   FieldSet,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
@@ -73,7 +73,9 @@ export function PartyFormFields({
         control={form.control}
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid}>
-            <FieldLabel htmlFor={id("game")}>{t("game")}</FieldLabel>
+            <FieldLabel id={id("game-label")} htmlFor={id("game")}>
+              {t("game")}
+            </FieldLabel>
             <CodeSelect
               groupCode="GAME"
               id={id("game")}
@@ -94,7 +96,9 @@ export function PartyFormFields({
           control={form.control}
           render={({ field }) => (
             <Field>
-              <FieldLabel htmlFor={id("mode")}>{t("mode")}</FieldLabel>
+              <FieldLabel id={id("mode-label")} htmlFor={id("mode")}>
+                {t("mode")}
+              </FieldLabel>
               <CodeSelect
                 groupCode={modeGroupOf(gameCode)}
                 id={id("mode")}
@@ -133,19 +137,16 @@ export function PartyFormFields({
           control={form.control}
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor={id("capacity")}>{t("capacity")}</FieldLabel>
-              <NativeSelect
+              <FieldLabel id={id("capacity-label")} htmlFor={id("capacity")}>
+                {t("capacity")}
+              </FieldLabel>
+              <ChoiceButtons
                 id={id("capacity")}
+                items={CAPACITIES.map((n) => ({ value: String(n), label: t("people", { count: n }) }))}
                 value={String(field.value)}
-                onChange={(e) => field.onChange(Number(e.target.value))}
+                onChange={(value) => field.onChange(Number(value))}
                 aria-invalid={fieldState.invalid}
-              >
-                {CAPACITIES.map((n) => (
-                  <NativeSelectOption key={n} value={String(n)}>
-                    {t("people", { count: n })}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
+              />
               {fieldState.invalid && <FieldError errors={fieldErrorText(fieldState.error)} />}
             </Field>
           )}
@@ -159,7 +160,9 @@ export function PartyFormFields({
             control={form.control}
             render={({ field }) => (
               <Field>
-                <FieldLabel htmlFor={id("tier-min")}>{t("tierMin")}</FieldLabel>
+                <FieldLabel id={id("tier-min-label")} htmlFor={id("tier-min")}>
+                  {t("tierMin")}
+                </FieldLabel>
                 <CodeSelect
                   groupCode={tierGroupOf(gameCode)}
                   id={id("tier-min")}
@@ -175,7 +178,9 @@ export function PartyFormFields({
             control={form.control}
             render={({ field }) => (
               <Field>
-                <FieldLabel htmlFor={id("tier-max")}>{t("tierMax")}</FieldLabel>
+                <FieldLabel id={id("tier-max-label")} htmlFor={id("tier-max")}>
+                  {t("tierMax")}
+                </FieldLabel>
                 <CodeSelect
                   groupCode={tierGroupOf(gameCode)}
                   id={id("tier-max")}
@@ -287,7 +292,9 @@ function PositionFields({
         control={form.control}
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid}>
-            <FieldLabel htmlFor={id("host-position")}>{t("hostPosition")}</FieldLabel>
+            <FieldLabel id={id("host-position-label")} htmlFor={id("host-position")}>
+              {t("hostPosition")}
+            </FieldLabel>
             <CodeSelect
               groupCode={positionGroupOf(gameCode)}
               id={id("host-position")}

@@ -7,8 +7,6 @@ export const PASSWORD_PATH = "/account/password"
 export const SETTINGS_PATH = "/settings"
 // 마이페이지 (moa: specs/009-mypage FR-001)
 export const PROFILE_PATH = "/account/profile"
-// 마이페이지 계정 관리 탭 (moa: specs/018-member-withdrawal FR-001)
-export const ACCOUNT_MANAGE_PATH = "/account/profile/manage"
 // 탈퇴한 계정 복구 (moa: specs/018-member-withdrawal FR-010). 로그인 흐름의 화면이라 돌아갈 주소로 받지 않는다
 export const RECOVER_PATH = `${SIGN_IN_PATH}/recover`
 
@@ -30,10 +28,12 @@ export function withdrawnSignInPath(purgeAt: string): string {
   return `${SIGN_IN_PATH}?withdrawnUntil=${encodeURIComponent(purgeAt)}`
 }
 
-// 로그인 화면 주소. next가 "/"이거나 받을 수 없는 값이면 붙이지 않는다
+// 로그인하는 곳의 주소. next가 "/"이거나 받을 수 없는 값이면 붙이지 않는다
+// moa 020: 로그인 화면을 랜딩(/)으로 합쳤다. 랜딩의 로그인 폼이 ?next=로 돌아간다 (specs/020-ui-foundation FR-025, 2026-12-06)
+export const LANDING_PATH = "/"
 export function signInPath(next?: string): string {
   const safe = safeNextPath(next)
-  return safe && safe !== "/" ? `${SIGN_IN_PATH}?next=${encodeURIComponent(safe)}` : SIGN_IN_PATH
+  return safe && safe !== "/" ? `${LANDING_PATH}?next=${encodeURIComponent(safe)}` : LANDING_PATH
 }
 
 // 지금 주소의 ?next= (브라우저에서만)

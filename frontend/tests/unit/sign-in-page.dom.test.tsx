@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
-import SignInPage from "@/app/(public)/sign-in/page"
+import { SignInForm as SignInPage } from "@/components/auth/sign-in-form"
 import { renderWithIntl } from "../intl"
 
 vi.mock("next/navigation", () => ({

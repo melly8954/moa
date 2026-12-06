@@ -1,7 +1,6 @@
 "use client"
 
 import { useTranslations } from "next-intl"
-import { LegalFooter } from "@/components/legal/legal-footer"
 import { MoaShell, type AsideModule } from "@/components/shell/moa/moa-shell"
 import { useUserMenu } from "@/components/shell/use-menu"
 import { SilentAuth } from "@/providers/silent-auth"
@@ -30,7 +29,7 @@ export function SampleShell({ children }: { children: React.ReactNode }) {
 
 function SampleMoaShell({ aside, children }: { aside: AsideModule[]; children: React.ReactNode }) {
   return (
-    <MoaShell menu={useUserMenu()} aside={aside} footer={<LegalFooter />}>
+    <MoaShell menu={useUserMenu()} aside={aside}>
       {children}
     </MoaShell>
   )

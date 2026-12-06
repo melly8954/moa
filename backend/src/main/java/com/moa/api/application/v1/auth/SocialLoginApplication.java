@@ -65,9 +65,9 @@ public class SocialLoginApplication {
 	/** moa 018: 탈퇴한 계정 복구 화면 (specs/018-member-withdrawal research R5) */
 	static final String RECOVER_PATH = "/sign-in/recover";
 	private static final String LOGIN_MODE = "login";
-	/** moa 010 US5: 계정 관리 탭의 연결 (결정 D1·D9) */
+	/** moa 010 US5: 계정 관리 탭의 연결 (결정 D1·D9). 020(2026-12-06): 계정 관리가 설정 화면으로 옮겨 돌아올 곳이 /settings다 */
 	private static final String LINK_MODE = "link";
-	static final String MANAGE_PATH = "/account/profile/manage";
+	static final String MANAGE_PATH = "/settings";
 	private static final String ACCESS_DENIED = "access_denied";
 	private static final int SUBJECT_PREFIX_LENGTH = 8;
 

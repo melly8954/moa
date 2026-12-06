@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
-import SignInPage from "@/app/(public)/sign-in/page"
+import { SignInForm as SignInPage } from "@/components/auth/sign-in-form"
 import { renderWithIntl } from "../intl"
 
 // moa: 비밀번호를 재설정한 뒤 로그인 화면의 안내 (specs/019-basic-signup US3-AC4, tasks T034)

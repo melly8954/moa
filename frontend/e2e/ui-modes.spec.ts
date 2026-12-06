@@ -46,3 +46,23 @@ test("US3-AC3 상태 표시는 색과 함께 글자로도 뜻을 알린다 @wide
   const status = page.locator("section").filter({ has: page.getByRole("heading", { name: "상태", exact: true }) })
   for (const text of ["완료", "실패", "대기"]) await expect(status.getByText(text, { exact: true })).toBeVisible()
 })
+
+// moa 020(FR-026, 2026-12-06): 사용자 화면의 화면 모드는 설정 화면의 "화면 모드" 줄에서 한 번 눌러 고른다
+test("FR-026 설정에서 밝게를 고르면 바로 밝아지고, 다시 열어도 유지된다 @wide", async ({ page }) => {
+  await memberShell(page)
+  await page.route("**/api/v1/auth/oauth/providers", (route) => route.fulfill({ json: { providers: [] } }))
+  await page.route("**/api/v1/users/me/social-accounts", (route) =>
+    route.fulfill({ json: { hasPassword: true, accounts: [] } }),
+  )
+  await page.goto("/settings")
+  const mode = page.getByRole("group", { name: "화면 모드" })
+  await expect(mode.getByRole("button", { name: "어둡게" })).toHaveAttribute("aria-pressed", "true")
+  await mode.getByRole("button", { name: "밝게" }).click()
+  await expect(page.locator("html")).not.toHaveClass(/\bdark\b/)
+  await page.reload()
+  await expect(page.getByRole("group", { name: "화면 모드" }).getByRole("button", { name: "밝게" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  )
+  await expect(page.locator("html")).not.toHaveClass(/\bdark\b/)
+})

@@ -1,6 +1,6 @@
 import { screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import SignInPage from "@/app/(public)/sign-in/page"
+import { SignInForm as SignInPage } from "@/components/auth/sign-in-form"
 import { renderWithIntl } from "../intl"
 
 // moa: 로그인 화면의 소셜 로그인 단추 (specs/010-social-login FR-001, US3-AC3)

@@ -11,7 +11,6 @@ import { api } from "@/api"
 import { NETWORK_ERROR, toApiError } from "@/api/error"
 import { SignUpTermsFields, TERMS_FIELDS, useSignUpTerms } from "@/components/auth/sign-up-terms"
 import { useRedirectIfSignedIn } from "@/components/auth/use-redirect-if-signed-in"
-import { LegalFooter } from "@/components/legal/legal-footer"
 import { fetchLandingPath } from "@/components/shell/landing"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -251,8 +250,6 @@ export default function SignUpAccountPage() {
           </form>
         </CardContent>
       </Card>
-      {/* 맨 아래 푸터 줄. 쓰던 내용을 잃지 않게 새 탭에서 연다 (012 US2-AC4) */}
-      <LegalFooter newTab className="mt-4" />
     </>
   )
 }

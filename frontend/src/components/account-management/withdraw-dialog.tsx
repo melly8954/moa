@@ -19,39 +19,45 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input"
 import { useErrorMessages } from "@/lib/error-messages"
 import { withdrawnSignInPath } from "@/lib/next-path"
+import { clearSessionHint } from "@/lib/session-hint"
 import { unsubscribeBrowserOnly } from "@/lib/web-push"
 
 // moa: 탈퇴 확인 창 (specs/018-member-withdrawal contracts/screens.md "탈퇴 확인 창", US1-AC2·AC3·AC9)
-//   안내 세 가지, 닉네임 입력. 앞뒤 공백을 뺀 값이 지금 닉네임과 같아야 "탈퇴하기"가 켜진다 (대소문자 구별, 서버와 같다)
+//   안내 세 가지, 지금 비밀번호(비밀번호가 있는 계정만), 확인 문구 "탈퇴하겠습니다". 둘 다 채워야 "탈퇴하기"가 켜진다
+//   moa 020(2026-12-06 사용자 결정): 닉네임 입력 대신 지금 비밀번호와 확인 문구를 받는다. 비밀번호가 맞는지는 서버가 본다(V001, 칸 password)
 //   취소·닫기는 탈퇴하지 않고 입력을 비운다
 //   성공하면 서버가 리프레시 쿠키와 이 회원의 푸시 구독을 모두 지웠으므로, 브라우저 구독만 해제하고 로그인 화면으로 새로 연다.
 //   새로 열면 메모리의 액세스 토큰과 캐시도 사라진다 (서버 API를 더 부르지 않는다. 부르면 A002로 막힌다)
-export function normalizeNickname(value: string): string {
-  return value.normalize("NFC").trim()
-}
+//   확인 문구는 문구 파일 accountManagement.withdraw.phrase이고, 서버의 MemberWithdrawalService.CONFIRMATION과 같아야 한다
 
 export function WithdrawDialog({
   open,
   onOpenChange,
-  nickname,
+  hasPassword,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  nickname: string
+  hasPassword: boolean
 }) {
   const t = useTranslations("accountManagement.withdraw")
   const { describeError } = useErrorMessages()
-  const [input, setInput] = useState("")
-  const [nicknameError, setNicknameError] = useState(false)
+  const phrase = t("phrase")
+  const [password, setPassword] = useState("")
+  const [confirmation, setConfirmation] = useState("")
+  const [passwordError, setPasswordError] = useState(false)
+  const [confirmationError, setConfirmationError] = useState(false)
   const [formError, setFormError] = useState<string>()
   const [submitting, setSubmitting] = useState(false)
-  const matches = normalizeNickname(input) !== "" && normalizeNickname(input) === normalizeNickname(nickname)
+  const confirmed = confirmation.trim() === phrase
+  const ready = confirmed && (!hasPassword || password !== "")
 
   const changeOpen = (next: boolean) => {
     if (submitting) return
     if (!next) {
-      setInput("")
-      setNicknameError(false)
+      setPassword("")
+      setConfirmation("")
+      setPasswordError(false)
+      setConfirmationError(false)
       setFormError(undefined)
     }
     onOpenChange(next)
@@ -59,16 +65,25 @@ export function WithdrawDialog({
 
   const submit = async () => {
     setSubmitting(true)
-    setNicknameError(false)
+    setPasswordError(false)
+    setConfirmationError(false)
     setFormError(undefined)
     try {
-      const { purgeAt } = await api.v1.withdrawal.withdraw(input)
+      const { purgeAt } = await api.v1.withdrawal.withdraw({
+        password: hasPassword ? password : undefined,
+        confirmation: confirmation.trim(),
+      })
       await unsubscribeBrowserOnly()
+      // 세션 표시도 지워 `/`가 홈이 아니라 랜딩(탈퇴 안내)을 그리게 한다 (020 research R3)
+      clearSessionHint()
       window.location.replace(withdrawnSignInPath(purgeAt))
     } catch (error) {
       const apiError = toApiError(error)
-      if (apiError.fieldErrors.some((fieldError) => fieldError.field === "nickname")) setNicknameError(true)
-      else setFormError(describeError(apiError).message)
+      const fields = apiError.fieldErrors.map((fieldError) => fieldError.field)
+      if (fields.includes("password") || fields.includes("confirmation")) {
+        setPasswordError(fields.includes("password"))
+        setConfirmationError(fields.includes("confirmation"))
+      } else setFormError(describeError(apiError).message)
       setSubmitting(false)
     }
   }
@@ -91,25 +106,46 @@ export function WithdrawDialog({
             <AlertDescription>{formError}</AlertDescription>
           </Alert>
         )}
-        <Field data-invalid={nicknameError}>
-          <FieldLabel htmlFor="withdraw-nickname">{t("nicknameLabel")}</FieldLabel>
+        {hasPassword && (
+          <Field data-invalid={passwordError}>
+            <FieldLabel htmlFor="withdraw-password">{t("passwordLabel")}</FieldLabel>
+            <Input
+              id="withdraw-password"
+              type="password"
+              value={password}
+              autoComplete="current-password"
+              onChange={(event) => {
+                setPassword(event.target.value)
+                setPasswordError(false)
+              }}
+              aria-invalid={passwordError}
+              aria-describedby={passwordError ? "withdraw-password-error" : undefined}
+            />
+            {passwordError && <FieldError id="withdraw-password-error" errors={[{ message: t("passwordMismatch") }]} />}
+          </Field>
+        )}
+        <Field data-invalid={confirmationError}>
+          <FieldLabel htmlFor="withdraw-confirmation">{t("confirmationLabel")}</FieldLabel>
           <Input
-            id="withdraw-nickname"
-            value={input}
+            id="withdraw-confirmation"
+            value={confirmation}
             autoComplete="off"
+            placeholder={phrase}
             onChange={(event) => {
-              setInput(event.target.value)
-              setNicknameError(false)
+              setConfirmation(event.target.value)
+              setConfirmationError(false)
             }}
-            aria-invalid={nicknameError}
-            aria-describedby={nicknameError ? "withdraw-nickname-error" : "withdraw-nickname-help"}
+            aria-invalid={confirmationError}
+            aria-describedby={confirmationError ? "withdraw-confirmation-error" : "withdraw-confirmation-help"}
           />
-          <FieldDescription id="withdraw-nickname-help">{t("nicknameHelp", { nickname })}</FieldDescription>
-          {nicknameError && <FieldError id="withdraw-nickname-error" errors={[{ message: t("nicknameMismatch") }]} />}
+          <FieldDescription id="withdraw-confirmation-help">{t("confirmationHelp", { phrase })}</FieldDescription>
+          {confirmationError && (
+            <FieldError id="withdraw-confirmation-error" errors={[{ message: t("confirmationMismatch") }]} />
+          )}
         </Field>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={submitting}>{t("cancel")}</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" disabled={!matches || submitting} onClick={submit}>
+          <AlertDialogAction variant="destructive" disabled={!ready || submitting} onClick={submit}>
             {t("confirm")}
           </AlertDialogAction>
         </AlertDialogFooter>

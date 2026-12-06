@@ -304,10 +304,9 @@ PR 1을 병합한 뒤 dev에서 딴다.
   - `admin` → `redirect(ADMIN_HOME)`
   - `generateMetadata`: 표시 없음이면 제목 `moa`, 설명 `landing.meta.description`, 검색 엔진 허용. 있으면 제목 홈, `robots: { index: false }`
 - [ ] T060 [US9] `FE/providers/auth-gate.tsx`에 `onSignedOut?: "signIn" | "landing"`을 더한다. `landing`이면 재발급 실패 때 로그인 화면으로 보내지 않고 `clearSessionHint()` 뒤 `router.refresh()`. 기본은 지금 동작(`signIn`)이다
-- [ ] T061 [P] [US9] `FE/components/landing/landing.tsx`를 만든다 (FR-025, DS 6.6절)
-  - `grid min-h-svh grid-rows-[1fr_auto]`, 위 칸 `lg:grid-cols-2`. 왼쪽 판 `bg-rail`에 `moa` 워드마크(`font-display text-hero`) 하나만 가운데(`lg` 미만은 숨기고 맨 위에 작은 워드마크 `text-display`)
-  - 오른쪽 판 세로 가운데, 단추 열 `w-full max-w-(--landing-column)`: h1(`landing.title`, `text-display`, 좁으면 `text-xl`), h2(`landing.subtitle`, `text-xl`), `SocialButtons`(T066), "또는" 구분선 + 계정 만들기(`variant="signal"`, `SIGN_UP_PATH`가 있을 때만, research.md R15), "이미 계정이 있나요?"(`text-title-sm`) + 로그인(`outline`, 폭 가득, `/sign-in`)
-  - 맨 아래 `LegalFooter` 가득, 가운데
+- [ ] T061 [P] [US9] `FE/components/landing/landing.tsx`를 만든다 (FR-025, DS 6.6절, 2026-12-06)
+  - 바탕 하나, 선 없음. `lg:grid lg:grid-cols-[minmax(0,45fr)_minmax(0,55fr)] lg:gap-x-12`(경계 = 화면 폭의 45%, 사이 3rem). 1024px 이상은 창을 고정(`lg:h-svh lg:overflow-hidden`)하고 소개 판만 따로 스크롤. 로그인 판은 왼쪽 칸 오른쪽 끝(`justify-self-end`, 최대 32rem) `lg:h-svh`, 맨 아래 푸터 줄: 표지, h1(`landing.title`), `SignInForm`(T067), "처음이세요?" + 계정 만들기(`variant="signal"`, `/sign-up`)
+  - 소개 판은 오른쪽 칸 왼쪽 끝(`justify-self-start`, 최대 42rem): 워드마크·한 줄 소개, 기능 소개 줄 넷(번호·제목·설명), "이렇게 시작해요" 세 단계. 칸 전체가 `lg:h-svh lg:overflow-y-auto`. `LegalFooter`는 1024px 이상 로그인 판 맨 아래 가운데, 그 아래 폭은 화면 맨 아래, 선 없음
   - 게시물·파티·회원 내용 없음. 그림·그라디언트·움직임 없음 (DS 13장)
 - [ ] T062 [P] [US9] `FE/app/(home)/opengraph-image.png`를 둔다: 1200×630, `bg-rail` 단색 위 `moa` 워드마크(Chakra Petch)와 시그널 색 한 줄. 사람이 디자인 도구로 만들거나, `next/og`로 만들 경우 색 값이 화면 코드에 들어가므로 png 파일로 둔다
 - [ ] T063 [US9] `FE/app/(legal)/about/page.tsx`를 만든다 (FR-024). 문서 화면 틀(`(legal)` 레이아웃), 글은 `messages/ko.json`의 `about.*`(무엇을 하는 곳인지 짧게, 해요체). 메타 제목 "소개", 검색 엔진 허용. T028의 `about` 링크를 켠다
@@ -325,12 +324,10 @@ PR 1을 병합한 뒤 dev에서 딴다.
   - 높이 40px, 폭 가득, `rounded-lg`, 로고 20px 왼쪽 12px(`<img src="/brands/<제공자>.svg" alt="">`, 실패하면 숨김), 글자 `text-sm font-medium` 가운데. `bg-discord text-discord-foreground`, `bg-google text-google-foreground border-google-border`. 로고 크기·여백·모서리는 두 지침 원문을 열어 맞추고 다르면 지침을 따른다
   - 누르면 진행 중(`disabled` + `aria-busy`), 두 번 넘어가지 않는다. `window.location.assign(api.v1.oauth.authorizePath(provider, next))`
   - `messages/ko.json`의 `continueWith.discord` "Discord로 계속하기"를 더한다
-- [ ] T067 [US4] `FE/app/(public)/sign-in/page.tsx`를 DS 6.4절 두 판으로 바꾼다
-  - `SOCIAL_PROVIDERS`·단추 그리기를 `SocialButtons`로 바꾸고 폼 위로 옮긴다, 사이에 "또는" 구분선
-  - 카드를 걷어 내고 `(public)` 두 판 틀
-  - 실패 안내(`oauth-error-alert.tsx`)는 단추들 위, `role="alert"` 그대로
-  - 가입·찾기 링크 자리는 폼 아래(019가 채운다)
-- [ ] T068 [US4] `FE/app/(public)/layout.tsx`를 두 판 틀로 바꾼다: `lg` 이상 왼쪽 `bg-rail` 워드마크 판, 오른쪽 내용, 맨 아래 `LegalFooter`. `FE/app/(public)/sign-up/nickname/page.tsx`는 그 틀 안에서 그대로 (`LegalFooter newTab` 유지)
+- [ ] T067 [US4] 로그인 폼을 `FE/components/auth/sign-in-form.tsx`로 옮긴다 (DS 6.4절, 2026-12-06)
+  - 지금 `(public)/sign-in/page.tsx`의 폼·안내·오류 처리를 그대로 옮기고, 소셜 단추를 `SocialButtons`로 바꿔 폼 위로, 사이에 "또는" 구분선. 카드 없음
+  - `FE/app/(public)/sign-in/page.tsx`는 같은 쿼리로 `/`에 보낸다(`redirect`)
+- [ ] T068 [US4] `FE/app/(public)/layout.tsx`는 지금 틀(가운데 한 열)을 둔다. 로그인 화면이 랜딩으로 합쳐져 두 판 틀이 필요 없다 (2026-12-06)
 
 ## Phase 12: 화면 모드 칸 (FR-026, US3)
 
@@ -338,6 +335,20 @@ PR 1을 병합한 뒤 dev에서 딴다.
   - `<fieldset>` + `<legend>`("화면 모드"), `RadioGroup` 세 줄: 어둡게(`Moon`, 기본), 밝게(`Sun`), 기기 설정(`Monitor`). 줄마다 이름 + 한 줄 설명 `text-meta text-muted-foreground`, 줄 높이 48px 이상
   - `useTheme()`의 `theme`·`setTheme`. 고르면 바로 적용, 저장 단추·토스트 없음
 - [ ] T070 [US3] `FE/app/(account)/settings/page.tsx`: 회원(`me.role !== "ADMIN"`)이면 `ThemeModeField`를 `PushToggle` 위에 둔다. 관리자 계정에는 두지 않는다 (지금 톱니 메뉴 그대로)
+- [ ] T082 [US9] 로그인하지 않으면 랜딩으로 보낸다 (FR-025, 2026-12-06)
+  - `FE/lib/next-path.ts`의 `signInPath(next)`가 `/?next=<주소>`를 돌려준다. `safeNextPath`는 `/sign-in`을 계속 거른다
+  - `FE/app/(user)/layout.tsx`의 모든 화면을 `AuthGate`로 감싼다(`(signed-in)` 묶음 밖의 공지·모집·고객센터·파티도)
+  - 프로필 줄의 로그인 단추(로그인 안 함 상태)는 지운다(셸은 로그인한 회원만 본다)
+- [ ] T083 [US9] 프로필 줄을 프로필 카드 + 톱니로 바꾼다 (FR-023, DS 6.2절, 2026-12-06): `FE/components/shell/moa/profile-row.tsx`. 누르면 `Popover` 카드(아바타·닉네임·태그, "프로필 편집" 단추만). 오른쪽 톱니는 `/settings`. 768~1023px은 아바타 아래 톱니, 머리 줄은 아바타만
+- [ ] T088 [US9] 홈·알림·내 파티·설정을 넓은 폭으로, 푸터 줄은 랜딩과 설정에만 (FR-024, 2026-12-06): `FE/components/shell/user-shell.tsx`의 `WIDE_PATHS`에 `/`, `/notifications`, `/my-party`, `/settings`, `/account/profile`을 더하고 `MoaShell`에 푸터 줄을 넘기지 않는다. `(public)`·`(legal)`·견본 화면의 `LegalFooter`를 뺀다. 설정 화면 맨 아래(회원만)에 둔다
+- [ ] T089 [US9] 계정 관리를 설정으로 합치기 (FR-026, 2026-12-06): `FE/components/settings/account-actions.tsx`에 계정 관리 항목과 `WithdrawSection`을 더하고, `FE/components/profile/mypage-frame.tsx`의 탭과 폭 상한을 없앤다. `FE/app/(account)/account/profile/manage/page.tsx`는 쿼리를 붙여 `/settings`로 보낸다. `BE/.../SocialLoginApplication.java`의 `MANAGE_PATH`를 `/settings`로
+- [ ] T090 [US9] 한 번 눌러 고르기와 글 상자 크기 고정 (FR-027, 2026-12-06): `FE/components/form/choice-buttons.tsx`를 만들고 `CodeSelect`가 그것을 그린다. 마이페이지(성별, 디스코드 공개 범위), 파티 만들기·고치기(인원), 모집 거르기, 초대 참가(포지션), 문의 쓰기(종류)의 드롭다운을 바꾼다. `FE/components/ui/textarea.tsx`에 `resize-none`. 내 파티의 `max-w-lg`를 없애고 파티 창을 `sm:max-w-2xl`로
+- [ ] T091 [US9] 푸터 줄 다섯 링크와 설정 줄 배치 (FR-024·FR-026, 2026-12-06): `FE/components/legal/legal-footer.tsx`를 소개·도움말·이용약관·개인정보 처리방침·쿠키로(저작권 줄·고객센터·공지사항 없음). 공개 문서 `FE/app/(legal)/help/page.tsx`, `FE/app/(legal)/cookies/page.tsx`. `FE/components/settings/settings-row.tsx`(칸, 옵션 줄, 이동 줄, 동작 줄)로 바꾼다. 오른쪽 조작은 옵션 줄(화면 모드, 브라우저 알림, 소셜 계정)만, 비밀번호 변경·고객센터·로그아웃·탈퇴는 줄 전체를 누른다. 소셜 계정은 디스코드·구글 두 줄을 늘 그린다. 차례: 화면, 알림, 계정, 고객센터, 탈퇴
+- [ ] T092 [US9] 탈퇴·로그아웃 강조와 탈퇴 확인 바꾸기 (018 FR-004, 2026-12-06): `FE/components/settings/settings-row.tsx`에 `SettingsSection tone="danger"`와 `SettingsButtonRow icon`을 더하고, 탈퇴 칸(`UserX`)에 쓰고, 로그아웃은 `danger`(글씨만 빨간색)로 한다. `FE/components/account-management/withdraw-dialog.tsx`는 지금 비밀번호(`me.hasPassword`일 때)와 확인 문구를 받는다. `BE/.../WithdrawalRequest.java`를 `password`·`confirmation`으로, `MemberWithdrawalService`가 문구와 비밀번호를 확인한다(V001 칸 `password`·`confirmation`). 탈퇴 인수 테스트 다섯 개의 요청 본문을 바꾼다
+- [ ] T087 [US9] 설정 화면에 계정 칸(비밀번호 변경, 로그아웃)을 둔다 (FR-026, DS 6.10절): `FE/components/settings/account-actions.tsx`, 회원만. `messages/ko.json` `settings.account.*`. 프로필 줄 메뉴 문구(`shell.profileMenu.*`)는 지운다
+- [ ] T084 [US9] 사용자 메뉴에서 고객센터를 뺀다 (FR-006): `backend/src/main/resources/db/migration/V<다음 번호>__ui_landing.sql`. `screen_key = 'SUPPORT' AND audience = 'USER' AND name = '고객센터'`이고 지워지지 않은 행만 소프트 삭제한다(관리자가 바꾼 행은 두기, docs/db.md). 메뉴 인수 테스트 기대값을 함께 고친다
+- [ ] T085 [US9] 설정 화면에 고객센터 칸을 둔다 (FR-026, DS 6.9절): `FE/components/settings/support-links.tsx`, 회원만. `messages/ko.json` `settings.support.*`
+- [ ] T086 [US9] `FE/components/legal/legal-footer.tsx`에 `publicOnly`를 더한다: 소개·이용약관·개인정보처리방침과 저작권 줄만 (FR-024)
 - [ ] T071 [US3] `frontend/messages/ko.json`에 `settings.themeMode.*`(legend, dark, light, system과 설명)를 더한다
 
 ## Phase 13: PR 2 테스트 (PR 직전)
@@ -347,7 +358,7 @@ PR 1을 병합한 뒤 dev에서 딴다.
 - [ ] T072 [P] `frontend/e2e/support/api.ts`의 `signedIn()`이 `page.context().addCookies([{ name: "moa_session", value: role === "ADMIN" ? "admin" : "member", url: <baseURL> }])`를 넣게 한다. `signedOut()`은 넣지 않는다. 주석: 쿠키가 없으면 `/`가 랜딩이다 (research.md R17)
 - [ ] T073 `frontend/e2e/screens.spec.ts`의 "로그인하지 않고 `/` → 로그인 화면" 기대를 랜딩으로 바꾼다. spec FR-025가 먼저 바뀌었다 (원칙 V)
 - [ ] T074 [P] `frontend/tests/unit/session-hint.test.ts`: 역할 → 값, 쓰기 속성(Path, Max-Age, SameSite), 지우기
-- [ ] T075 [P] `frontend/e2e/landing.spec.ts`: US9-AC1~AC6
+- [ ] T075 [P] `frontend/e2e/landing.spec.ts`: US9-AC1~AC8 (AC7 랜딩으로 보내고 돌아오기, AC8 톱니 → 설정 → 고객센터)
   - AC1: 쿠키 없이 `/` → h1, 소셜 단추 순서, 로그인 단추, 푸터 줄, `navigation` 메뉴 띠 없음. 계정 만들기는 `SIGN_UP_PATH`가 없으므로 없음을 확인한다고 주석
   - AC2: `signedIn` 후 `/`의 첫 응답 HTML(`page.request.get("/")` 본문)에 랜딩 h1이 없다
   - AC3: Discord 단추가 인가 주소로 가고, `oauthError=failed`로 돌아오면 로그인 화면 실패 안내
@@ -356,7 +367,7 @@ PR 1을 병합한 뒤 dev에서 딴다.
   - AC6: `/`의 `og:title`·`og:description`·`og:image`가 있고 `robots`에 `noindex`가 없다. 낡은 표시(쿠키 있음 + 재발급 401) → 랜딩으로 바뀐다는 확인도 여기 둔다
 - [ ] T076 [P] `frontend/e2e/sign-in-social.spec.ts`(또는 기존 `social-login.spec.ts`에 더함): US4-AC1~AC4. 제공자 응답 둘·하나, 두 단추 `boundingBox` 높이·폭·로고 x 같음, 누른 뒤 `aria-busy`, 실패 안내 위치
 - [ ] T077 [P] `frontend/e2e/theme-mode.spec.ts`: FR-026. 처음 온 사람은 `colorScheme: "light"`에서도 `<html class="dark">`, 설정에서 밝게를 고르면 바로·새로고침 후에도 밝게, 기기 설정 + `emulateMedia` 변경을 따른다, `localStorage`에 `moa-theme`과 `theme`이 따로, 관리 셸 톱니로 바꿔도 `moa-theme`은 그대로. 이름에 `FR-026`
-- [ ] T078 `grep -rhoE 'US(4|9)-AC[0-9]+' frontend/e2e frontend/tests | sort -u | wc -l`이 10인지 본다
+- [ ] T078 `grep -rhoE 'US(4|9)-AC[0-9]+' frontend/e2e frontend/tests | sort -u | wc -l`이 12인지 본다 (US9 8개, US4 4개)
 
 ## Phase 14: PR 2 마무리
 

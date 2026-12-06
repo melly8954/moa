@@ -22,6 +22,7 @@ import org.springframework.messaging.support.ChannelInterceptor;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 import com.moa.api.realtime.BlockedAccountStompInterceptor;
+import com.moa.api.service.user.MemberWithdrawalService;
 import com.moa.common.security.Role;
 import com.moa.common.security.access.AccountAccessChecker;
 import com.moa.common.websocket.StompAuthInterceptor;
@@ -86,7 +87,9 @@ class WithdrawalRealtimeAcceptanceTest extends RealtimeAcceptanceTest {
 
 		assertThat(mvc.post().uri("/api/v1/users/me/withdrawal")
 			.header(HttpHeaders.AUTHORIZATION, bearer(MEMBER, Role.USER.name()))
-			.contentType(MediaType.APPLICATION_JSON).content("{\"nickname\":\"member\"}").exchange()).hasStatus(200);
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"confirmation\":\"" + MemberWithdrawalService.CONFIRMATION + "\"}").exchange())
+			.hasStatus(200);
 
 		long deadline = System.currentTimeMillis() + 5000;
 		while ((first.isConnected() || second.isConnected()) && System.currentTimeMillis() < deadline) {

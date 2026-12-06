@@ -32,7 +32,7 @@ test("US1-AC2 로그인하지 않고 마이페이지 주소로 들어가면 로�
 }) => {
   await signedOut(page)
   await page.goto("/account/profile")
-  await expect(page).toHaveURL(/\/sign-in\?next=%2Faccount%2Fprofile$/)
+  await expect(page).toHaveURL(/\/\?next=%2Faccount%2Fprofile$/)
 
   await page.unrouteAll()
   await signedIn(page, { me: { name: "모아킴" } })

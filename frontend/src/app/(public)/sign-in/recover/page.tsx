@@ -6,7 +6,6 @@ import { useTranslations } from "next-intl"
 import { useEffect, useState } from "react"
 import { api } from "@/api"
 import { toApiError } from "@/api/error"
-import { LegalFooter } from "@/components/legal/legal-footer"
 import { fetchLandingPath } from "@/components/shell/landing"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -61,7 +60,7 @@ export default function RecoverPage() {
   const errorMessage =
     formError ?? (loadError && loadError.code !== NOT_AVAILABLE ? describeError(loadError).message : undefined)
 
-  // 맨 아래 푸터 줄 (specs/012-terms-privacy FR-004, US2-AC1)
+  // moa 020: 푸터 줄은 랜딩과 설정 화면에만 둔다 (specs/020-ui-foundation FR-024, 2026-12-06)
   return (
     <>
       <Card className="w-full max-w-sm">
@@ -93,7 +92,6 @@ export default function RecoverPage() {
           </Button>
         </CardFooter>
       </Card>
-      <LegalFooter className="mt-4" />
     </>
   )
 }

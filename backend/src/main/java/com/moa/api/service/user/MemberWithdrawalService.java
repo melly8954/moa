@@ -2,9 +2,11 @@ package com.moa.api.service.user;
 
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.moa.api.dto.user.UserDto;
@@ -26,6 +28,12 @@ public class MemberWithdrawalService {
 
 	private final UserReader userReader;
 	private final WithdrawalProperties withdrawalProperties;
+	private final PasswordEncoder passwordEncoder;
+
+	/** 탈퇴 확인 문구 (moa 020, 2026-12-06 사용자 결정). 화면 문구 accountManagement.withdraw.phrase와 같아야 한다 */
+	public static final String CONFIRMATION = "탈퇴하겠습니다";
+	static final String CONFIRMATION_FIELD = "confirmation";
+	static final String PASSWORD_FIELD = "password";
 
 	/**
 	 * 탈퇴 전에 회원 행을 잠근다. 트랜잭션 안에서 다른 조회보다 먼저 부른다.
@@ -39,21 +47,29 @@ public class MemberWithdrawalService {
 	}
 
 	/**
-	 * 닉네임을 확인하고 탈퇴시킨다. 회원 행을 잠가 읽으므로 트랜잭션 안에서 부른다.
+	 * 확인 문구와 비밀번호를 확인하고 탈퇴시킨다. 회원 행을 잠가 읽으므로 트랜잭션 안에서 부른다.
+	 * moa 020(2026-12-06): 닉네임 확인 대신 현재 비밀번호와 확인 문구를 받는다. 비밀번호가 없는 계정(소셜로만 가입)은 확인 문구만 본다
 	 *
-	 * @param nickname 회원이 입력한 닉네임. 앞뒤 공백·유니코드 정규화를 맞춘 뒤 대소문자를 구별해 비교한다
+	 * @param password 회원이 입력한 지금 비밀번호. 비밀번호가 없는 계정은 보지 않는다
+	 * @param confirmation 회원이 입력한 확인 문구. 앞뒤 공백을 무시하고 {@link #CONFIRMATION}과 같아야 한다
 	 * @return 탈퇴한 시각. 이미 탈퇴했으면(동시에 두 번) 그때의 시각을 그대로 돌려준다
-	 * @throws ServiceException 없는 회원이면 R001, 닉네임이 다르면 V001(칸 {@code nickname})
+	 * @throws ServiceException 없는 회원이면 R001, 확인 문구가 다르거나 비밀번호가 틀리면 V001(칸 {@code confirmation}·{@code password})
 	 */
-	public LocalDateTime withdraw(Long userId, String nickname, LocalDateTime now) {
+	public LocalDateTime withdraw(Long userId, String password, String confirmation, LocalDateTime now) {
 		User user = userReader.findForUpdateIncludingWithdrawn(userId)
 			.orElseThrow(() -> new ServiceException(ErrorCode.NOT_FOUND));
 		if (user.isWithdrawn()) {
 			return user.getWithdrawnAt();
 		}
-		if (!NicknamePolicy.normalize(nickname).equals(NicknamePolicy.normalize(user.getName()))) {
-			throw new ServiceException(ErrorCode.INVALID_INPUT, ErrorCode.INVALID_INPUT.getMessage(),
-				List.of(new FieldError(NicknamePolicy.FIELD, "닉네임이 일치하지 않습니다.")));
+		List<FieldError> errors = new ArrayList<>();
+		if (confirmation == null || !CONFIRMATION.equals(confirmation.strip())) {
+			errors.add(new FieldError(CONFIRMATION_FIELD, "확인 문구가 일치하지 않습니다."));
+		}
+		if (user.hasPassword() && (password == null || !passwordEncoder.matches(password, user.getPassword()))) {
+			errors.add(new FieldError(PASSWORD_FIELD, "비밀번호가 맞지 않습니다."));
+		}
+		if (!errors.isEmpty()) {
+			throw new ServiceException(ErrorCode.INVALID_INPUT, ErrorCode.INVALID_INPUT.getMessage(), errors);
 		}
 		user.withdraw(now);
 		return user.getWithdrawnAt();

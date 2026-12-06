@@ -2,13 +2,12 @@ import { expect, test } from "@playwright/test"
 import { signedIn, signedOut } from "./support/api"
 
 // 인증 흐름: 로그인 뒤 돌아가기(?next=), 임시 비밀번호 변경, 저장하지 않고 나가기
+// moa 020(FR-025, 2026-12-06): 로그인 화면을 랜딩(/)으로 합쳤다. 로그인이 필요한 화면은 /?next=로 보낸다
 
-test("로그인이 필요한 화면을 열면 ?next=를 붙여 로그인 화면으로 보내고, 로그인하면 그 화면으로 돌아간다", async ({
-  page,
-}) => {
+test("로그인이 필요한 화면을 열면 ?next=를 붙여 랜딩으로 보내고, 로그인하면 그 화면으로 돌아간다", async ({ page }) => {
   await signedOut(page)
   await page.goto("/account/password?from=e2e")
-  await expect(page).toHaveURL(/\/sign-in\?next=%2Faccount%2Fpassword%3Ffrom%3De2e$/)
+  await expect(page).toHaveURL(/\/\?next=%2Faccount%2Fpassword%3Ffrom%3De2e$/)
 
   await page.unrouteAll()
   await signedIn(page)
@@ -22,11 +21,15 @@ test("로그인이 필요한 화면을 열면 ?next=를 붙여 로그인 화면�
 })
 
 test("다른 사이트 주소는 ?next=로 받지 않는다", async ({ page }) => {
+  await signedOut(page)
+  // 예전 로그인 주소는 같은 쿼리로 랜딩에 간다
+  await page.goto("/sign-in?next=//evil.example")
+  await expect(page).toHaveURL(/\/\?next=%2F%2Fevil\.example$/)
+  await page.unrouteAll()
   await signedIn(page)
   await page.route("**/api/v1/auth/login", (route) =>
     route.fulfill({ json: { accessToken: "e2e-token", tokenType: "Bearer", expiresIn: 900 } }),
   )
-  await page.goto("/sign-in?next=//evil.example")
   await page.getByLabel("아이디").fill("e2e")
   await page.getByLabel("비밀번호").fill("e2e-pass")
   await page.getByRole("button", { name: "로그인" }).click()

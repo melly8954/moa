@@ -104,8 +104,9 @@ test("US1-AC3 로그인하지 않은 화면은 실시간 연결을 하지 않는
   await page.route("**/api/v1/notices?*", (route) =>
     route.fulfill({ json: { content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 } }),
   )
+  // moa 020(FR-025): 로그인 전에는 랜딩만 보인다
   await page.goto("/notices")
-  await expect(page.getByRole("link", { name: "로그인" }).first()).toBeVisible()
+  await expect(page.getByRole("link", { name: "계정 만들기" })).toBeVisible()
   await page.waitForTimeout(500)
   expect(stomp.connected()).toBe(false)
 })

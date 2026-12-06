@@ -24,7 +24,7 @@ import {
   FieldSet,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
+import { ChoiceButtons } from "@/components/form/choice-buttons"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { useFieldErrorText } from "@/i18n/field-error"
@@ -224,17 +224,20 @@ export function ProfileForm({ profile }: { profile: MyProfile }) {
             control={form.control}
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="gender">
+                <FieldLabel id="gender-label" htmlFor="gender">
                   {t("gender")} <Marker />
                 </FieldLabel>
-                <NativeSelect {...field} id="gender" aria-invalid={fieldState.invalid}>
-                  <NativeSelectOption value="">{t("genderNone")}</NativeSelectOption>
-                  {GENDERS.map((g) => (
-                    <NativeSelectOption key={g} value={g}>
-                      {t(`genders.${g}`)}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
+                <ChoiceButtons
+                  id="gender"
+                  items={[
+                    { value: "", label: t("genderNone") },
+                    ...GENDERS.map((g) => ({ value: g, label: t(`genders.${g}`) })),
+                  ]}
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  aria-invalid={fieldState.invalid}
+                />
               </Field>
             )}
           />
@@ -282,16 +285,17 @@ export function ProfileForm({ profile }: { profile: MyProfile }) {
             control={form.control}
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="discordVisibility">
+                <FieldLabel id="discordVisibility-label" htmlFor="discordVisibility">
                   {t("discordVisibility")} <Marker />
                 </FieldLabel>
-                <NativeSelect {...field} id="discordVisibility" aria-invalid={fieldState.invalid}>
-                  {DISCORD_VISIBILITIES.map((v) => (
-                    <NativeSelectOption key={v} value={v}>
-                      {t(`discordVisibilities.${v}`)}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
+                <ChoiceButtons
+                  id="discordVisibility"
+                  items={DISCORD_VISIBILITIES.map((v) => ({ value: v, label: t(`discordVisibilities.${v}`) }))}
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  aria-invalid={fieldState.invalid}
+                />
               </Field>
             )}
           />

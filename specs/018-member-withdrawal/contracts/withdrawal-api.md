@@ -14,11 +14,11 @@
 
 ## POST `/api/v1/users/me/withdrawal` — 탈퇴
 
-- 로그인 필요. 요청 `{ "nickname": "string" }`
+- 로그인 필요. 요청 `{ "password": "string | null", "confirmation": "탈퇴하겠습니다" }` (2026-12-06, 전에는 `nickname`). `password`는 비밀번호가 있는 계정만 보낸다
 - 200 `{ "purgeAt": "2026-12-25T10:00:00+09:00" }`. 리프레시 쿠키를 지운다 (US1-AC5)
 - 그 회원의 푸시 구독을 모두 지운다 (US1-AC11)
 - 403 A201 관리자 계정 (US1-AC10)
-- 400 V001(칸 `nickname`) 닉네임이 다름 (US1-AC4)
+- 400 V001(칸 `confirmation`) 확인 문구가 다름, (칸 `password`) 비밀번호가 있는 계정의 비밀번호가 비었거나 틀림. 둘 다면 칸 오류 두 개 (US1-AC4)
 - 이미 탈퇴한 요청이 겹치면 처음 시각으로 200
 
 ## 탈퇴한 뒤의 모든 API

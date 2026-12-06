@@ -44,14 +44,14 @@ public class MemberWithdrawalApplication {
 	/**
 	 * @return 완전 삭제 예정 시각. 이미 탈퇴했으면(동시에 두 번) 처음 탈퇴의 예정 시각
 	 */
-	public LocalDateTime withdraw(Long userId, String nickname) {
+	public LocalDateTime withdraw(Long userId, String password, String confirmation) {
 		// DB(DATETIME(6))와 같은 정밀도로 맞춰, 이미 탈퇴한 요청이 받는 시각(DB 값)과 같게 한다
 		LocalDateTime now = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS);
 		LocalDateTime withdrawnAt = transactionTemplate.execute(status -> {
 			// 행을 먼저 잠근 뒤 관리자를 확인한다. 순서가 바뀌면 동시 탈퇴가 시각을 덮는다 (research R4)
 			memberWithdrawalService.lock(userId);
 			memberActivityPolicy.requireMypageAllowed(userId);
-			LocalDateTime at = memberWithdrawalService.withdraw(userId, nickname, now);
+			LocalDateTime at = memberWithdrawalService.withdraw(userId, password, confirmation, now);
 			// 서비스는 이미 탈퇴했으면 그때의 시각을 돌려준다. 이번 요청이 탈퇴시킨 것일 때만 정리와 이벤트를 한다
 			if (at.equals(now)) {
 				authTokenService.revokeAll(userId);
