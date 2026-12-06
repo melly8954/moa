@@ -14,11 +14,11 @@ import { PageHeader } from "@/components/kit/page-header"
 import { useUnsavedChanges } from "@/components/kit/use-unsaved-changes"
 import { ImageThumbnails } from "@/components/support/image-thumbnails"
 import { useSupportCategories } from "@/components/support/use-support-categories"
+import { ChoiceButtons } from "@/components/form/choice-buttons"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea"
 import { useFieldErrorText } from "@/i18n/field-error"
 import { useErrorMessages } from "@/lib/error-messages"
@@ -130,20 +130,18 @@ export default function NewInquiryPage() {
             control={form.control}
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="inquiry-category">{t("fieldCategory")}</FieldLabel>
-                <NativeSelect
-                  {...field}
+                <FieldLabel id="inquiry-category-label" htmlFor="inquiry-category">
+                  {t("fieldCategory")}
+                </FieldLabel>
+                <ChoiceButtons
                   id="inquiry-category"
+                  items={(categories.data ?? []).map((c) => ({ value: c.code, label: c.name }))}
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
                   aria-invalid={fieldState.invalid}
                   aria-describedby={fieldState.invalid ? "inquiry-category-error" : undefined}
-                >
-                  <NativeSelectOption value="">{t("categoryChoose")}</NativeSelectOption>
-                  {(categories.data ?? []).map((c) => (
-                    <NativeSelectOption key={c.code} value={c.code}>
-                      {c.name}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
+                />
                 {fieldState.invalid && (
                   <FieldError id="inquiry-category-error" errors={fieldErrorText(fieldState.error)} />
                 )}

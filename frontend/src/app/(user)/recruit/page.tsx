@@ -15,7 +15,6 @@ import { Button } from "@/components/ui/button"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader } from "@/components/ui/empty"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { signInPath } from "@/lib/next-path"
 import { modeGroupOf } from "@/lib/schemas/party"
 import { useAuthStore } from "@/stores/auth"
@@ -105,8 +104,10 @@ export default function RecruitPage() {
             {t("enterInvite")}
           </Button>
         </form>
-        <Field className="sm:w-48">
-          <FieldLabel htmlFor="recruit-game">{t("game")}</FieldLabel>
+        <Field className="w-auto">
+          <FieldLabel id="recruit-game-label" htmlFor="recruit-game">
+            {t("game")}
+          </FieldLabel>
           <CodeSelect
             groupCode="GAME"
             id="recruit-game"
@@ -118,8 +119,10 @@ export default function RecruitPage() {
             placeholder={t("allGames")}
           />
         </Field>
-        <Field className="sm:w-48">
-          <FieldLabel htmlFor="recruit-mode">{t("mode")}</FieldLabel>
+        <Field className="w-auto">
+          <FieldLabel id="recruit-mode-label" htmlFor="recruit-mode">
+            {t("mode")}
+          </FieldLabel>
           {gameCode ? (
             <CodeSelect
               groupCode={modeGroupOf(gameCode)}
@@ -130,9 +133,9 @@ export default function RecruitPage() {
             />
           ) : (
             // 모드는 게임을 고른 뒤에만 고른다
-            <NativeSelect id="recruit-mode" value="" disabled>
-              <NativeSelectOption value="">{t("chooseGameFirst")}</NativeSelectOption>
-            </NativeSelect>
+            <p id="recruit-mode" className="flex h-9 items-center text-sm text-muted-foreground">
+              {t("chooseGameFirst")}
+            </p>
           )}
         </Field>
       </div>

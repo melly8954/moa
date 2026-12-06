@@ -7,7 +7,6 @@ import { useTranslations } from "next-intl"
 import { api } from "@/api"
 import { EmailCodeStep } from "@/components/auth/email-code-step"
 import { useRedirectIfSignedIn } from "@/components/auth/use-redirect-if-signed-in"
-import { LegalFooter } from "@/components/legal/legal-footer"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { signUpEmail } from "@/lib/sign-up-email"
@@ -87,7 +86,6 @@ export default function SignUpPage() {
           </p>
         </CardContent>
       </Card>
-      <LegalFooter className="mt-4" />
     </>
   )
 }

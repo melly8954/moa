@@ -7,7 +7,8 @@ import { useTranslations } from "next-intl"
 import { useEffect, useState } from "react"
 import { api } from "@/api"
 import { toApiError } from "@/api/error"
-import { CodeName, CodeSelect } from "@/components/code/code-select"
+import { CodeSelect } from "@/components/code/code-select"
+import { ChoiceButtons } from "@/components/form/choice-buttons"
 import { LinkButton } from "@/components/kit/link-button"
 import { QueryState } from "@/components/kit/query-state"
 import { GameModeText } from "@/components/party/party-card"
@@ -15,10 +16,10 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { useErrorMessages } from "@/lib/error-messages"
 import { positionGroupOf, tierGroupOf } from "@/lib/schemas/party"
 import type { InvitePreview } from "@/types/party"
+import { useCodes } from "@/lib/codes"
 
 // 초대 입장 화면 (specs/008-party US4, 화면 "초대 입장 화면", T027)
 //   로그인하지 않았으면 (signed-in) 묶음의 AuthGate가 ?next=로 이 화면에 돌아오게 한다
@@ -73,6 +74,7 @@ function InviteEntry({ code, preview }: { code: string; preview: InvitePreview }
   const [tierCode, setTierCode] = useState("")
   const [error, setError] = useState<string>()
   const openPositions = preview.positions.filter((p) => p.filled < p.slots)
+  const positionNames = useCodes(positionGroupOf(preview.gameCode)).data ?? []
   const needsPosition = preview.positions.length > 0
 
   const join = useMutation({
@@ -124,21 +126,25 @@ function InviteEntry({ code, preview }: { code: string; preview: InvitePreview }
         )}
         {preview.joinable && needsPosition && (
           <Field>
-            <FieldLabel htmlFor="invite-position">{t("position")}</FieldLabel>
-            <NativeSelect id="invite-position" value={positionCode} onChange={(e) => setPositionCode(e.target.value)}>
-              <NativeSelectOption value="">{t("choosePosition")}</NativeSelectOption>
-              {openPositions.map((p) => (
-                <NativeSelectOption key={p.positionCode} value={p.positionCode}>
-                  {/* option 안에는 글자만 들어가므로 이름은 CodeName으로 그린다 */}
-                  <CodeName groupCode={positionGroupOf(preview.gameCode)} code={p.positionCode} />
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+            <FieldLabel id="invite-position-label" htmlFor="invite-position">
+              {t("position")}
+            </FieldLabel>
+            <ChoiceButtons
+              id="invite-position"
+              items={openPositions.map((p) => ({
+                value: p.positionCode,
+                label: positionNames.find((c) => c.code === p.positionCode)?.name ?? p.positionCode,
+              }))}
+              value={positionCode}
+              onChange={setPositionCode}
+            />
           </Field>
         )}
         {preview.joinable && (
           <Field>
-            <FieldLabel htmlFor="invite-tier">{t("tier")}</FieldLabel>
+            <FieldLabel id="invite-tier-label" htmlFor="invite-tier">
+              {t("tier")}
+            </FieldLabel>
             <CodeSelect
               groupCode={tierGroupOf(preview.gameCode)}
               id="invite-tier"

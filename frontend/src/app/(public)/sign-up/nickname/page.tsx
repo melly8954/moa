@@ -10,7 +10,6 @@ import { Controller, useForm, useWatch } from "react-hook-form"
 import { api } from "@/api"
 import { toApiError } from "@/api/error"
 import { LegalDocument } from "@/components/legal/legal-document"
-import { LegalFooter } from "@/components/legal/legal-footer"
 import { fetchLandingPath } from "@/components/shell/landing"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -210,8 +209,6 @@ export default function SignUpNicknamePage() {
           </form>
         </CardContent>
       </Card>
-      {/* 맨 아래 푸터 줄. 쓰던 내용을 잃지 않게 새 탭에서 연다 (012 US2-AC4) */}
-      <LegalFooter newTab className="mt-4" />
     </>
   )
 }

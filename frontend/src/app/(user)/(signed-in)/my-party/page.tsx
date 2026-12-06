@@ -48,7 +48,7 @@ export default function MyPartyPage() {
                   <h2 id="my-party-current" className="font-medium">
                     {t("current")}
                   </h2>
-                  <Card className="max-w-lg">
+                  <Card>
                     <CardHeader>
                       <CardDescription>
                         <CodeName groupCode="GAME" code={party.gameCode} />
@@ -76,7 +76,7 @@ export default function MyPartyPage() {
                   <h2 id="my-party-requests" className="font-medium">
                     {t("pendingRequests")}
                   </h2>
-                  <ul className="flex max-w-lg flex-col divide-y rounded-lg border">
+                  <ul className="flex flex-col divide-y rounded-lg border">
                     {joinRequests.map((request) => (
                       <JoinRequestRow key={request.joinRequestId} request={request} />
                     ))}

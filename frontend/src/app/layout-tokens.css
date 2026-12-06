@@ -43,8 +43,8 @@
   --wide-max-width: 72rem;
   /* 767px 이하 아래 탭 줄 높이 (기기 아래 안전 여백은 따로 더한다) */
   --tabbar-height: 3.5rem;
-  /* 랜딩·로그인 화면 단추 열 폭 */
-  --landing-column: 18.75rem;
+  /* 랜딩 왼쪽 로그인 판 폭 (2026-12-06) */
+  --landing-panel: 32rem;
   /* 움직임 (design-system.md 5장). 240ms를 넘지 않는다 */
   --duration-fast: 120ms;
   --duration-base: 180ms;

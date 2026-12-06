@@ -62,7 +62,7 @@ export function CreatePartyDialog({ open, onOpenChange }: { open: boolean; onOpe
 
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
-      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{t(created ? "privateCreatedTitle" : "title")}</DialogTitle>
           <DialogDescription>{t(created ? "privateCreatedDescription" : "description")}</DialogDescription>
