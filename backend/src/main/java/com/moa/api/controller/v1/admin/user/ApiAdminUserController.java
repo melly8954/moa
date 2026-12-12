@@ -19,6 +19,7 @@ import com.moa.api.controller.v1.admin.user.request.UserCreateRequest;
 import com.moa.api.controller.v1.admin.user.request.UserDeleteRequest;
 import com.moa.api.controller.v1.admin.user.request.UserIdsRequest;
 import com.moa.api.controller.v1.admin.user.request.UserRenameRequest;
+import com.moa.api.controller.v1.admin.user.request.UserRestoreRequest;
 import com.moa.api.controller.v1.admin.user.request.UserRoleChangeRequest;
 import com.moa.api.controller.v1.admin.user.request.UserSearchRequest;
 import com.moa.api.controller.v1.admin.user.response.TemporaryPasswordResponse;
@@ -148,9 +149,13 @@ public class ApiAdminUserController {
 
 	@Operation(summary = "지운 사용자 복구",
 		description = "moa 018 (specs/018-member-withdrawal FR-026): 관리자가 지운 지 30일이 안 된 회원. 사유를 지우고 복구 메일. "
-			+ "지운 계정이 아님(지우지 않음·파기됨) R001, 30일 지남·관리자 계정 B401, 같은 아이디의 계정이 있음 B508")
+			+ "지운 계정이 아님(지우지 않음·파기됨) R001, 30일 지남·관리자 계정 B401, 같은 아이디의 계정이 있음 B508. "
+			+ "moa 2026-12-13: 본문 unlock이 true면 관리자 잠금도 같은 트랜잭션에서 푼다(없으면 잠금 그대로). "
+			+ "복구 메일은 잠금이 남으면 \"아직 로그인이 제한돼 있다\"로 간다")
 	@PostMapping("/{id}/restore")
-	public ResponseEntity<UserAdminResponse> restore(@CurrentUser AuthPrincipal actor, @PathVariable Long id) {
-		return ResponseEntity.ok(UserAdminResponse.from(userAdminApplication.restore(actor, id)));
+	public ResponseEntity<UserAdminResponse> restore(@CurrentUser AuthPrincipal actor, @PathVariable Long id,
+		@RequestBody(required = false) UserRestoreRequest request) {
+		boolean unlock = request != null && request.unlockRequested();
+		return ResponseEntity.ok(UserAdminResponse.from(userAdminApplication.restore(actor, id, unlock)));
 	}
 }

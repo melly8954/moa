@@ -23,6 +23,7 @@ import { UserExtraDialogs, useUserExtraActions } from "./user-extras"
 import { rolesText } from "./user-roles"
 import { SocialBadges } from "./user-social"
 import { DeletedUserDrawer, DeleteReasonDialog, useNoticeText } from "./user-delete"
+import { RestoreLockedDialog } from "./user-delete"
 import { isPermanentlySuspended } from "@/components/admin-users/suspension-status"
 import { ROLES, TemporaryPasswordDialog, useInvalidateUsers, useUserErrorText } from "./user-dialogs"
 
@@ -69,6 +70,9 @@ export default function UsersPage() {
   const [deleting, setDeleting] = useState<Deleting>()
   const [deletingKey, setDeletingKey] = useState(0)
   const [deletedOpenId, setDeletedOpenId] = useState<number>()
+  // moa 2026-12-13: 잠긴 계정 복구 창 (018 US5-AC15). key로 열 때마다 체크를 기본값(켜짐)으로 되돌린다
+  const [restoringLocked, setRestoringLocked] = useState<AdminUser>()
+  const [restoringKey, setRestoringKey] = useState(0)
   const noticeText = useNoticeText()
   const deletedView = search.filters.deleted === "true"
 
@@ -164,8 +168,9 @@ export default function UsersPage() {
 
   // moa 018: 관리자가 지운 지 30일 안의 회원 복구 (FR-026). B508 같은 아이디의 계정, B401 복구할 수 없음
   const restore = useMutation({
-    mutationFn: (id: number) => api.v1.userAdmin.restore(id),
+    mutationFn: ({ id, unlock }: { id: number; unlock?: boolean }) => api.v1.userAdmin.restore(id, unlock),
     onSuccess: () => {
+      setRestoringLocked(undefined)
       setDeletedOpenId(undefined)
       toast.success(t("deletion.restored"))
       void invalidate()
@@ -179,12 +184,18 @@ export default function UsersPage() {
   })
 
   const confirmRestore = async (u: AdminUser) => {
+    // moa 2026-12-13: 잠긴 계정은 "잠금도 같이 풀기"가 있는 창으로 묻는다 (018 US5-AC15)
+    if (u.locked) {
+      setRestoringKey((key) => key + 1)
+      setRestoringLocked(u)
+      return
+    }
     const ok = await confirm({
       title: t("deletion.restoreTitle", { loginId: u.loginId }),
       description: t("deletion.restoreDescription"),
       confirmLabel: t("deletion.restore"),
     })
-    if (ok) restore.mutate(u.id)
+    if (ok) restore.mutate({ id: u.id })
   }
 
   const columns: Column<AdminUser>[] = [
@@ -235,6 +246,8 @@ export default function UsersPage() {
       cell: (u) => <span className="line-clamp-1 max-w-64 break-all">{u.deletedReason}</span>,
     },
     { key: "purgeAt", header: t("deletion.purgeAt"), kind: "datetime" },
+    // moa 2026-12-13: 잠긴 채 지운 계정을 목록에서 알아본다 (018 US5-AC15)
+    { key: "locked", header: t("status"), kind: "status", cell: (u) => (u.locked ? t("statusLocked") : "") },
   ]
   // 드로어는 목록의 최신 값을 본다 (바꾸면 목록을 다시 읽는다)
   const opened = deletedView ? undefined : users.data?.content.find((u) => u.id === openId)
@@ -342,6 +355,16 @@ export default function UsersPage() {
         pending={run.isPending}
         onCancel={() => setDeleting(undefined)}
         onConfirm={confirmDelete}
+      />
+      <RestoreLockedDialog
+        key={restoringKey}
+        user={restoringLocked}
+        pending={restore.isPending}
+        onCancel={() => setRestoringLocked(undefined)}
+        onConfirm={(unlock) => {
+          if (!restoringLocked) return
+          restore.mutate({ id: restoringLocked.id, unlock })
+        }}
       />
       <DeletedUserDrawer
         user={deletedOpened}

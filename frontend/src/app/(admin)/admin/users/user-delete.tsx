@@ -5,6 +5,7 @@ import { useState } from "react"
 import { SideDrawer } from "@/components/kit/side-drawer"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
   DialogContent,
@@ -21,6 +22,7 @@ import type { AdminUser, NoticeChannel } from "@/types/user-admin"
 // moa 018: 관리자가 지운 회원 (specs/018-member-withdrawal US5, FR-023~FR-026, contracts/screens.md)
 //   지우기 확인 창은 사유(2~200자)를 받고, 보낼 주소가 있는지 알린다. 사유는 회원 알림 메일에 들어간다
 //   "삭제된 계정" 드로어는 지운 시각·사유·완전 삭제 예정을 보이고, 회원이고 30일 안이면 복구한다
+//   moa 2026-12-13 (US5-AC15): 잠긴 계정이면 드로어에 "잠김"을 보이고, 복구 확인 창에 "잠금도 같이 풀기"(기본 켜짐)를 둔다
 
 const REASON_MIN = 2
 const REASON_MAX = 200
@@ -156,6 +158,12 @@ export function DeletedUserDrawer({
           <dd className="[overflow-wrap:anywhere] break-keep whitespace-pre-wrap">{user.deletedReason}</dd>
           <dt className="text-muted-foreground">{t("deletion.purgeAt")}</dt>
           <dd>{user.purgeAt ? formatDateTime(user.purgeAt) : ""}</dd>
+          {user.locked && (
+            <>
+              <dt className="text-muted-foreground">{t("status")}</dt>
+              <dd>{t("statusLocked")}</dd>
+            </>
+          )}
         </dl>
       )}
       {user && !user.restorable && (
@@ -164,5 +172,54 @@ export function DeletedUserDrawer({
         </Alert>
       )}
     </SideDrawer>
+  )
+}
+
+// moa 2026-12-13: 잠긴 계정을 복구할 때 묻는 창 (specs/018-member-withdrawal US5-AC15). 잠기지 않은 계정은 기존 확인 창을 쓴다
+//   "잠금도 같이 풀기"는 기본 켜짐. 끄면 복구만 하고 잠금은 남는다(복구 메일도 "아직 로그인이 제한돼 있다"로 간다)
+//   열릴 때마다 새로 그려 체크를 기본값으로 되돌린다 (부르는 쪽이 key로 다시 그린다)
+export function RestoreLockedDialog({
+  user,
+  pending,
+  onCancel,
+  onConfirm,
+}: {
+  user?: AdminUser
+  pending: boolean
+  onCancel: () => void
+  onConfirm: (unlock: boolean) => void
+}) {
+  const t = useTranslations("userAdmin")
+  const [unlock, setUnlock] = useState(true)
+  return (
+    <Dialog open={!!user} onOpenChange={(next) => !next && onCancel()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle className="[overflow-wrap:anywhere] break-keep">
+            {t("deletion.restoreTitle", { loginId: user?.loginId ?? "" })}
+          </DialogTitle>
+          <DialogDescription className="break-keep">{t("deletion.restoreLockedDescription")}</DialogDescription>
+        </DialogHeader>
+        <Field orientation="horizontal">
+          <Checkbox id="restore-unlock" checked={unlock} onCheckedChange={(checked) => setUnlock(checked === true)} />
+          <FieldLabel htmlFor="restore-unlock" className="font-normal">
+            {t("deletion.restoreUnlock")}
+          </FieldLabel>
+        </Field>
+        {!unlock && (
+          <Alert>
+            <AlertDescription className="break-keep">{t("deletion.restoreStillLocked")}</AlertDescription>
+          </Alert>
+        )}
+        <DialogFooter>
+          <Button variant="outline" onClick={onCancel}>
+            {t("cancel")}
+          </Button>
+          <Button disabled={pending} onClick={() => onConfirm(unlock)}>
+            {t("deletion.restore")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
