@@ -1,7 +1,7 @@
-import { screen } from "@testing-library/react"
+import { screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
-import { DeletedUserDrawer, DeleteReasonDialog } from "@/app/(admin)/admin/users/user-delete"
+import { DeletedUserDrawer, DeleteReasonDialog, RestoreLockedDialog } from "@/app/(admin)/admin/users/user-delete"
 import type { AdminUser } from "@/types/user-admin"
 import { renderWithIntl } from "../intl"
 
@@ -90,5 +90,24 @@ describe("관리자 지우기 사유와 삭제된 계정", () => {
 
     expect(screen.queryByRole("button", { name: "복구" })).not.toBeInTheDocument()
     expect(screen.getByText(/복구할 수 없는 계정이에요/)).toBeInTheDocument()
+  })
+
+  // moa 2026-12-13: 잠긴 채 지운 계정 복구 (spec 018 US5-AC15). 잠금 해제·메일 종류는 AdminDeletionNoticeAcceptanceTest가 본다
+  it('US5-AC15 잠긴 계정은 드로어에 "잠김"이 보이고, 복구 창의 "잠금도 같이 풀기"는 기본 켜짐이며 끄면 잠금이 남는다는 안내와 함께 잠금 없이 복구한다', async () => {
+    const locked = { ...DELETED, locked: true }
+    renderWithIntl(<DeletedUserDrawer user={locked} pending={false} onClose={vi.fn()} onRestore={vi.fn()} />)
+    expect(screen.getByText("잠김")).toBeInTheDocument()
+
+    const onConfirm = vi.fn()
+    renderWithIntl(<RestoreLockedDialog user={locked} pending={false} onCancel={vi.fn()} onConfirm={onConfirm} />)
+    const unlock = screen.getByRole("checkbox", { name: "잠금도 같이 풀기" })
+    expect(unlock).toBeChecked()
+    expect(screen.queryByText(/잠금이 남아 복구해도 로그인할 수 없어요/)).not.toBeInTheDocument()
+    await userEvent.click(unlock)
+    expect(screen.getByText(/잠금이 남아 복구해도 로그인할 수 없어요/)).toBeInTheDocument()
+    const dialog = screen.getByRole("dialog", { name: "kim_user 계정을 복구할까요?" })
+    await userEvent.click(within(dialog).getByRole("button", { name: "복구" }))
+
+    expect(onConfirm).toHaveBeenCalledWith(false)
   })
 })
