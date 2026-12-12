@@ -1,4 +1,5 @@
 import type { GrantBlock } from "./role"
+import type { SuspensionRef } from "./suspension"
 import type { Role } from "./user"
 
 // 사용자 관리 API의 응답·요청·조건 (백엔드 user-admin 헬퍼: UserAdminResponse, UserCreateResponse 등)
@@ -35,13 +36,16 @@ export type AdminUser = {
   restorable: boolean
   // 알림 메일을 보낼 곳. 하나 조회에서만 온다 (주소 원문은 없다, FR-024)
   noticeChannel?: NoticeChannel | null
+  // moa 021: 지금 걸린 정지(종류·끝 시각, 영구면 endsAt null). 정지 중이 아니면 null. 목록·하나 조회에서만 온다
+  suspension?: SuspensionRef | null
 }
 
 // moa 018: 관리자 삭제·복구 알림 메일을 보낼 곳
 export type NoticeChannel = "MEMBER_EMAIL" | "SOCIAL_EMAIL" | "NONE"
 
 // 모두 선택. locked는 "true"·"false". moa 018: deleted가 "true"면 관리자가 지운 계정(파기 전)만
-export type AdminUserQuery = { keyword?: string; role?: string; locked?: string; deleted?: string }
+// moa 021: suspended가 "true"면 지금 정지 중인 계정만
+export type AdminUserQuery = { keyword?: string; role?: string; locked?: string; deleted?: string; suspended?: string }
 
 export type AdminUserCreateRequest = { loginId: string; name: string; role: Role }
 // 임시 비밀번호는 이 응답에서만 보인다

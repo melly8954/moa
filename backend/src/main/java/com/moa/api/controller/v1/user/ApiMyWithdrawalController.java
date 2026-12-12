@@ -32,7 +32,7 @@ public class ApiMyWithdrawalController {
 
 	@Operation(summary = "회원 탈퇴",
 		description = "확인 문구가 다르면 V001(칸 confirmation), 비밀번호가 있는 계정의 비밀번호가 틀리면 V001(칸 password), "
-			+ "관리자 계정은 A201. 성공하면 리프레시 쿠키를 지우고 완전 삭제 예정 시각을 준다. "
+			+ "관리자 계정은 A201, 영구 정지 중이면 A407(moa 021, 입력을 보기 전). 성공하면 리프레시 쿠키를 지우고 완전 삭제 예정 시각을 준다. "
 			+ "이미 탈퇴한 요청이 겹치면 처음 시각으로 답한다")
 	@PostMapping("/users/me/withdrawal")
 	public ResponseEntity<WithdrawalResponse> withdraw(@CurrentUser AuthPrincipal user,

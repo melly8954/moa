@@ -24,4 +24,11 @@ public interface AuthMailSender {
 	 * @throws RuntimeException 보내지 못함
 	 */
 	void sendNotice(String to, AuthMail mail, AccountNotice notice);
+
+	/**
+	 * moa 021: 정지·해제 알림 메일 (specs/021-member-suspension FR-012). 구현은 받는 주소와 사유를 로그에 남기지 않는다 (FR-018)
+	 *
+	 * @throws RuntimeException 보내지 못함
+	 */
+	void sendSuspension(String to, AuthMail mail, SuspensionNotice notice);
 }

@@ -26,8 +26,8 @@ public final class AuthMailTemplates {
 					+ "아이디·비밀번호를 잊었다면 로그인 화면의 \"아이디·비밀번호 찾기\"를 이용해 주세요.\n"
 					+ "소셜 계정(구글, 디스코드)으로 로그인해 왔다면 그 계정으로 로그인해 주세요.\n\n"
 					+ "요청하지 않았다면 이 메일을 무시해 주세요.");
-			case ACCOUNT_DELETED_BY_ADMIN, ACCOUNT_RESTORED_BY_ADMIN ->
-				throw new IllegalArgumentException("계정 알림은 notice()로 만든다: " + mail);
+			case ACCOUNT_DELETED_BY_ADMIN, ACCOUNT_RESTORED_BY_ADMIN, ACCOUNT_SUSPENDED, ACCOUNT_SUSPENSION_RELEASED ->
+				throw new IllegalArgumentException("계정 알림은 notice()·suspension()으로 만든다: " + mail);
 		};
 	}
 
@@ -49,6 +49,28 @@ public final class AuthMailTemplates {
 					+ "이제 전처럼 로그인할 수 있습니다.\n"
 					+ contact);
 			default -> throw new IllegalArgumentException("계정 알림이 아니다: " + mail);
+		};
+	}
+
+	/** moa 021: 정지·해제 알림 (specs/021-member-suspension contracts "메일", FR-012) */
+	public static Message suspension(AuthMail mail, SuspensionNotice notice) {
+		String contact = notice.supportAddress() == null ? "문의는 운영팀에 해 주세요."
+			: "문의는 " + notice.supportAddress() + "로 이 메일에 답장해 주세요.";
+		return switch (mail) {
+			case ACCOUNT_SUSPENDED -> new Message("[moa] 계정 이용이 정지됐어요",
+				"moa 관리자가 회원님의 계정 이용을 정지했습니다.\n\n"
+					+ "정지 종류: " + notice.type() + "\n"
+					+ notice.typeMeaning() + "\n"
+					+ "시작: " + notice.processedAt() + " (한국 시각)\n"
+					+ "끝: " + (notice.endsAt() == null ? "해제될 때까지" : notice.endsAt() + " (한국 시각)") + "\n"
+					+ "사유: " + notice.reason() + "\n\n"
+					+ contact);
+			case ACCOUNT_SUSPENSION_RELEASED -> new Message("[moa] 계정 정지가 풀렸어요",
+				"moa 관리자가 회원님의 계정 정지를 풀었습니다.\n\n"
+					+ "푼 시각: " + notice.processedAt() + " (한국 시각)\n\n"
+					+ "이제 전처럼 이용할 수 있습니다.\n"
+					+ contact);
+			default -> throw new IllegalArgumentException("정지 알림이 아니다: " + mail);
 		};
 	}
 }

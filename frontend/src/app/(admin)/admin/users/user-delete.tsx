@@ -36,6 +36,7 @@ export function DeleteReasonDialog({
   title,
   description,
   notice,
+  blocked,
   pending,
   onCancel,
   onConfirm,
@@ -44,6 +45,8 @@ export function DeleteReasonDialog({
   title: string
   description: string
   notice?: string
+  // moa 021: 지울 수 없는 이유(영구 정지). 있으면 그 문구를 보이고 삭제 단추를 끈다 (specs/021-member-suspension D4)
+  blocked?: string
   pending: boolean
   onCancel: () => void
   onConfirm: (reason: string) => void
@@ -83,11 +86,20 @@ export function DeleteReasonDialog({
             <AlertDescription className="break-keep">{notice}</AlertDescription>
           </Alert>
         )}
+        {blocked && (
+          <Alert variant="destructive">
+            <AlertDescription className="break-keep">{blocked}</AlertDescription>
+          </Alert>
+        )}
         <DialogFooter>
           <Button variant="outline" onClick={onCancel}>
             {t("cancel")}
           </Button>
-          <Button variant="destructive" disabled={!valid || pending} onClick={() => onConfirm(reason.trim())}>
+          <Button
+            variant="destructive"
+            disabled={!valid || pending || !!blocked}
+            onClick={() => onConfirm(reason.trim())}
+          >
             {t("remove")}
           </Button>
         </DialogFooter>

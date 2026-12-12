@@ -2,6 +2,7 @@ package com.moa.api.service.user;
 
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.Optional;
 
 import org.springframework.dao.DataIntegrityViolationException;
@@ -62,9 +63,11 @@ public class UserAdminService {
 	// moa 018 US5: 지운 계정의 완전 삭제 예정일과 복구 기한 (specs/018-member-withdrawal FR-026)
 	private final WithdrawalProperties withdrawalProperties;
 
-	public Page<UserAdminDto> search(String keyword, Role role, Boolean locked, Pageable pageable) {
-		return userAdminReader.findPage(auditProperties.systemActorId(), keyword, role, locked, pageable)
-			.map(UserAdminDto::from);
+	/** moa 021: suspended면 지금 정지 중인 계정만 (specs/021-member-suspension research R8) */
+	public Page<UserAdminDto> search(String keyword, Role role, Boolean locked, boolean suspended, LocalDateTime now,
+		Pageable pageable) {
+		return userAdminReader.findPage(auditProperties.systemActorId(), keyword, role, locked, suspended, now,
+			pageable).map(UserAdminDto::from);
 	}
 
 	/** moa 018 US5: 관리자가 지운 계정(파기 전)만, 지운 시각 최신 순 (specs/018-member-withdrawal FR-026) */
@@ -194,6 +197,20 @@ public class UserAdminService {
 	 * @return 지운 시각 (알림 메일의 처리 시각·완전 삭제 예정일)
 	 * @throws ServiceException 없으면 R001, 자기 자신이면 B001
 	 */
+	/**
+	 * moa 021: 지우기 전에 대상 회원 행을 ID 순으로 잠근다. 정지·정지 바꾸기도 같은 행을 잠가, 동시에 영구 정지와 지우기를 하면 차례로 돈다
+	 * (specs/021-member-suspension D4). 한꺼번에 지우기도 늘 같은 순서로 잠가 교착이 나지 않는다. 트랜잭션의 첫 조회로 부른다
+	 *
+	 * @throws ServiceException 하나라도 없으면(지웠거나 파기됨 포함) R001
+	 */
+	public void lockForDelete(Collection<Long> ids) {
+		for (Long id : ids.stream().distinct().sorted().toList()) {
+			if (userReader.findForUpdateIncludingWithdrawn(id).isEmpty()) {
+				throw new ServiceException(ErrorCode.NOT_FOUND);
+			}
+		}
+	}
+
 	public LocalDateTime delete(AuthPrincipal actor, Long id, String reason) {
 		// moa 018 US5: 같은 계정을 둘이 함께 지우면 한 번만 지운다. 행을 잠가 다시 보고, 먼저 지운 쪽이 있으면 R001 (메일도 한 번)
 		if (userReader.findForUpdateIncludingWithdrawn(id).isEmpty()) {

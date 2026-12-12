@@ -19,8 +19,9 @@ import com.moa.common.security.oauth.SocialProvider;
  * @param restorable moa 018 US5: 관리자가 복구할 수 있는지 (회원, 지운 지 30일 안)
  * @param noticeChannel moa 018 US5: 알림 메일을 보낼 곳. 하나 조회에서만 채운다
  * @param socialProviders moa: 연결된 소셜 제공자 ({@link SocialProvider} 순서). 없으면 비어 있다 (FR-004, research R17)
+ * @param suspension moa 021: 지금 걸린 정지. 정지 중이 아니면 null (specs/021-member-suspension research R8)
  */
 public record UserAdminRowDto(UserAdminDto user, List<RoleUserDto.RoleRef> accessRoles, boolean superAdmin,
 	GrantBlock protection, List<SocialProvider> socialProviders, @Nullable LocalDateTime purgeAt, boolean restorable,
-	@Nullable NoticeChannel noticeChannel) {
+	@Nullable NoticeChannel noticeChannel, @Nullable SuspensionDto suspension) {
 }

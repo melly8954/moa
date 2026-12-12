@@ -1,7 +1,9 @@
 package com.moa.api.repository.reader.user;
 
 import static com.moa.api.entity.user.QUser.user;
+import static com.moa.api.entity.user.QUserSuspension.userSuspension;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -14,6 +16,7 @@ import com.moa.api.entity.user.User;
 import com.moa.api.repository.jpa.user.UserRepository;
 import com.moa.common.security.Role;
 import com.querydsl.core.BooleanBuilder;
+import com.querydsl.jpa.JPAExpressions;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 
 import lombok.RequiredArgsConstructor;
@@ -33,7 +36,9 @@ public class UserAdminReader {
 	 *
 	 * @param keyword 아이디나 이름에 들어 있는 글자
 	 */
-	public Page<User> findPage(Long systemActorId, String keyword, Role role, Boolean locked, Pageable pageable) {
+	/** moa 021: suspended면 지금 정지 중인 계정만 (정지 행이 있고 영구이거나 끝 시각이 지금보다 뒤, specs/021-member-suspension R8) */
+	public Page<User> findPage(Long systemActorId, String keyword, Role role, Boolean locked, boolean suspended,
+		LocalDateTime now, Pageable pageable) {
 		BooleanBuilder where = new BooleanBuilder(user.id.ne(systemActorId));
 		if (keyword != null && !keyword.isBlank()) {
 			String trimmed = keyword.trim();
@@ -44,6 +49,12 @@ public class UserAdminReader {
 		}
 		if (locked != null) {
 			where.and(locked ? user.lockedAt.isNotNull() : user.lockedAt.isNull());
+		}
+		if (suspended) {
+			where.and(JPAExpressions.selectOne().from(userSuspension)
+				.where(userSuspension.userId.eq(user.id)
+					.and(userSuspension.endsAt.isNull().or(userSuspension.endsAt.gt(now))))
+				.exists());
 		}
 		List<User> content = queryFactory.selectFrom(user)
 			.where(where)
