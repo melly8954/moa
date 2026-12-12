@@ -4,7 +4,7 @@
 
 ## R1. 네이버 로그인 공식 문서 (2026-12-13 확인)
 
-**읽은 곳**: developers.naver.com은 이 작업 환경에서 가져오기가 막혀 직접 읽지 못했다. 네이버가 GitHub에 공개한 같은 문서의 원본(`naver/naver-openapi-guide`, `master`, `ko/login`)을 읽었다. 원본 파일에 마지막 수정일이 보이지 않아 지금 개발자센터 화면과 같은지는 확인하지 못했다. **plan 전에 개발자센터 화면에서 아래 표의 "문서에 없음" 항목과 함께 다시 확인한다.**
+**읽은 곳**: developers.naver.com은 이 작업 환경에서 가져오기가 막혀 직접 읽지 못했다. 네이버가 GitHub에 공개한 같은 문서의 원본(`naver/naver-openapi-guide`, `master`, `ko/login`)을 읽었다. 원본 파일에 마지막 수정일이 보이지 않아 지금 개발자센터 화면과 같은지는 확인하지 못했다. "문서에 없음" 항목 중 일부는 2026-12-13 개발자센터 화면에서 확인했다(R1-1).
 
 - api.md: https://raw.githubusercontent.com/naver/naver-openapi-guide/master/ko/login/api/api.md
 - devguide.md: https://raw.githubusercontent.com/naver/naver-openapi-guide/master/ko/login/devguide/devguide.md
@@ -26,6 +26,18 @@
 | 검수 기준 | "서비스 고유의 '별도 비밀번호'를 요구할 경우 사전 검수에서 반려됩니다". 고른 항목마다 실제 쓰임이 있어야 함("단순히 통계 목적으로 정보(성별, 연령대 등)를 수집하는 것은 활용 사례로 인정되지 않으므로"). 로고·앱 이름이 서비스를 나타내야 함. 같은 서비스 URL로 승인된 앱이 있으면 그 앱을 쓰라고 함 | verify.md 2.2·2.3·2.4·4.3 | 연동에 비밀번호 대신 코드 (FR-007), 받는 항목 최소 (FR-002) |
 | state | "사이트 간 요청 위조(cross-site request forgery) 공격을 방지하기 위해 애플리케이션에서 생성한 상태 토큰값으로 URL 인코딩을 적용한 값을 사용". 길이·대조 규칙은 **문서에 없음**(예제는 세션에 저장) | api.md 3.1, devguide 3.4.2 | 010과 같이 서버가 만들고 대조 (FR-013) |
 | Callback URL | "애플리케이션을 등록 시 입력한 Callback URL 값으로 URL 인코딩을 적용한 값". "등록정보와 일치하지 않는 환경에서 네이버 로그인을 시도하는 경우 ... 오류가 발생할 수 있습니다." 정확히 일치·여러 개·localhost·http 허용은 **문서에 없음** | api.md 3.1, devguide 3.4.1 | quickstart에서 개발자센터 화면으로 확인 |
+
+### R1-1. 개발자센터에서 직접 확인한 것 (2026-12-13, 사용자 확인)
+
+문서에 없던 항목을 moa 앱 등록 화면에서 확인했다.
+
+| 항목 | 확인한 값 | 반영 |
+|---|---|---|
+| Callback URL | 최대 5개 등록. `http://localhost` 허용. 지금 등록 값 `http://localhost:3000/api/v1/auth/oauth/naver/callback` | quickstart 1-3. 로컬·dev·운영을 한 앱에 함께 둔다 |
+| 서비스 URL | 1개뿐 | 서버 배포 때 운영 주소로 바꾼다 (quickstart "배포 메모") |
+| 멤버관리 | 관리자 ID 최대 3개, 테스터 ID 최대 20개. 관리자는 테스터로 따로 등록하지 않아도 로그인된다 | quickstart 1-4 |
+| 제공 정보 | "연락처 이메일 주소"만 필수. 나머지 항목은 고르지 않음. 이용자 식별자는 기본 제공 | spec FR-002 그대로 |
+| 사용자가 동의 화면에서 필수 항목(이메일)을 뺄 수 있는지 | **아직 모름** | 구현 뒤 손 확인(quickstart 3-9). 코드는 이메일이 빠진 응답을 처리한다(spec US4) |
 
 ## R2. 네이버 이메일을 믿지 않는 이유와 고른 안 (2026-12-13 사용자 결정: A안)
 
@@ -90,3 +102,13 @@
 
 - 접속 이력의 로그인 방식 라벨은 `ko.json`의 제공자 이름 키를 쓰는 것으로 보인다. plan에서 확인한다
 - 네이버 단추는 네이버 로그인 버튼 사용 가이드(색·로고)를 따라야 검수 기준(로고)을 넘는다. `020-ui-foundation` 토큰에 더한다
+
+## R5. plan 결정의 근거 (2026-12-13)
+
+- **Decision**: OAuth 2.0 인가 코드 + 프로필 조회. **Rationale**: 이메일은 프로필 조회로만 온다. id_token 확인(jwks, nonce)을 더해도 서버 간 토큰 교환(client_secret) + state 대조보다 얻는 것이 작고, `sub`와 프로필 `id`가 같은지 문서에 없다. **Alternatives**: OIDC(`/oauth2/authorize`, PKCE) — 식별자를 `sub`로 쓰면 프로필 `id`와 갈릴 위험
+- **Decision**: 새 쓰임 `SOCIAL_EMAIL`. **Rationale**: 019 FR-007 "다른 쓰임에는 통하지 않는다". 발송 제한은 이메일 단위라 저절로 합쳐 센다. **Alternatives**: `SIGNUP` 재사용 — 019 가입 화면에서 받은 코드로 네이버 확인이 통하고, 가입 확인 메일 문구가 맞지 않는다
+- **Decision**: 코드 발송은 화면 API. **Rationale**: 콜백은 화면 이동이라 B504·B505·A504를 오류 응답으로 줄 수 없고, 다시 받기와 같은 길이 된다. **Alternatives**: 콜백에서 보내고 오류를 쿼리로 — 오류 갈래가 둘로 갈린다
+- **Decision**: 대기 상태는 서명 쿠키(`oauth_email` 새, `oauth_signup`·`oauth_link`에 `vid`). **Rationale**: 010·019가 서버 세션 없이 서명 쿠키를 쓴다. 확인 행(`tb_email_verification`)의 `consume`으로 한 번만 쓰게 한다. **Alternatives**: DB 대기 표 — 정리 작업이 늘고 010과 방식이 갈린다
+- **Decision**: US1-AC8 이어 가기는 이메일 확인 화면의 GET에서. **Rationale**: 콜백은 사이트 간 이동이라 SameSite=Strict 쿠키(`oauth_signup`)가 실리지 않는다(010 research R6). **Alternatives**: `oauth_signup`을 Lax로 — 다른 사이트에서 가입 요청을 보낼 여지를 넓힌다
+- **Decision**: 연결 행에 `email_verified`(V22), 이메일 NULL 허용. **Rationale**: 계정 관리 탭으로 연결한 네이버 이메일은 확인되지 않아 점유·주인 판단·알림 주소에 쓰면 안 된다(spec FR-010). **Alternatives**: 확인되지 않은 이메일은 아예 저장하지 않기 — 나중에 그 연결의 이메일을 확인할 근거(이 회원의 점유와 같음)를 잃고, 관리 화면에서 어떤 계정인지 알기 어렵다
+- **Decision**: 연동 화면은 `/sign-in/link`에 CODE 갈래. **Rationale**: 대기·만료·떠나기·"처음부터 다시"가 010 US6과 같다. **Alternatives**: 새 페이지 — 같은 처리를 두 벌 둔다
