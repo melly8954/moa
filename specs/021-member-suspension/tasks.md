@@ -117,7 +117,7 @@ description: "회원 정지 (member-suspension) 작업 목록"
 - [X] T042 [P] [US2] BT/common/security/access/`ReadOnlyAllowListTest.java`: 쓰기 API 분류표, 허용 줄이 실제 API와 맞음, `@MessageMapping` 없음 (research R2, 단위)
 - [X] T043 [US1] BT/api/`SuspensionAdminAcceptanceTest.java`: US1-AC1~AC9 (db) — **이번 구현**: Edge 두 개를 더했다: 동시 영구 정지·지우기, 동시 영구 정지·한꺼번에 지우기. 지운 계정의 정지는 contracts대로 B001이다
 - [X] T044 [US2] BT/api/`ReadOnlySuspensionAcceptanceTest.java`: US2-AC2·AC3·AC5·AC6, Edge STOMP SEND (db) — **이번 구현**: STOMP SEND Edge는 실제 포트로 뜨는 기반 클래스가 달라 `ReadOnlySuspensionRealtimeAcceptanceTest`로 나눴다
-- [X] T045 [US3] BT/api/`AccessBlockedSuspensionAcceptanceTest.java`: US3-AC1~AC6 (db)
+- [X] T045 [US3] BT/api/`AccessBlockedSuspensionAcceptanceTest.java`: US3-AC1~AC6 (db) — **이번 구현**: US3-AC1의 영구 정지 `until`은 계약상 칸이 없어 `isNull` 대신 `doesNotHavePath`로 본다(PR CI 실패 뒤 2026-12-12 사용자 승인)
 - [X] T046 [US4] BT/api/`SuspensionWithdrawalAcceptanceTest.java`: US4-AC1~AC5 (db). 탈퇴 요청은 018 새 모양(지금 비밀번호 + "탈퇴하겠습니다")
 - [X] T047 [US5] BT/api/`RejoinAfterSuspensionAcceptanceTest.java`: US5-AC1~AC4·AC6·AC7 (db)
 - [X] T048 [P] 프론트 단위: `frontend/tests/unit/suspension-banner.dom.test.tsx`(US2-AC4), `admin-suspension.dom.test.tsx`(US1-AC1·AC2 화면), `suspension-sign-in.dom.test.tsx`(랜딩 로그인 폼 A405, `oauthError=suspended`: US3-AC1 화면), `suspension-settings.dom.test.tsx`(설정 탈퇴 줄 US4-AC1 화면, 소셜 "연결" 꺼짐) — **이번 구현**: `admin-suspension.dom.test.tsx`에 US4-AC4 삭제 창도 넣었다

@@ -38,7 +38,8 @@ class AccessBlockedSuspensionAcceptanceTest extends SuspensionAcceptanceSupport 
 
 		MvcTestResult permanent = login(OTHER_LOGIN_ID, PASSWORD);
 		assertThat(permanent).hasStatus(401).bodyJson().extractingPath("$.code").isEqualTo("A405");
-		assertThat(permanent).bodyJson().extractingPath("$.details.until").isNull();
+		// 영구면 끝 시각이 없다: contracts대로 until 칸을 싣지 않으므로 칸이 없음을 본다 (2026-12-12 사용자 승인, PR CI에서 isNull이 경로 없음으로 실패)
+		assertThat(permanent).bodyJson().doesNotHavePath("$.details.until");
 	}
 
 	@Test
