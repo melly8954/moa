@@ -7,17 +7,22 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import com.moa.api.dto.user.SuspensionType;
 import com.moa.api.dto.user.UserDto;
 import com.moa.api.entity.user.User;
+import com.moa.api.entity.user.UserSuspension;
 import com.moa.api.repository.reader.user.UserReader;
+import com.moa.api.repository.reader.user.UserSuspensionReader;
 import com.moa.api.repository.writer.user.UserWriter;
 import com.moa.common.exception.ErrorCode;
 import com.moa.common.exception.ServiceException;
 import com.moa.common.mail.AuthMailProperties;
+import com.moa.common.response.ApiTimes;
 import com.moa.common.security.LoginAttemptedEvent;
 import com.moa.common.security.Role;
 import com.moa.common.security.recovery.WithdrawnAccountException;
@@ -38,6 +43,8 @@ public class UserService {
 	private final WithdrawalProperties withdrawalProperties;
 	// moa 018 US5: 관리자가 지운 계정 안내의 운영 이메일 (FR-025)
 	private final AuthMailProperties authMailProperties;
+	// moa 021: 접속 차단 정지 안내 (specs/021-member-suspension FR-011, research R5)
+	private final UserSuspensionReader userSuspensionReader;
 
 	/**
 	 * @throws ServiceException 없으면 R001
@@ -73,7 +80,8 @@ public class UserService {
 	 *
 	 * @throws ServiceException 아이디가 없거나, 비밀번호가 틀리거나, 비밀번호로 로그인할 수 없는 계정이면 A006. 잠긴 계정이면 A007.
 	 *         탈퇴해 유예 중이면 A401({@link WithdrawnAccountException}, 복구 쿠키가 붙는다), 유예가 지났으면 A402.
-	 *         moa 018 US5: 관리자가 지운 지 유예 기간 안의 계정(스스로 탈퇴하지 않음)이면 A404(details.supportEmail)
+	 *         moa 018 US5: 관리자가 지운 지 유예 기간 안의 계정(스스로 탈퇴하지 않음)이면 A404(details.supportEmail).
+	 *         moa 021: 접속 차단 정지 중이면 A405(details.until·supportEmail). 탈퇴 다음에 본다 (specs/021-member-suspension R5)
 	 */
 	public UserDto authenticate(String loginId, String rawPassword) {
 		User user = userReader.findByLoginId(loginId).orElse(null);
@@ -101,6 +109,13 @@ public class UserService {
 		if (user.isWithdrawn()) {
 			throw withdrawn(loginId, user);
 		}
+		Optional<UserSuspension> blocked = userSuspensionReader.find(user.getId())
+			.filter(suspension -> suspension.getType() == SuspensionType.ACCESS_BLOCKED
+				&& suspension.isActive(LocalDateTime.now()));
+		if (blocked.isPresent()) {
+			eventPublisher.publishEvent(LoginAttemptedEvent.failed(loginId, ErrorCode.ACCOUNT_SUSPENDED.getCode()));
+			throw suspended(blocked.get().getEndsAt());
+		}
 		eventPublisher.publishEvent(LoginAttemptedEvent.succeeded(loginId, user.getId()));
 		return UserDto.from(user);
 	}
@@ -111,6 +126,22 @@ public class UserService {
 			.map(email -> ServiceException.withDetails(ErrorCode.ACCOUNT_DELETED_BY_ADMIN,
 				Map.<String, Object>of("supportEmail", email)))
 			.orElseGet(() -> new ServiceException(ErrorCode.ACCOUNT_DELETED_BY_ADMIN));
+	}
+
+	/**
+	 * moa 021: 접속 차단 정지 안내. 끝 시각(영구면 없음)과 운영 이메일(있으면)을 싣는다 (specs/021-member-suspension FR-011, D9).
+	 * 사유는 싣지 않는다
+	 */
+	private ServiceException suspended(@Nullable LocalDateTime until) {
+		Map<String, Object> details = new HashMap<>();
+		if (until != null) {
+			details.put("until", String.valueOf(ApiTimes.of(until)));
+		}
+		String supportEmail = authMailProperties.supportContact();
+		if (supportEmail != null) {
+			details.put("supportEmail", supportEmail);
+		}
+		return ServiceException.withDetails(ErrorCode.ACCOUNT_SUSPENDED, details);
 	}
 
 	/** moa 018: 본인 확인에 성공한 탈퇴 회원. 실패로 남긴다 (spec 가정) */

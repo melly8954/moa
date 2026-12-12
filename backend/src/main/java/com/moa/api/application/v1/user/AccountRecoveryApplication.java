@@ -10,6 +10,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.moa.api.dto.user.MemberRestoredEvent;
 import com.moa.api.dto.user.UserDto;
 import com.moa.api.service.user.MemberWithdrawalService;
+import com.moa.api.service.user.UserSuspensionService;
 import com.moa.common.security.LoginAttemptedEvent;
 import com.moa.common.security.recovery.RecoveryTicket;
 import com.moa.common.security.token.AuthTokenService;
@@ -35,6 +36,8 @@ public class AccountRecoveryApplication {
 	private final AuthTokenService authTokenService;
 	private final ApplicationEventPublisher eventPublisher;
 	private final TransactionTemplate transactionTemplate;
+	// moa 021: 복구한 뒤 접속 차단 정지 중이면 토큰 대신 정지 안내 (specs/021-member-suspension US4-AC3, research R5)
+	private final UserSuspensionService userSuspensionService;
 
 	/** @return 완전 삭제 예정 시각 */
 	public LocalDateTime getRecovery(Optional<RecoveryTicket> cookie) {
@@ -51,6 +54,8 @@ public class AccountRecoveryApplication {
 			eventPublisher.publishEvent(new MemberRestoredEvent(restored.id(), now));
 			return restored;
 		});
+		// moa 021: 복구는 커밋된 채로 둔다. 정지는 원래 끝 시각 그대로 걸려 있다 (FR-013)
+		userSuspensionService.requireNotAccessBlocked(user.id(), user.loginId(), now);
 		IssuedTokens tokens = authTokenService.issue(user.toPrincipal());
 		eventPublisher.publishEvent(LoginAttemptedEvent.succeeded(user.loginId(), user.id()));
 		log.info("회원 복구: userId={}", user.id());

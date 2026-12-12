@@ -40,12 +40,12 @@ public class LoginFailureService {
 	/** tb_login_failure.login_key 길이 */
 	private static final int KEY_LENGTH = 50;
 	/**
-	 * 비밀번호를 맞힌 뒤의 실패 (관리자 잠금, 탈퇴 유예, 파기 대기, moa 018 관리자가 지운 계정). 비밀번호 맞히기가 아니므로 실패 기록을
-	 * 지운다 (R7 순서 3, specs/018-member-withdrawal research R18)
+	 * 비밀번호를 맞힌 뒤의 실패 (관리자 잠금, 탈퇴 유예, 파기 대기, moa 018 관리자가 지운 계정, moa 021 접속 차단 정지). 비밀번호
+	 * 맞히기가 아니므로 실패 기록을 지운다 (R7 순서 3, specs/018-member-withdrawal research R18, specs/021-member-suspension R5)
 	 */
 	private static final Set<String> PASSWORD_MATCHED = Set.of(ErrorCode.ACCOUNT_LOCKED.getCode(),
 		ErrorCode.ACCOUNT_WITHDRAWN.getCode(), ErrorCode.ACCOUNT_PURGE_PENDING.getCode(),
-		ErrorCode.ACCOUNT_DELETED_BY_ADMIN.getCode());
+		ErrorCode.ACCOUNT_DELETED_BY_ADMIN.getCode(), ErrorCode.ACCOUNT_SUSPENDED.getCode());
 
 	private final LoginFailureWriter loginFailureWriter;
 	private final ApplicationEventPublisher eventPublisher;

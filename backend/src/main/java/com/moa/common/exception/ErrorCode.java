@@ -27,7 +27,7 @@ public enum ErrorCode {
 	FORBIDDEN("A005", HttpStatus.FORBIDDEN, "권한이 없습니다."),
 	INVALID_CREDENTIALS("A006", HttpStatus.UNAUTHORIZED, "아이디 또는 비밀번호가 올바르지 않습니다."),
 	ACCOUNT_LOCKED("A007", HttpStatus.UNAUTHORIZED, "잠긴 계정입니다. 관리자에게 문의해 주세요."),
-	// moa 010 소셜 로그인 (specs/010-social-login contracts/auth-oauth.md). A010·A013·A016은 US5·FR-015 때 더한다
+	// moa 010 소셜 로그인 (specs/010-social-login contracts/auth-oauth.md). A016(재가입 제한)은 쓰지 않는다 (021 D5)
 	OAUTH_PROVIDER_DISABLED("A008", HttpStatus.NOT_FOUND, "사용할 수 없는 로그인 방식입니다."),
 	OAUTH_FAILED("A009", HttpStatus.BAD_REQUEST, "소셜 로그인에 실패했습니다. 다시 시도해 주세요."),
 	// moa 010 US5: 관리자·운영자는 소셜 계정을 연결하지 않는다 (specs/010-social-login FR-007, 결정 D12)
@@ -51,6 +51,11 @@ public enum ErrorCode {
 	RECOVERY_NOT_AVAILABLE("A403", HttpStatus.BAD_REQUEST, "복구할 수 없습니다. 다시 로그인해 주세요."),
 	// moa 018 US5: 관리자가 지운 지 30일 안의 계정으로 본인 확인에 성공함. details.supportEmail (specs/018-member-withdrawal R19)
 	ACCOUNT_DELETED_BY_ADMIN("A404", HttpStatus.UNAUTHORIZED, "관리자가 삭제한 계정입니다. 운영팀에 문의해 주세요."),
+	// moa 021 회원 정지 (specs/021-member-suspension contracts/suspension-api.md). A405는 본인 확인에 성공한 다음에만 쓴다.
+	// A405 details.until(영구면 없음)·supportEmail, A406 details.until, 한꺼번에 삭제의 A407 details.ids
+	ACCOUNT_SUSPENDED("A405", HttpStatus.UNAUTHORIZED, "이용이 정지된 계정입니다."),
+	ACCOUNT_READ_ONLY("A406", HttpStatus.FORBIDDEN, "읽기 전용 정지 중이라 할 수 없습니다."),
+	SUSPENSION_PERMANENT("A407", HttpStatus.CONFLICT, "영구 정지 중인 계정은 탈퇴하거나 삭제할 수 없습니다."),
 	// moa 019 기본 회원가입·로그인 (specs/019-basic-signup contracts/auth-api.md). A501은 details.lockedUntil을 싣는다
 	LOGIN_TEMPORARILY_LOCKED("A501", HttpStatus.UNAUTHORIZED, "로그인을 여러 번 실패해 잠시 로그인할 수 없습니다."),
 	EMAIL_SIGNUP_EXPIRED("A502", HttpStatus.UNAUTHORIZED, "이메일 인증 시간이 지났습니다. 처음부터 다시 해 주세요."),

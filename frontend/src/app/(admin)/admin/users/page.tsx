@@ -23,6 +23,7 @@ import { UserExtraDialogs, useUserExtraActions } from "./user-extras"
 import { rolesText } from "./user-roles"
 import { SocialBadges } from "./user-social"
 import { DeletedUserDrawer, DeleteReasonDialog, useNoticeText } from "./user-delete"
+import { isPermanentlySuspended } from "@/components/admin-users/suspension-status"
 import { ROLES, TemporaryPasswordDialog, useInvalidateUsers, useUserErrorText } from "./user-dialogs"
 
 // 사용자 관리 (user-admin 헬퍼, 권한 USER_MANAGE)
@@ -37,9 +38,17 @@ import { ROLES, TemporaryPasswordDialog, useInvalidateUsers, useUserErrorText } 
 // 일괄 처리는 삭제만이다 (2026-11-24, FR-006). 위에서 지울 수 없는 행은 체크 칸이 꺼진다
 // moa 018 (specs/018-member-withdrawal US5): 지우기·한꺼번에 지우기는 사유를 받고(2~200자) 회원에게 알림 메일이 간다.
 //   "계정"·"삭제된 계정" 보기를 바꾼다(deleted=true). 삭제된 계정은 지운 시각·사유·완전 삭제 예정을 보이고 30일 안이면 복구한다
-const DEFAULTS = { keyword: "", role: "", locked: "", deleted: "" }
+// moa 021: suspended="true"면 지금 정지 중인 계정만 (specs/021-member-suspension contracts/screens.md "목록")
+const DEFAULTS = { keyword: "", role: "", locked: "", deleted: "", suspended: "" }
 
-type Deleting = { ids: number[]; title: string; description: string; notice?: string; single: boolean }
+type Deleting = {
+  ids: number[]
+  title: string
+  description: string
+  notice?: string
+  blocked?: string
+  single: boolean
+}
 
 export default function UsersPage() {
   const t = useTranslations("userAdmin")
@@ -98,8 +107,19 @@ export default function UsersPage() {
     const target = deleting
     if (!target) return
     run.mutate(async () => {
-      if (target.single) await api.v1.userAdmin.remove(target.ids[0], reason)
-      else await api.v1.userAdmin.bulkDelete(target.ids, reason)
+      try {
+        if (target.single) await api.v1.userAdmin.remove(target.ids[0], reason)
+        else await api.v1.userAdmin.bulkDelete(target.ids, reason)
+      } catch (error) {
+        // moa 021: 영구 정지 계정이 섞이면 아무것도 지우지 않았다. 그 계정들을 알린다 (A407 details.ids)
+        const apiError = toApiError(error)
+        if (apiError.code !== "A407") throw error
+        const raw: unknown = apiError.details.ids
+        const blockedIds = Array.isArray(raw) ? raw.map(Number) : []
+        const loginIds = rows.filter((u) => blockedIds.includes(u.id)).map((u) => u.loginId)
+        toast.error(t("suspension.bulkDeleteBlocked", { loginIds: loginIds.join(", ") }))
+        return
+      }
       setDeleting(undefined)
       setPicked({ key: paramsKey, ids: [] })
       if (openId !== undefined && target.ids.includes(openId)) setOpenId(undefined)
@@ -136,6 +156,8 @@ export default function UsersPage() {
       title: t("removeTitle", { loginId: u.loginId }),
       description: t("removeDescription"),
       notice: noticeText(detail?.noticeChannel),
+      // moa 021: 영구 정지 계정은 정지를 먼저 풀어야 지운다 (spec D4)
+      blocked: isPermanentlySuspended(detail?.suspension ?? u.suspension) ? t("suspension.deleteBlocked") : undefined,
       single: true,
     })
   }
@@ -245,6 +267,11 @@ export default function UsersPage() {
                 />
               </SearchField>
             )}
+            {!deletedView && (
+              <SearchField label={t("suspension.section")}>
+                <ChoiceFilter name="suspended" options={[{ value: "true", label: t("suspension.filterSuspended") }]} />
+              </SearchField>
+            )}
           </SearchRow>
           <SearchField label={t("keyword")}>
             <KeywordFilter name="keyword" placeholder={t("keywordPlaceholder")} />
@@ -261,7 +288,7 @@ export default function UsersPage() {
             { value: "true", label: t("views.deleted") },
           ]}
           value={search.filters.deleted}
-          onChange={(value) => search.submit({ deleted: value, locked: "" })}
+          onChange={(value) => search.submit({ deleted: value, locked: "", suspended: "" })}
         />
         {deletedView ? (
           <DataTable
@@ -311,6 +338,7 @@ export default function UsersPage() {
         title={deleting?.title ?? ""}
         description={deleting?.description ?? ""}
         notice={deleting?.notice}
+        blocked={deleting?.blocked}
         pending={run.isPending}
         onCancel={() => setDeleting(undefined)}
         onConfirm={confirmDelete}

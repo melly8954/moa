@@ -12,6 +12,8 @@ import { confirm } from "@/components/kit/confirm-dialog"
 import { SegmentedButtons } from "@/components/kit/segmented-buttons"
 import { SideDrawer, useDrawerClose } from "@/components/kit/side-drawer"
 import { StatusText } from "@/components/kit/status-text"
+import { SuspensionSection } from "@/components/admin-users/suspension-section"
+import { SuspensionStatus } from "@/components/admin-users/suspension-status"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -225,7 +227,14 @@ export function UserDrawer({
             <h3 id="user-status-section" className="text-sm font-medium">
               {t("statusSection")}
             </h3>
-            <SettingRow label={t("loginBlock")} hint={t("loginBlockHint")} htmlFor="user-login-block">
+            <SettingRow
+              label={t("loginBlock")}
+              hint={
+                // moa 021: 회원 제재는 정지를 쓰게 알린다 (specs/021-member-suspension FR-020)
+                user.role === "USER" ? `${t("loginBlockHint")} ${t("suspension.lockHintSuffix")}` : t("loginBlockHint")
+              }
+              htmlFor="user-login-block"
+            >
               <Switch
                 id="user-login-block"
                 checked={user.locked}
@@ -243,6 +252,10 @@ export function UserDrawer({
                 {t("reset")}
               </Button>
             </SettingRow>
+            {/* moa 021: 회원 정지 (회원만, specs/021-member-suspension contracts/screens.md "드로어") */}
+            {user.role === "USER" && (
+              <SuspensionSection userId={user.id} loginId={user.loginId} suspension={user.suspension} />
+            )}
             {extraActions.map((action) => (
               <SettingRow key={action.key} label={action.label}>
                 <Button
@@ -305,7 +318,19 @@ function SettingRow({
   )
 }
 
+// moa 021: 지금 정지면 정지 표시를 함께 보인다(잠김과 함께 보일 수 있다)
 export function UserStatus({ user }: { user: AdminUser }) {
+  return user.suspension ? (
+    <span className="flex flex-wrap gap-x-3 gap-y-1">
+      <SuspensionStatus suspension={user.suspension} />
+      {user.locked && <AccountStatus user={user} />}
+    </span>
+  ) : (
+    <AccountStatus user={user} />
+  )
+}
+
+function AccountStatus({ user }: { user: AdminUser }) {
   const t = useTranslations("userAdmin")
   return user.locked ? (
     <StatusText tone="negative">{t("statusLocked")}</StatusText>

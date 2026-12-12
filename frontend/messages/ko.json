@@ -33,6 +33,9 @@
     "A402": "복구할 수 있는 기간이 지난 계정이에요.",
     "A403": "복구할 수 없어요. 다시 로그인해 주세요.",
     "A404": "관리자가 삭제한 계정이에요. 운영팀에 문의해 주세요.",
+    "A405": "이용이 정지된 계정이에요.",
+    "A406": "읽기 전용 정지 중이라 할 수 없어요.",
+    "A407": "영구 정지 중이라 할 수 없어요.",
     "A501": "로그인을 여러 번 실패해 잠시 로그인할 수 없어요.",
     "A502": "인증 시간이 지났어요. 이메일 인증부터 다시 해 주세요.",
     "A503": "재설정 시간이 지났어요. 처음부터 다시 해 주세요.",
@@ -297,7 +300,8 @@
     "rowTitle": "{provider} 계정",
     "connectAria": "{provider} 계정 연결",
     "disconnectAria": "{provider} 계정 연결 해제",
-    "unavailable": "지금은 연결할 수 없어요."
+    "unavailable": "지금은 연결할 수 없어요.",
+    "suspendedConnect": "정지 중에는 소셜 계정을 연결할 수 없어요"
   },
   "oauthDone": {
     "loading": "로그인하는 중이에요…"
@@ -558,6 +562,7 @@
       "A401": "탈퇴 유예 중",
       "A402": "복구 기간 만료",
       "A404": "관리자가 삭제한 계정",
+      "A405": "이용 정지",
       "A501": "임시 잠금"
     }
   },
@@ -905,6 +910,69 @@
       "restoreLoginIdTaken": "같은 아이디의 계정이 있어 복구할 수 없어요.",
       "restoreUnavailable": "지운 지 30일이 지났거나 관리자 계정이라 복구할 수 없어요.",
       "notRestorable": "복구할 수 없는 계정이에요. 관리자 계정이거나 지운 지 30일이 지났어요."
+    },
+    "suspension": {
+      "section": "이용 정지",
+      "hint": "회원의 쓰기나 로그인을 기간을 정해 막아요.",
+      "suspend": "정지",
+      "change": "정지 바꾸기",
+      "release": "정지 해제",
+      "releaseTitle": "{loginId} 계정의 정지를 풀까요?",
+      "releaseDescription": "바로 전처럼 이용할 수 있고, 회원에게 해제 알림 메일이 가요.",
+      "suspended": "정지했어요.",
+      "changed": "정지를 바꿨어요.",
+      "released": "정지를 풀었어요.",
+      "type": "종류",
+      "period": "기간",
+      "startedAt": "시작",
+      "endsAt": "끝",
+      "permanent": "영구",
+      "reason": "사유",
+      "reasonHelp": "회원에게 보내는 알림 메일과 정지 안내에 들어가요. 2~200자 ({count}/200)",
+      "reasonRule": "사유를 2~200자로 적어 주세요.",
+      "types": {
+        "READ_ONLY": "읽기 전용",
+        "ACCESS_BLOCKED": "접속 차단"
+      },
+      "typeHints": {
+        "READ_ONLY": "로그인해 볼 수는 있지만 글·파티·메시지 같은 쓰기는 막혀요.",
+        "ACCESS_BLOCKED": "정지가 끝날 때까지 로그인할 수 없어요."
+      },
+      "periods": {
+        "DAYS_1": "1일",
+        "DAYS_3": "3일",
+        "DAYS_7": "7일",
+        "DAYS_30": "30일",
+        "PERMANENT": "영구"
+      },
+      "dialogTitle": "{loginId} 계정 정지",
+      "changeTitle": "{loginId} 계정 정지 바꾸기",
+      "changeDescription": "지금 정지는 끝나고 새 정지로 바뀌어요.",
+      "logoutNotice": "모든 기기에서 바로 로그아웃돼요.",
+      "noticeMail": "알림 메일을 보내요.",
+      "noticeNone": "알림 메일을 보낼 주소가 없어요.",
+      "status": {
+        "READ_ONLY": "정지(읽기 전용)",
+        "ACCESS_BLOCKED": "정지(접속 차단)"
+      },
+      "filterSuspended": "정지 중",
+      "lockHintSuffix": "회원 제재는 정지를 쓰세요.",
+      "history": "정지 이력",
+      "historyEmpty": "정지 이력이 없어요.",
+      "historyBy": "정지: {name}",
+      "historyEndedBy": "{end} · {name}",
+      "ends": {
+        "RELEASED": "관리자 해제",
+        "REPLACED": "바뀜",
+        "EXPIRED": "기간 끝남"
+      },
+      "current": "정지 중",
+      "unknownAdmin": "알 수 없는 관리자",
+      "previous": "이전",
+      "next": "다음",
+      "pageOf": "{page}/{total}쪽",
+      "deleteBlocked": "영구 정지 중인 계정이에요. 영구 정지를 먼저 풀어 주세요.",
+      "bulkDeleteBlocked": "영구 정지 중인 계정이 있어 아무것도 지우지 않았어요: {loginIds}"
     }
   },
   "richText": {
@@ -1651,5 +1719,22 @@
     "meta": {
       "description": "moa가 쓰는 쿠키와 브라우저 저장소"
     }
+  },
+  "suspension": {
+    "banner": {
+      "until": "읽기 전용으로 이용이 정지됐어요 ({time}까지)",
+      "permanent": "읽기 전용으로 이용이 정지됐어요 (해제될 때까지)",
+      "details": "자세히",
+      "hideDetails": "접기",
+      "reason": "사유: {reason}",
+      "contact": "문의: {email}"
+    },
+    "blocked": {
+      "until": "이용이 정지된 계정이에요. {time}까지 이용할 수 없어요.",
+      "permanent": "이용이 정지된 계정이에요. 해제될 때까지 이용할 수 없어요.",
+      "contact": "문의: {email}"
+    },
+    "linkReadOnly": "정지 중에는 소셜 계정을 연결할 수 없어요. 아이디·비밀번호로 로그인해 주세요.",
+    "withdrawBlocked": "영구 정지 중에는 탈퇴할 수 없어요"
   }
 }

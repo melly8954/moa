@@ -69,6 +69,16 @@ public interface MemberPurgeRepository extends Repository<User, Long> {
 	@Query(value = "delete from tb_user_terms_agreement where user_id = :userId", nativeQuery = true)
 	int deleteTermsAgreements(@Param("userId") Long userId);
 
+	/** moa 021: 지금 걸린 정지 (specs/021-member-suspension data-model "파기할 때") */
+	@Modifying
+	@Query(value = "delete from tb_user_suspension where user_id = :userId", nativeQuery = true)
+	int deleteSuspension(@Param("userId") Long userId);
+
+	/** moa 021: 정지 이력. 사유가 개인정보라 회원 파기에 든다 (specs/021-member-suspension spec D8) */
+	@Modifying
+	@Query(value = "delete from tb_user_suspension_history where user_id = :userId", nativeQuery = true)
+	int deleteSuspensionHistory(@Param("userId") Long userId);
+
 	// ---------- moa 019 FR-022: 회원 이메일·이메일 점유·인증 코드 (019 tasks T042, research R11) ----------
 
 	/** 회원 이메일 (019). 둘의 묶음(collation)이 달라 union으로 합치지 않는다 */

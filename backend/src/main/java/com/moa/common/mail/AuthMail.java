@@ -13,5 +13,9 @@ public enum AuthMail {
 	/** moa 018 US5: 관리자가 계정을 탈퇴 처리했다는 알림 (FR-024) */
 	ACCOUNT_DELETED_BY_ADMIN,
 	/** moa 018 US5: 관리자가 계정을 복구했다는 알림 (FR-026) */
-	ACCOUNT_RESTORED_BY_ADMIN
+	ACCOUNT_RESTORED_BY_ADMIN,
+	/** moa 021: 관리자가 계정을 정지했다(바꾸기 포함)는 알림 (specs/021-member-suspension FR-012) */
+	ACCOUNT_SUSPENDED,
+	/** moa 021: 관리자가 정지를 풀었다는 알림. 기간이 지나 저절로 끝날 때는 보내지 않는다 (spec D7) */
+	ACCOUNT_SUSPENSION_RELEASED
 }

@@ -16,13 +16,16 @@ public class MemberPurgeWriter {
 
 	private final MemberPurgeRepository memberPurgeRepository;
 
-	/** 회원만 쓰는 행: 프로필 시간대·게임 정보·프로필·소셜 연결·약관 동의 (자식부터) */
+	/** 회원만 쓰는 행: 프로필 시간대·게임 정보·프로필·소셜 연결·약관 동의·정지(moa 021) (자식부터) */
 	public void deleteOwnedRows(Long userId) {
 		memberPurgeRepository.deletePlayTimes(userId);
 		memberPurgeRepository.deleteGameProfiles(userId);
 		memberPurgeRepository.deleteProfile(userId);
 		memberPurgeRepository.deleteSocialAccounts(userId);
 		memberPurgeRepository.deleteTermsAgreements(userId);
+		// moa 021: 정지와 정지 이력 (specs/021-member-suspension data-model "파기할 때")
+		memberPurgeRepository.deleteSuspension(userId);
+		memberPurgeRepository.deleteSuspensionHistory(userId);
 	}
 
 	/**

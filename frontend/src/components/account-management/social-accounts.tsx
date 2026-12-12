@@ -10,6 +10,7 @@ import { toApiError } from "@/api/error"
 import { confirm } from "@/components/kit/confirm-dialog"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { SettingsRow } from "@/components/settings/settings-row"
+import { useSuspension } from "@/components/suspension/suspension-banner"
 import { Button } from "@/components/ui/button"
 import type { SocialAccountProvider } from "@/types/social-accounts"
 
@@ -45,6 +46,8 @@ function SocialAccountsSection() {
   const providers = useQuery({ queryKey: ["oauth", "providers"], queryFn: api.v1.oauth.providers, retry: false })
   const [notice, setNotice] = useState<string>()
   useConnectResult(setNotice)
+  // moa 021: 정지 중이면 "연결"을 끄고 이유를 보인다. "해제"는 그대로 (specs/021-member-suspension P7, US5-AC3)
+  const suspended = !!useSuspension().data
 
   const start = useMutation({
     mutationFn: (provider: string) => api.v1.socialAccounts.start(provider),
@@ -94,7 +97,13 @@ function SocialAccountsSection() {
             title={t("rowTitle", { provider: name })}
             description={
               <>
-                {account ? t("connectedAs", { email: account.email }) : enabled ? t("notConnected") : t("unavailable")}
+                {account
+                  ? t("connectedAs", { email: account.email })
+                  : !enabled
+                    ? t("unavailable")
+                    : suspended
+                      ? t("suspendedConnect")
+                      : t("notConnected")}
                 {account && lastMethod && <span className="block text-xs">{t("lastMethod")}</span>}
               </>
             }
@@ -110,7 +119,7 @@ function SocialAccountsSection() {
                 </Button>
               ) : enabled ? (
                 <Button
-                  disabled={start.isPending}
+                  disabled={start.isPending || suspended}
                   aria-label={t("connectAria", { provider: name })}
                   onClick={() => start.mutate(pathValue)}
                 >
@@ -157,6 +166,8 @@ function useConnectResult(setNotice: (notice: string | undefined) => void) {
 }
 
 function errorText(t: ReturnType<typeof useTranslations<"socialAccounts">>, code: string) {
+  // moa 021: 읽기 전용 정지 중이라 연결할 수 없다 (마침 POST, specs/021-member-suspension P7)
+  if (code === "A406") return t("suspendedConnect")
   if (code === "A012") return t("results.inUse")
   if (code === "A015") return t("results.emailInUse")
   if (code === "A010") return t("results.notAllowed")

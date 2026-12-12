@@ -19,6 +19,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { useFieldErrorText } from "@/i18n/field-error"
+import { suspendedDetails, useSuspendedText } from "@/components/suspension/suspended-text"
 import { useErrorMessages } from "@/lib/error-messages"
 import { formatDateTime } from "@/lib/format"
 import { currentNextPath } from "@/lib/next-path"
@@ -34,6 +35,9 @@ type LinkInput = z.infer<typeof schema>
 // 처음부터 다시 해야 하는 오류: 쿠키 없음·만료(A009), 그사이 다른 회원에 연결(A012), 그사이 연동할 수 없게 됨(A015)
 const RESTART_CODES = new Set(["A009", "A012", "A015"])
 const LOGIN_TEMPORARILY_LOCKED = "A501"
+// moa 021: 비밀번호를 맞힌 뒤 정지면 연결·로그인하지 않는다. 접속 차단 A405, 읽기 전용 A406 (specs/021-member-suspension P6)
+const ACCOUNT_SUSPENDED = "A405"
+const ACCOUNT_READ_ONLY = "A406"
 
 export default function SocialLinkPage() {
   const router = useRouter()
@@ -43,6 +47,8 @@ export default function SocialLinkPage() {
   const tAuth = useTranslations("emailAuth")
   const fieldErrorText = useFieldErrorText()
   const { describeError } = useErrorMessages()
+  const tSuspension = useTranslations("suspension")
+  const suspendedText = useSuspendedText()
   const [formError, setFormError] = useState<string>()
   const [mustRestart, setMustRestart] = useState(false)
   const [done, setDone] = useState(false)
@@ -58,6 +64,11 @@ export default function SocialLinkPage() {
     if (apiError.code === LOGIN_TEMPORARILY_LOCKED && typeof lockedUntil === "string") {
       return tNotice("locked", { time: formatDateTime(lockedUntil) })
     }
+    if (apiError.code === ACCOUNT_SUSPENDED) {
+      const { until, supportEmail } = suspendedDetails(apiError.details)
+      return suspendedText(until, supportEmail)
+    }
+    if (apiError.code === ACCOUNT_READ_ONLY) return tSuspension("linkReadOnly")
     if (apiError.code === "S001" || apiError.code === NETWORK_ERROR) return tAuth("serverError")
     return describeError(apiError).message
   }

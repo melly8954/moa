@@ -52,14 +52,16 @@ public class ApiAdminUserController {
 
 	@Operation(summary = "사용자 목록",
 		description = "최신순 페이징. 지운 사용자와 시스템 계정은 빠진다. moa: 역할, 최고 관리자, 요청한 사람이 다룰 수 없는 이유(protection). "
-			+ "moa 018: deleted=true면 관리자가 지운 계정(파기 전)만, 지운 시각 최신순")
+			+ "moa 018: deleted=true면 관리자가 지운 계정(파기 전)만, 지운 시각 최신순. "
+			+ "moa 021: suspended=true면 지금 정지 중인 계정만. 행마다 지금 정지(suspension, 없으면 null)")
 	@GetMapping
 	public ResponseEntity<PageResponse<UserAdminResponse>> search(@CurrentUser AuthPrincipal actor,
 		@Valid @ModelAttribute UserSearchRequest request,
 		@RequestParam(defaultValue = "0") @Min(0) int page,
 		@RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
 		return ResponseEntity.ok(PageResponse.from(userAdminApplication.search(actor, request.keyword(), request.role(),
-			request.locked(), Boolean.TRUE.equals(request.deleted()), PageRequest.of(page, size)),
+			request.locked(), Boolean.TRUE.equals(request.deleted()), Boolean.TRUE.equals(request.suspended()),
+			PageRequest.of(page, size)),
 			UserAdminResponse::from));
 	}
 
@@ -123,7 +125,8 @@ public class ApiAdminUserController {
 	@Operation(summary = "사용자 지우기",
 		description = "소프트 삭제, 모든 기기에서 로그아웃. 같은 아이디로 다시 만들 수 있다. 자기 자신 B001, "
 			+ "다룰 수 없는 계정(최고 관리자 계정, 나보다 권한이 많은 관리자 계정) A005, 최고 관리자가 0명이 되면 B001. 지운 계정의 역할도 뺀다. "
-			+ "moa 018: 사유 필수(2~200자, V001 칸 reason). 저장된 뒤 받는 주소가 있으면 알림 메일")
+			+ "moa 018: 사유 필수(2~200자, V001 칸 reason). 저장된 뒤 받는 주소가 있으면 알림 메일. "
+			+ "moa 021: 영구 정지 계정은 A407(먼저 정지를 푼다)")
 	@DeleteMapping("/{id}")
 	public ResponseEntity<Void> delete(@CurrentUser AuthPrincipal actor, @PathVariable Long id,
 		@Valid @RequestBody UserDeleteRequest request) {
@@ -134,7 +137,8 @@ public class ApiAdminUserController {
 	@Operation(summary = "한꺼번에 지우기",
 		description = "moa (specs/002-admin-users FR-006): 한 트랜잭션. 지우기와 같이 소프트 삭제, 역할 빼기, 모든 기기에서 로그아웃. "
 			+ "없는 계정 R001, 다룰 수 없는 계정(나보다 권한이 많은 관리자 계정) A005, 최고 관리자 계정·자기 자신 B001이 "
-			+ "하나라도 있으면 아무것도 지우지 않는다. moa 018: 사유 필수(모두 같은 사유), 회원마다 알림 메일")
+			+ "하나라도 있으면 아무것도 지우지 않는다. moa 018: 사유 필수(모두 같은 사유), 회원마다 알림 메일. "
+			+ "moa 021: 영구 정지 계정이 있으면 아무것도 지우지 않고 A407(details.ids)")
 	@PostMapping("/bulk-delete")
 	public ResponseEntity<Void> deleteAll(@CurrentUser AuthPrincipal actor,
 		@Valid @RequestBody UserIdsRequest request) {

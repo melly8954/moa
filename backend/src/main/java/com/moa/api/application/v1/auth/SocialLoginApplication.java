@@ -1,8 +1,11 @@
 package com.moa.api.application.v1.auth;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
@@ -13,12 +16,16 @@ import com.moa.api.application.v1.auth.command.SocialSignUpCommand;
 import com.moa.api.dto.user.ConnectCheck;
 import com.moa.api.dto.user.SocialLoginUserDto;
 import com.moa.api.dto.user.SocialSignUpCheck;
+import com.moa.api.dto.user.SuspensionDto;
+import com.moa.api.dto.user.SuspensionType;
 import com.moa.api.dto.user.UserDto;
 import com.moa.api.service.user.NicknameTags;
 import com.moa.api.service.user.SocialAccountService;
 import com.moa.api.service.user.SocialConnectService;
+import com.moa.api.service.user.UserSuspensionService;
 import com.moa.api.service.user.WithdrawalProperties;
 import com.moa.common.exception.ErrorCode;
+import com.moa.common.response.ApiTimes;
 import com.moa.common.security.LoginAttemptedEvent;
 import com.moa.common.security.oauth.OAuthConnectPending;
 import com.moa.common.security.oauth.OAuthCookies;
@@ -82,6 +89,8 @@ public class SocialLoginApplication {
 	private final WithdrawalProperties withdrawalProperties;
 	// moa 010 US5: 연결(LINK) 콜백의 미리 보기 (결정 D9)
 	private final SocialConnectService socialConnectService;
+	// moa 021: 연결된 회원이 접속 차단 정지 중이면 로그인시키지 않고 안내한다 (specs/021-member-suspension FR-011, research R5)
+	private final UserSuspensionService userSuspensionService;
 
 	/**
 	 * 인가 시작 (contracts "authorize", US1). state·nonce·PKCE를 만들어 oauth_state 쿠키에 담고 제공자 인가 화면 주소를 준다.
@@ -123,6 +132,7 @@ public class SocialLoginApplication {
 	 *   <li>state·제공자 불일치, 교환·확인 실패: oauthError=failed</li>
 	 *   <li>연결된 회원: 잠겼으면 oauthError=locked, 아니면 토큰 발급 뒤 /auth/oauth/done</li>
 	 *   <li>moa 018 연결된 회원이 탈퇴함: 유예 중이면 복구 쿠키 + /sign-in/recover, 유예가 지났으면 oauthError=purgePending</li>
+	 *   <li>moa 021 연결된 회원이 접속 차단 정지 중: oauthError=suspended(&amp;suspendedUntil=, 영구면 없음). 읽기 전용은 로그인된다</li>
 	 *   <li>연결 없음: 가입 확인에 막히면 oauthError=emailUnverified|emailInUse, 통과하면 회원을 만들지 않고
 	 *       oauth_signup 쿠키를 심어 닉네임 화면</li>
 	 *   <li>moa 010 FR-016 연결 없음: 연동할 수 있는 기본 회원의 회원 이메일이면 oauth_link 쿠키를 심어 연동 화면</li>
@@ -250,6 +260,13 @@ public class SocialLoginApplication {
 			recordFailure(linked.user().loginId(), ErrorCode.ACCOUNT_PURGE_PENDING);
 			return signInWithError("purgePending");
 		}
+		// moa 021: 접속 차단 정지. 제공자가 주인임을 확인한 뒤라 안내한다. 사유는 싣지 않는다 (specs/021-member-suspension P5, D9)
+		Optional<SuspensionDto> suspension = userSuspensionService.findActive(linked.user().id(), LocalDateTime.now())
+			.filter(found -> found.type() == SuspensionType.ACCESS_BLOCKED);
+		if (suspension.isPresent()) {
+			recordFailure(linked.user().loginId(), ErrorCode.ACCOUNT_SUSPENDED);
+			return suspendedPath(suspension.get().endsAt());
+		}
 		IssuedTokens tokens = authTokenService.issue(linked.user().toPrincipal());
 		refreshTokenTransport.write(request, response, tokens);
 		eventPublisher.publishEvent(LoginAttemptedEvent.succeeded(linked.user().loginId(), linked.user().id()));
@@ -311,6 +328,13 @@ public class SocialLoginApplication {
 
 	private static String signInWithError(String code) {
 		return SIGN_IN_PATH + "?oauthError=" + code;
+	}
+
+	/** moa 021: 접속 차단 정지 안내 주소. 끝 시각은 ISO-8601(오프셋 포함)이라 인코딩한다 (specs/021-member-suspension P5) */
+	static String suspendedPath(@Nullable LocalDateTime until) {
+		String path = signInWithError("suspended");
+		return until == null ? path
+			: path + "&suspendedUntil=" + URLEncoder.encode(String.valueOf(ApiTimes.of(until)), StandardCharsets.UTF_8);
 	}
 
 	private static String withNext(String path, String next) {

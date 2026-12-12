@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query"
 import { useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { api } from "@/api"
+import { useSuspendedText } from "@/components/suspension/suspended-text"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 
 // moa: 소셜 로그인 실패 안내 (specs/010-social-login US3, contracts 콜백 표)
@@ -14,6 +15,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 const CODES = ["failed", "locked", "disabled", "emailUnverified", "emailInUse", "purgePending"] as const
 type OAuthErrorCode = (typeof CODES)[number]
 const DELETED_BY_ADMIN = "deletedByAdmin"
+// moa 021: 연결된 회원이 접속 차단 정지 중. suspendedUntil이 없으면 영구 (specs/021-member-suspension P5, contracts 콜백 표)
+const SUSPENDED = "suspended"
 
 function isOAuthErrorCode(value: string | null): value is OAuthErrorCode {
   return value !== null && (CODES as readonly string[]).includes(value)
@@ -23,6 +26,7 @@ export function OAuthErrorAlert() {
   const code = useSearchParams().get("oauthError")
   const t = useTranslations("signIn.oauthError")
   if (code === DELETED_BY_ADMIN) return <DeletedByAdminAlert />
+  if (code === SUSPENDED) return <SuspendedAlert />
   if (!isOAuthErrorCode(code)) return null
   return (
     <Alert variant="destructive">
@@ -39,6 +43,19 @@ function DeletedByAdminAlert() {
     <Alert variant="destructive">
       <AlertDescription className="[overflow-wrap:anywhere] break-keep">
         {email ? t("deletedByAdmin", { email }) : t("deletedByAdminNoContact")}
+      </AlertDescription>
+    </Alert>
+  )
+}
+
+function SuspendedAlert() {
+  const until = useSearchParams().get("suspendedUntil")
+  const suspendedText = useSuspendedText()
+  const contact = useQuery({ queryKey: ["auth", "supportContact"], queryFn: api.v1.auth.supportContact })
+  return (
+    <Alert variant="destructive">
+      <AlertDescription className="[overflow-wrap:anywhere] break-keep">
+        {suspendedText(until, contact.data?.email)}
       </AlertDescription>
     </Alert>
   )

@@ -14,6 +14,7 @@ import com.moa.api.dto.user.UserDto;
 import com.moa.api.service.auth.LoginFailureService;
 import com.moa.api.service.auth.LoginFailureService.Attempt;
 import com.moa.api.service.user.SocialAccountService;
+import com.moa.api.service.user.UserSuspensionService;
 import com.moa.common.security.LoginAttemptedEvent;
 import com.moa.common.security.oauth.OAuthLinkPending;
 import com.moa.common.security.oauth.SocialProvider;
@@ -42,6 +43,8 @@ public class SocialLinkApplication {
 	private final AuthTokenService authTokenService;
 	private final PlatformTransactionManager transactionManager;
 	private final ApplicationEventPublisher eventPublisher;
+	// moa 021: 정지 중에는 잇지 않는다 (specs/021-member-suspension FR-009, D3, plan P6)
+	private final UserSuspensionService userSuspensionService;
 
 	/** 연동 화면에 보일 값. 이메일은 싣지 않는다 */
 	public record PendingLink(SocialProvider provider, String loginId) {
@@ -67,6 +70,8 @@ public class SocialLinkApplication {
 	 *   <li>맞으면 한 트랜잭션에서 자격·회원 이메일·점유·소셜 계정 미연결을 다시 보고 연결, 실패 기록 지움 (A015, A012)</li>
 	 *   <li>토큰 발급, 소셜 로그인 성공 이력</li>
 	 * </ol>
+	 * moa 021: 비밀번호를 맞힌 다음, 잇기 전에 정지를 본다. 접속 차단이면 A405, 읽기 전용이면 A406이고 잇지도 로그인시키지도 않는다.
+	 * 비밀번호는 맞혔으니 실패 기록은 지운다 (specs/021-member-suspension research R5, plan P6)
 	 */
 	public IssuedTokens link(Optional<OAuthLinkPending> cookie, String password) {
 		OAuthLinkPending pending = socialAccountService.requireLinkPending(cookie);
@@ -81,6 +86,15 @@ public class SocialLinkApplication {
 			// 019: 틀렸고 다섯째면 15분 잠금(A501) (R7 순서 2)
 			LocalDateTime lockedUntil = requiresNew(status -> loginFailureService.recordFailure(attempt, ex));
 			throw loginFailureService.failure(lockedUntil, ex);
+		}
+		try {
+			userSuspensionService.requireLinkable(pending.userId(), loginId, LocalDateTime.now());
+		} catch (RuntimeException ex) {
+			requiresNew(status -> {
+				loginFailureService.clear(loginId);
+				return null;
+			});
+			throw ex;
 		}
 		UserDto user;
 		try {
