@@ -67,9 +67,29 @@ export const emailSignUpSchema = z
 
 export type EmailSignUpInput = z.infer<typeof emailSignUpSchema>
 
-// moa: 소셜 계정에 아이디·비밀번호 더하기 (specs/019-basic-signup FR-025, US5-AC7~AC10). 규칙은 가입과 같고 닉네임·약관은 없다
+// moa: 소셜 계정에 아이디·비밀번호 더하기 (specs/019-basic-signup FR-025, US5-AC7~AC12). 규칙은 가입과 같고 약관은 없다
+// moa 2026-12-12: 닉네임은 "지금 닉네임 그대로"(기본)나 "새로 정하기". 새로 정할 때만 닉네임 규칙(009·010과 같다)을 본다
+export const NICKNAME_MODES = ["KEEP", "NEW"] as const
+
 export const emailCredentialsSchema = z
-  .object({ loginId: loginIdField, password: passwordField, passwordConfirm: z.string() })
+  .object({
+    loginId: loginIdField,
+    password: passwordField,
+    passwordConfirm: z.string(),
+    nicknameMode: z.enum(NICKNAME_MODES),
+    nickname: z.string(),
+  })
+  .refine((v) => v.nicknameMode === "KEEP" || v.nickname.normalize("NFC").trim().length > 0, {
+    message: "signUp.nicknameRequired",
+    path: ["nickname"],
+  })
+  .refine(
+    (v) => {
+      const nickname = v.nickname.normalize("NFC").trim()
+      return v.nicknameMode === "KEEP" || nickname.length === 0 || NICKNAME_PATTERN.test(nickname)
+    },
+    { message: "signUp.nicknameRule", path: ["nickname"] },
+  )
   .refine((v) => v.password.length === 0 || v.password.toLowerCase() !== normalizeLoginId(v.loginId), {
     message: "emailAuth.signUp.passwordSameAsLoginId",
     path: ["password"],

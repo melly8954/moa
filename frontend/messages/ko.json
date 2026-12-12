@@ -207,6 +207,15 @@
       "notice": "이 이메일로 {providers}로 가입한 계정이 이미 있어요 ({account}). 새 계정을 만들지 않고 이 계정에 아이디·비밀번호 로그인을 연동해요.",
       "notMine": "내 계정이 아니에요",
       "linked": "{providers} 계정과 연동됐어요. 이제 두 방법으로 로그인할 수 있어요",
+      "descriptionNickname": "이 계정에 로그인할 아이디와 비밀번호를 정해 주세요. 닉네임은 그대로 두거나 새로 정할 수 있고, 약관 동의는 그대로예요.",
+      "nicknameChoice": "닉네임",
+      "nicknameMode": {
+        "KEEP": "지금 닉네임 그대로",
+        "NEW": "새로 정하기"
+      },
+      "newNickname": "새 닉네임",
+      "nicknameChangeableAt": "최근에 닉네임을 바꿔서 {date}부터 새로 정할 수 있어요.",
+      "nicknameTooSoon": "아직 닉네임을 바꿀 수 없어요. 지금 닉네임 그대로로 연동해 주세요.",
       "providers": {
         "GOOGLE": "구글",
         "DISCORD": "디스코드"

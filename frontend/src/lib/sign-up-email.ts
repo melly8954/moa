@@ -9,6 +9,8 @@ export type CredentialTarget = {
   nickname: string
   nicknameTag?: string | null
   providers: ("GOOGLE" | "DISCORD")[]
+  // moa 2026-12-12: 다음에 닉네임을 바꿀 수 있는 시각(009 변경 간격). 있으면 "새로 정하기"를 끈다 (US5-AC12)
+  nicknameChangeableAt?: string | null
 }
 
 export const signUpEmail = {

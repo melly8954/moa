@@ -6,7 +6,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { useEffect, useState, useSyncExternalStore } from "react"
-import { Controller, useForm } from "react-hook-form"
+import { Controller, useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 import { api } from "@/api"
 import { NETWORK_ERROR, toApiError } from "@/api/error"
@@ -15,24 +15,44 @@ import { fetchLandingPath } from "@/components/shell/landing"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { useFieldErrorText } from "@/i18n/field-error"
 import { useErrorMessages } from "@/lib/error-messages"
+import { formatDateTime } from "@/lib/format"
 import { currentNextPath } from "@/lib/next-path"
-import { type EmailCredentialsInput, emailCredentialsSchema, normalizeLoginId } from "@/lib/schemas/email-sign-up"
+import {
+  type EmailCredentialsInput,
+  emailCredentialsSchema,
+  NICKNAME_MODES,
+  normalizeLoginId,
+} from "@/lib/schemas/email-sign-up"
 import { type CredentialTarget, signUpEmail } from "@/lib/sign-up-email"
 import { useAuthStore } from "@/stores/auth"
 
 // moa: 소셜 계정에 아이디·비밀번호 더하기 (specs/019-basic-signup FR-025, contracts/screens.md, US5-AC7~AC10)
 // 1단계에서 소셜 회원의 이메일로 코드를 맞히면 온다. 새 회원을 만들지 않고 그 계정에 아이디·비밀번호와 회원 이메일을 더한다
-// 닉네임·약관 칸은 없다(그 계정이 이미 동의했다). 권한은 email_signup 쿠키다. A502면 처음부터
+// 약관 칸은 없다(그 계정이 이미 동의했다). 권한은 email_signup 쿠키다. A502면 처음부터
 // 메뉴로 여는 화면이 아니라 프로그램으로 등록하지 않는다
-type TextField = "loginId" | "password" | "passwordConfirm"
+// moa 2026-12-12: 닉네임은 "지금 닉네임 그대로"(기본)와 "새로 정하기" 중에 고른다 (US5-AC11·AC12)
+//   새로 정하면 009 닉네임 바꾸기와 같은 규칙·태그·변경 간격이다. 서버가 아이디·비밀번호와 한 트랜잭션에서 바꾼다
+//   변경 간격이 남은 계정(nicknameChangeableAt)은 "새로 정하기"를 끄고 언제부터 바꿀 수 있는지 보인다. 서버도 B202로 막는다
+type TextField = "loginId" | "password" | "passwordConfirm" | "nickname"
 
 const SERVER_FIELD_KEYS: Record<string, { field: TextField; key: string }> = {
   loginId: { field: "loginId", key: "emailAuth.signUp.loginIdInvalid" },
   password: { field: "password", key: "emailAuth.signUp.passwordRule" },
+  nickname: { field: "nickname", key: "signUp.nicknameInvalid" },
 }
 
 // sessionStorage는 다른 탭의 바뀜을 알리지 않는다. 처음 읽은 값만 쓴다
@@ -49,6 +69,7 @@ export default function AddCredentialsPage() {
   const t = useTranslations("emailAuth.addCredentials")
   const tSignUp = useTranslations("emailAuth.signUp")
   const tAuth = useTranslations("emailAuth")
+  const tNickname = useTranslations("signUp")
   const fieldErrorText = useFieldErrorText()
   const { describeError } = useErrorMessages()
   const [formError, setFormError] = useState<string>()
@@ -57,8 +78,9 @@ export default function AddCredentialsPage() {
   const signedIn = useRedirectIfSignedIn(!done)
   const form = useForm<EmailCredentialsInput>({
     resolver: zodResolver(emailCredentialsSchema),
-    defaultValues: { loginId: "", password: "", passwordConfirm: "" },
+    defaultValues: { loginId: "", password: "", passwordConfirm: "", nicknameMode: "KEEP", nickname: "" },
   })
+  const nicknameMode = useWatch({ control: form.control, name: "nicknameMode" })
 
   const email = useSyncExternalStore(
     noSubscribe,
@@ -74,6 +96,7 @@ export default function AddCredentialsPage() {
 
   const providers = (target?.providers ?? []).map((provider) => t(`providers.${provider}`)).join("·")
   const nickname = target ? (target.nicknameTag ? `${target.nickname}#${target.nicknameTag}` : target.nickname) : ""
+  const nicknameChangeableAt = target?.nicknameChangeableAt ?? undefined
 
   const onSubmit = async (values: EmailCredentialsInput) => {
     setFormError(undefined)
@@ -82,6 +105,8 @@ export default function AddCredentialsPage() {
       const token = await api.v1.emailSignup.addCredentials({
         loginId: normalizeLoginId(values.loginId),
         password: values.password,
+        // "그대로"면 닉네임을 보내지 않는다
+        ...(values.nicknameMode === "NEW" ? { nickname: values.nickname.normalize("NFC").trim() } : {}),
       })
       setDone(true)
       signUpEmail.clear()
@@ -106,6 +131,13 @@ export default function AddCredentialsPage() {
         }
         case "B508":
           form.setError("loginId", { message: "emailAuth.signUp.loginIdTaken" })
+          return
+        case "B201":
+          form.setError("nickname", { message: "signUp.nicknameTagsExhausted" })
+          return
+        case "B202":
+          // 화면을 연 뒤 다른 곳(마이페이지)에서 닉네임을 바꿨다. 서버가 막았으므로 아무것도 바뀌지 않았다
+          form.setError("nickname", { message: "emailAuth.addCredentials.nicknameTooSoon" })
           return
         case "A502":
           // 30분이 지났거나, 그사이 그 계정에 비밀번호가 생겼거나 탈퇴·잠김이 되었다 (US5-AC10)
@@ -166,7 +198,7 @@ export default function AddCredentialsPage() {
           <CardTitle>
             <h1 className="break-keep">{t("title", { providers })}</h1>
           </CardTitle>
-          <CardDescription>{t("description")}</CardDescription>
+          <CardDescription>{t("descriptionNickname")}</CardDescription>
         </CardHeader>
         <CardContent>
           {target && (
@@ -198,6 +230,44 @@ export default function AddCredentialsPage() {
                 <FieldLabel htmlFor="verifiedEmail">{tSignUp("verifiedEmail")}</FieldLabel>
                 <Input id="verifiedEmail" value={email ?? ""} readOnly disabled className="break-all" />
               </Field>
+              <Controller
+                name="nicknameMode"
+                control={form.control}
+                render={({ field }) => (
+                  <FieldSet>
+                    <FieldLegend variant="label">{t("nicknameChoice")}</FieldLegend>
+                    <RadioGroup
+                      value={field.value}
+                      onValueChange={(value) => field.onChange(value as (typeof NICKNAME_MODES)[number])}
+                    >
+                      {NICKNAME_MODES.map((mode) => {
+                        const disabled = mode === "NEW" && !!nicknameChangeableAt
+                        return (
+                          <FieldLabel key={mode} htmlFor={`nickname-mode-${mode}`}>
+                            <Field orientation="horizontal" data-disabled={disabled}>
+                              <RadioGroupItem id={`nickname-mode-${mode}`} value={mode} disabled={disabled} />
+                              <FieldContent>
+                                <span>{t(`nicknameMode.${mode}`)}</span>
+                              </FieldContent>
+                            </Field>
+                          </FieldLabel>
+                        )
+                      })}
+                    </RadioGroup>
+                    {nicknameChangeableAt && (
+                      <FieldDescription>
+                        {t("nicknameChangeableAt", { date: formatDateTime(nicknameChangeableAt) })}
+                      </FieldDescription>
+                    )}
+                  </FieldSet>
+                )}
+              />
+              {nicknameMode === "NEW" &&
+                textField("nickname", t("newNickname"), {
+                  autoComplete: "nickname",
+                  maxLength: 12,
+                  help: tNickname("nicknameHelp"),
+                })}
               {textField("loginId", tSignUp("loginId"), {
                 autoComplete: "username",
                 maxLength: 50,

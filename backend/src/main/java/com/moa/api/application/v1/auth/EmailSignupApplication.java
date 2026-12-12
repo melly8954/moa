@@ -23,6 +23,8 @@ import com.moa.api.service.auth.EmailVerificationService.VerifyOutcome;
 import com.moa.api.service.user.EmailNormalizer;
 import com.moa.api.service.user.EmailSignupService;
 import com.moa.api.service.user.NicknameTags;
+import com.moa.api.service.user.ProfileCreationConflictException;
+import com.moa.api.service.user.ProfileService;
 import com.moa.common.security.LoginAttemptedEvent;
 import com.moa.common.security.email.EmailFlowCookies.SignupTicket;
 import com.moa.common.security.token.AuthTokenService;
@@ -47,6 +49,7 @@ public class EmailSignupApplication {
 
 	private final EmailVerificationService emailVerificationService;
 	private final EmailSignupService emailSignupService;
+	private final ProfileService profileService;
 	private final AuthTokenService authTokenService;
 	private final TransactionTemplate transactionTemplate;
 	private final ApplicationEventPublisher eventPublisher;
@@ -85,8 +88,11 @@ public class EmailSignupApplication {
 	 * 코드 확인 결과.
 	 *
 	 * @param target 아이디·비밀번호를 더할 소셜 회원. 새 가입이면 null (FR-025)
+	 * @param nicknameChangeableAt 그 회원이 다음에 닉네임을 바꿀 수 있는 시각. 지금 바꿀 수 있거나 새 가입이면 null
+	 *     (009 FR-004, 2026-12-12 US5-AC12)
 	 */
-	public record CodeVerified(SignupTicket ticket, @Nullable CredentialTarget target) {
+	public record CodeVerified(SignupTicket ticket, @Nullable CredentialTarget target,
+		@Nullable LocalDateTime nicknameChangeableAt) {
 	}
 
 	/**
@@ -100,10 +106,16 @@ public class EmailSignupApplication {
 		VerifyOutcome outcome = transactionTemplate.execute(
 			status -> emailVerificationService.verify(VerificationPurpose.SIGNUP, normalized, code));
 		Verified verified = emailVerificationService.requireVerified(outcome);
-		CredentialTarget target = transactionTemplate.execute(
-			status -> emailSignupService.requireSignupTarget(normalized).orElse(null));
-		Long userId = target == null ? null : target.userId();
-		return new CodeVerified(new SignupTicket(verified.verificationId(), normalized, userId), target);
+		CodeVerified found = transactionTemplate.execute(status -> {
+			CredentialTarget target = emailSignupService.requireSignupTarget(normalized).orElse(null);
+			Long userId = target == null ? null : target.userId();
+			// moa 2026-12-12: "새로 정하기"를 끌지 정하려고 009 변경 간격을 함께 싣는다 (US5-AC12)
+			LocalDateTime changeableAt = userId == null ? null
+				: profileService.getMyProfile(userId).nicknameChangeableAt();
+			return new CodeVerified(new SignupTicket(verified.verificationId(), normalized, userId), target,
+				changeableAt);
+		});
+		return found;
 	}
 
 	/**
@@ -140,19 +152,42 @@ public class EmailSignupApplication {
 	/**
 	 * moa 019 FR-025: 소셜 회원에 아이디·비밀번호를 더하고 로그인시킨다 (research R9 "아이디·비밀번호 더하기", US5-AC8).
 	 * 코드 한 번 쓰기와 더하기를 한 트랜잭션에서 한다. 실패하면 한 번 쓰기도 되돌아가 같은 쿠키로 다시 할 수 있다(30분 안).
+	 * <p>
+	 * moa 2026-12-12: 닉네임을 새로 정하면(US5-AC12) 009 닉네임 바꾸기({@link ProfileService#changeNickname})를 같은 트랜잭션에서
+	 * 부른다. 규칙·태그·변경 간격(B202, 이번 변경도 한 번으로 센다)이 마이페이지와 같고, 하나라도 실패하면 아이디·비밀번호도
+	 * 저장되지 않는다. 태그 충돌이면 가입({@link #signUp})과 같이 새 트랜잭션으로 처음부터 다시 한다.
 	 *
 	 * @param ticket email_signup 쿠키에서 읽은 값. 대상 회원이 없는 쿠키(새 가입)면 A502
 	 */
 	public IssuedTokens addCredentials(Optional<SignupTicket> ticket, EmailCredentialsCommand command) {
 		Optional<SignupTicket> adding = ticket.filter(found -> found.userId() != null);
 		Long verificationId = adding.map(SignupTicket::verificationId).orElse(null);
-		UserDto user = transactionTemplate.execute(status -> {
-			LocalDateTime verifiedAt = emailVerificationService.requireConsumed(verificationId,
-				VerificationPurpose.SIGNUP);
-			SignupTicket found = adding.orElseThrow();
-			return emailSignupService.addCredentials(found.userId(), found.email(), verifiedAt, command.loginId(),
-				command.password());
-		});
+		UserDto user = null;
+		for (int attempt = 1; user == null; attempt++) {
+			boolean lastAttempt = attempt >= NicknameTags.MAX_ATTEMPTS;
+			try {
+				user = transactionTemplate.execute(status -> {
+					LocalDateTime verifiedAt = emailVerificationService.requireConsumed(verificationId,
+						VerificationPurpose.SIGNUP);
+					SignupTicket found = adding.orElseThrow();
+					UserDto added = emailSignupService.addCredentials(found.userId(), found.email(), verifiedAt,
+						command.loginId(), command.password());
+					if (command.nickname() != null) {
+						profileService.changeNickname(added.id(), command.nickname(), lastAttempt);
+					}
+					return added;
+				});
+			} catch (DataIntegrityViolationException ex) {
+				if (lastAttempt || !NicknameTags.isTagConflict(ex)) {
+					throw ex;
+				}
+			} catch (ProfileCreationConflictException ex) {
+				// 프로필 행이 없는 회원(키트 경로)이면 009와 같이 다시 한다
+				if (lastAttempt) {
+					throw ex;
+				}
+			}
+		}
 		IssuedTokens tokens = authTokenService.issue(user.toPrincipal());
 		eventPublisher.publishEvent(LoginAttemptedEvent.succeeded(user.loginId(), user.id()));
 		return tokens;

@@ -3831,6 +3831,11 @@ export interface components {
             nicknameTag?: string | null;
             /** @description ADD_CREDENTIALS일 때 연결된 제공자. ACCOUNT면 빈 목록 */
             providers: "GOOGLE"[];
+            /**
+             * Format: date-time
+             * @description ADD_CREDENTIALS일 때 그 계정이 다음에 닉네임을 바꿀 수 있는 시각. 지금 바꿀 수 있으면 null (009 FR-004, 2026-12-12)
+             */
+            nicknameChangeableAt?: string | null;
         };
         /** @description 소셜 계정에 아이디·비밀번호 더하기 요청 */
         EmailCredentialsRequest: {
@@ -3844,6 +3849,11 @@ export interface components {
              * @example moa12345
              */
             password: string;
+            /**
+             * @description 새로 정할 닉네임. 없거나 공백뿐이면 지금 닉네임 그대로. 규칙은 009 닉네임 바꾸기와 같다(B202 변경 간격 포함)
+             * @example 모아
+             */
+            nickname?: string | null;
         };
         /** @description 새 비밀번호 요청 */
         PasswordResetRequest: {

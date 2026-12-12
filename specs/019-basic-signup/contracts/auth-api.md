@@ -23,7 +23,7 @@
 - 요청 `{ "email": "a@b.com", "code": "123456" }`
 - 200 + `Set-Cookie: email_signup=…; HttpOnly; SameSite=Strict; Path=/api/v1/auth/sign-up; Max-Age=1800`. 본문은 다음 화면에 따라 둘 중 하나다. 어느 쪽인지는 **코드를 맞힌 시점**의 이메일 점유 주인으로 정한다 (2026-12-04)
   - 새 가입: `{ "email": "a@b.com", "next": "ACCOUNT" }` → `/sign-up/account` (US1-AC3)
-  - 소셜 계정에 더하기: `{ "email": "a@b.com", "next": "ADD_CREDENTIALS", "nickname": "모아", "nicknameTag": "0421", "providers": ["GOOGLE"] }` → `/sign-up/add-credentials`. 쿠키에 대상 회원 id를 함께 담는다 (FR-025, US5-AC7)
+  - 소셜 계정에 더하기: `{ "email": "a@b.com", "next": "ADD_CREDENTIALS", "nickname": "모아", "nicknameTag": "0421", "providers": ["GOOGLE"], "nicknameChangeableAt": null }` → `/sign-up/add-credentials`. `nicknameChangeableAt`은 그 계정이 다음에 닉네임을 바꿀 수 있는 시각(009 변경 간격, 지금 바꿀 수 있으면 null, 2026-12-12 US5-AC12). 쿠키에 대상 회원 id를 함께 담는다 (FR-025, US5-AC7)
 - 오류: 400 `B501`(코드가 맞지 않음, 남은 횟수 `remainingAttempts`), 400 `B502`(만료), 400 `B503`(5번 틀려 못 씀), 409 `B506`(이미 가입된 이메일)·409 `B507`(다른 방식으로 가입된 이메일) — 코드를 보낸 뒤 다른 사람이 먼저 가입했거나 그 주인이 더할 수 없게 된 경우만. 점유 주인의 회원 이메일이 그 이메일이면 B506, 아니면 B507 (US5-AC5)
 
 ### `POST /api/v1/auth/sign-up` — 계정 만들기
@@ -34,10 +34,10 @@
 
 ### `POST /api/v1/auth/sign-up/credentials` — 소셜 계정에 아이디·비밀번호 더하기 (2026-12-04)
 
-- 쿠키 `email_signup`(대상 회원 있음, 코드 확인의 `next = ADD_CREDENTIALS`) 필요. 요청 `{ "loginId": "moa_user", "password": "…" }`. 닉네임·약관은 받지 않는다 (FR-025)
-- 처리 (research R9 "아이디·비밀번호 더하기"): 한 번 쓰기(R4) → 아이디·비밀번호 규칙(FR-003·FR-004) → 아이디 중복(B508) → 대상 회원 행을 잠그고 다시 확인(`USER`, 비밀번호 없음, 관리자 잠금·탈퇴 아님, 이메일 점유 주인이 그 회원) → 아이디·비밀번호 바꾸기 → 회원 이메일 저장 → 토큰 발급, 성공 이력
+- 쿠키 `email_signup`(대상 회원 있음, 코드 확인의 `next = ADD_CREDENTIALS`) 필요. 요청 `{ "loginId": "moa_user", "password": "…", "nickname": "모아" }`. `nickname`은 선택이고, 없거나 공백뿐이면 지금 닉네임 그대로다(2026-12-12, US5-AC11·AC12). 약관은 받지 않는다 (FR-025)
+- 처리 (research R9 "아이디·비밀번호 더하기"): 한 번 쓰기(R4) → 아이디·비밀번호 규칙(FR-003·FR-004) → 아이디 중복(B508) → 대상 회원 행을 잠그고 다시 확인(`USER`, 비밀번호 없음, 관리자 잠금·탈퇴 아님, 이메일 점유 주인이 그 회원) → 아이디·비밀번호 바꾸기 → 회원 이메일 저장 → (닉네임이 있으면) 009 닉네임 바꾸기(`ProfileService.changeNickname`: 규칙, 태그, 변경 간격 B202, 변경 한 번으로 셈) → 토큰 발급, 성공 이력. 토큰 발급 전까지 한 트랜잭션이라 하나라도 실패하면 모두 되돌아간다. 태그 충돌은 가입과 같이 새 트랜잭션으로 다시 한다
 - 200: `POST /sign-up`과 같은 로그인 응답(액세스 토큰 본문 + 리프레시 쿠키). 새 회원을 만들지 않으므로 201이 아니다. `email_signup` 쿠키를 지운다 (US5-AC8)
-- 오류: 401 `A502`(쿠키 없음·만료·이미 씀·대상 회원 없음, 또는 그사이 대상이 더할 수 없게 됨 — 비밀번호가 생김, 탈퇴, 관리자 잠금, 점유가 바뀜. US5-AC10), 400 `V001`(칸 오류), 409 `B508`(이미 쓰는 아이디)
+- 오류: 401 `A502`(쿠키 없음·만료·이미 씀·대상 회원 없음, 또는 그사이 대상이 더할 수 없게 됨 — 비밀번호가 생김, 탈퇴, 관리자 잠금, 점유가 바뀜. US5-AC10), 400 `V001`(칸 오류, 닉네임은 칸 `nickname`), 409 `B508`(이미 쓰는 아이디), 409 `B202`(닉네임 변경 간격이 남음), 409 `B201`(그 닉네임의 태그가 다 참)
 
 ### `DELETE /api/v1/auth/sign-up/ticket` — 가입 인증 버리기 (2026-12-05)
 
