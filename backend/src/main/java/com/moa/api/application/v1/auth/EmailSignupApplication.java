@@ -14,7 +14,6 @@ import com.moa.api.application.v1.auth.command.EmailCredentialsCommand;
 import com.moa.api.application.v1.auth.command.EmailSignUpCommand;
 import com.moa.api.dto.user.CredentialTarget;
 import com.moa.api.dto.user.UserDto;
-import com.moa.api.entity.auth.MailKind;
 import com.moa.api.entity.auth.VerificationPurpose;
 import com.moa.api.service.auth.EmailVerificationService;
 import com.moa.api.service.auth.EmailVerificationService.Requested;
@@ -22,6 +21,7 @@ import com.moa.api.service.auth.EmailVerificationService.Verified;
 import com.moa.api.service.auth.EmailVerificationService.VerifyOutcome;
 import com.moa.api.service.user.EmailNormalizer;
 import com.moa.api.service.user.EmailSignupService;
+import com.moa.api.service.user.EmailSignupService.SignupMail;
 import com.moa.api.service.user.NicknameTags;
 import com.moa.api.service.user.ProfileCreationConflictException;
 import com.moa.api.service.user.ProfileService;
@@ -72,9 +72,10 @@ public class EmailSignupApplication {
 		String normalized = EmailNormalizer.normalize(email);
 		Requested requested = transactionTemplate.execute(status -> {
 			// moa 2026-12-04: 더할 수 있는 소셜 회원의 이메일도 코드 메일이다 (FR-025, research R2 "메일 종류와 연동")
-			MailKind mailKind = emailSignupService.sendsCode(normalized) ? MailKind.CODE
-				: MailKind.ALREADY_REGISTERED;
-			return emailVerificationService.request(VerificationPurpose.SIGNUP, normalized, mailKind, null);
+			// moa 2026-12-13: 관리자가 지운 지 유예 기간 안의 회원이면 관리자 삭제 안내다 (018 US5-AC14). 응답은 같다
+			SignupMail mail = emailSignupService.signupMail(normalized);
+			return emailVerificationService.request(VerificationPurpose.SIGNUP, normalized, mail.kind(), null,
+				mail.notice());
 		});
 		return new CodeRequested(requested.expiresInSeconds(), requested.resendAfterSeconds());
 	}

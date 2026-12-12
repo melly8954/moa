@@ -169,11 +169,21 @@ public class UserAdminApplication {
 	/**
 	 * moa 018 US5: 관리자가 지운 회원을 30일 안에 복구한다 (specs/018-member-withdrawal FR-026, research R17).
 	 * 지운 행을 잠가 다시 보고, 사유를 지우고, 커밋된 뒤 복구 메일. 역할과 로그인은 돌아오지 않는다
+	 * <p>
+	 * moa 2026-12-13 (US5-AC15): unlock이면 같은 트랜잭션·같은 행 잠금 안에서 기존 잠금 해제({@link UserAdminService#unlock})도 한다.
+	 * 복구 메일은 결과대로 고른다: 잠금이 없거나 풀었으면 "로그인할 수 있다", 남았으면 "아직 로그인이 제한돼 있다"
+	 *
+	 * @param unlock 관리자 잠금도 함께 풀지
 	 */
 	@Transactional
-	public UserAdminRowDto restore(AuthPrincipal actor, Long id) {
-		UserAdminDto restored = userAdminService.restore(actor, id, LocalDateTime.now());
-		adminDeletionNoticeService.requestRestored(id, LocalDateTime.now());
+	public UserAdminRowDto restore(AuthPrincipal actor, Long id, boolean unlock) {
+		LocalDateTime now = LocalDateTime.now();
+		UserAdminDto restored = userAdminService.restore(actor, id, now);
+		if (unlock && restored.locked()) {
+			userAdminService.unlock(actor, id);
+			restored = userAdminService.get(id);
+		}
+		adminDeletionNoticeService.requestRestored(id, now, restored.locked());
 		return rowFacts(actor, List.of(restored)).getFirst().row();
 	}
 

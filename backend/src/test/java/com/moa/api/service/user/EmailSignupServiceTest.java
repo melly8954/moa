@@ -28,6 +28,7 @@ import com.moa.api.repository.writer.user.UserEmailWriter;
 import com.moa.api.repository.writer.user.UserWriter;
 import com.moa.common.exception.ErrorCode;
 import com.moa.common.exception.ServiceException;
+import com.moa.common.mail.AuthMailProperties;
 
 /**
  * 가입 때 회원 이메일 저장 규칙 (specs/019-basic-signup T022, docs/privacy.md "파기 방법" 로그 파일).
@@ -56,8 +57,10 @@ class EmailSignupServiceTest {
 		when(userReader.findByLoginId(any())).thenReturn(Optional.empty());
 		when(userWriter.save(any())).thenReturn(user);
 		// moa 2026-12-04: 더하기(FR-025) 대상 조회용 reader 두 개가 생성자에 더해졌다. 이 테스트는 쓰지 않는다
+		// moa 2026-12-13: 관리자 삭제 안내(018 US5-AC14)용 설정 두 개가 더해졌다. 이 테스트는 쓰지 않는다
 		service = new EmailSignupService(userReader, userWriter, userEmailWriter, emailClaims, memberSignupSupport,
-			passwordEncoder, mock(UserProfileReader.class), mock(UserSocialAccountReader.class));
+			passwordEncoder, mock(UserProfileReader.class), mock(UserSocialAccountReader.class),
+			new WithdrawalProperties(30), mock(AuthMailProperties.class));
 	}
 
 	@Test

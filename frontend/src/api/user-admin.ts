@@ -30,5 +30,9 @@ export const userAdminApi = {
   bulkDelete: (ids: number[], reason: string) =>
     http.post<void>(`${base}/bulk-delete`, { ids, reason }).then(() => undefined),
   // moa 018: 관리자가 지운 지 30일 안의 회원 복구 (FR-026). B401 복구할 수 없음, B508 같은 아이디의 계정이 있음
-  restore: (id: number) => http.post<AdminUser>(`${base}/${id}/restore`).then((res) => res.data),
+  // moa 2026-12-13: unlock을 주면 관리자 잠금도 같이 푼다 (018 US5-AC15). 없으면 본문 없이 예전과 같다
+  restore: (id: number, unlock?: boolean) =>
+    http
+      .post<AdminUser>(`${base}/${id}/restore`, unlock === undefined ? undefined : { unlock })
+      .then((res) => res.data),
 }

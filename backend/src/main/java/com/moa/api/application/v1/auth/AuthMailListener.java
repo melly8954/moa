@@ -33,7 +33,12 @@ public class AuthMailListener {
 	@Transactional(propagation = Propagation.REQUIRES_NEW)
 	public void onRequested(AuthMailRequested event) {
 		try {
-			authMailSender.send(event.to(), event.mail(), event.code());
+			// moa 018: 관리자 삭제 안내는 계정 알림 모양으로 보낸다 (018 US5-AC14)
+			if (event.notice() != null) {
+				authMailSender.sendNotice(event.to(), event.mail(), event.notice());
+			} else {
+				authMailSender.send(event.to(), event.mail(), event.code());
+			}
 			log.info("인증 메일을 보냈습니다. mail={}", event.mail());
 		} catch (RuntimeException ex) {
 			emailVerificationService.markSendFailed(event.verificationId());

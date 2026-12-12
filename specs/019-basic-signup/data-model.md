@@ -56,7 +56,7 @@
 | `id` | BIGINT AUTO_INCREMENT PK | | — |
 | `email_hash` | CHAR(64) NOT NULL | 정규화한 이메일의 HMAC-SHA256 (16진) | `'이메일 해시 (HMAC-SHA256; 원문 저장 안 함)'` |
 | `purpose` | VARCHAR(20) NOT NULL | 쓰임 | `'쓰임 (SIGNUP, PASSWORD_RESET)'` |
-| `mail_kind` | VARCHAR(20) NOT NULL | 보낸 메일 | `'보낸 메일 (CODE, ALREADY_REGISTERED, NONE)'` |
+| `mail_kind` | VARCHAR(20) NOT NULL | 보낸 메일 | `'보낸 메일 (CODE, ALREADY_REGISTERED, DELETED_BY_ADMIN, NONE)'` (2026-12-13 V21에서 `DELETED_BY_ADMIN`을 더함, 018 US5-AC14) |
 | `user_id` | BIGINT NULL | 재설정 대상 회원 | `'재설정 대상 회원 ID (NULL: 가입이거나 대상 없음)'` |
 | `code_hash` | CHAR(64) NOT NULL | 코드의 HMAC-SHA256. 코드를 보내지 않은 행은 무작위 코드의 해시 | `'인증 코드 해시 (HMAC-SHA256)'` |
 | `status` | VARCHAR(20) NOT NULL | 상태 | `'상태 (PENDING, VERIFIED, CONSUMED, REVOKED, LOCKED, SEND_FAILED)'` |
