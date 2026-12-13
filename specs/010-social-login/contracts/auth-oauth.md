@@ -3,7 +3,7 @@
 모든 경로는 프론트 출처에서 `src/proxy.ts`를 거쳐 백엔드로 간다 ([research.md](../research.md) R4).
 "공개"는 `PublicPaths` 빈으로 연 경로다 (공용 `SecurityConfig`는 고치지 않는다). 제공자 쪽 처리(인가 URL, 코드 교환, 신원 확인)는 키트 oauth 헬퍼로 바뀔 수 있다 (R2, 팀 확인 후 바뀔 수 있음). 아래 외부 동작은 헬퍼와 상관없이 같다.
 
-경로 변수 `{provider}`는 `google` 또는 `discord`다. 모르는 값이거나 설정이 꺼진 제공자면 A008.
+경로 변수 `{provider}`는 `google` 또는 `discord`다(2026-12-13 `naver` 더함, `022-naver-login` contracts/auth-naver.md). 모르는 값이거나 설정이 꺼진 제공자면 A008.
 
 ## 오류 코드 (`ErrorCode`에 더함, 번호는 구현 때 다시 확인)
 
@@ -95,6 +95,7 @@
 연동 화면(`/sign-in/link`)이 보일 내용 (FR-016, US6-AC1, research R15).
 
 - 200 `{ "provider": "GOOGLE", "loginId": "moa_user" }` — 쿠키가 가리키는 대상 회원의 아이디와 제공자. 이메일은 싣지 않는다
+  - 2026-12-13 `022-naver-login`: `method`(`PASSWORD`·`CODE`)와 코드 연동의 `nickname`·`tag`가 더해진다. 코드 연동은 `POST /link/verified`로 한다 (`022` contracts/auth-naver.md)
 - 400 A009 `oauth_link` 쿠키 없음·만료·위조
 
 ## POST `/api/v1/auth/oauth/link` — 공개 (연동 대기 쿠키 필요, 2026-12-04)
