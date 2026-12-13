@@ -346,7 +346,7 @@ export default function UsersPage() {
         )}
       </div>
       <DeleteReasonDialog
-        key={deletingKey}
+        key={`delete-${deletingKey}`}
         open={!!deleting}
         title={deleting?.title ?? ""}
         description={deleting?.description ?? ""}
@@ -357,7 +357,7 @@ export default function UsersPage() {
         onConfirm={confirmDelete}
       />
       <RestoreLockedDialog
-        key={restoringKey}
+        key={`restore-${restoringKey}`}
         user={restoringLocked}
         pending={restore.isPending}
         onCancel={() => setRestoringLocked(undefined)}
