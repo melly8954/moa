@@ -19,6 +19,8 @@ import com.moa.api.dto.user.SocialSignUpCheck;
 import com.moa.api.dto.user.SuspensionDto;
 import com.moa.api.dto.user.SuspensionType;
 import com.moa.api.dto.user.UserDto;
+import com.moa.api.entity.auth.VerificationPurpose;
+import com.moa.api.service.auth.EmailVerificationService;
 import com.moa.api.service.user.NicknameTags;
 import com.moa.api.service.user.SocialAccountService;
 import com.moa.api.service.user.SocialConnectService;
@@ -29,6 +31,7 @@ import com.moa.common.response.ApiTimes;
 import com.moa.common.security.LoginAttemptedEvent;
 import com.moa.common.security.oauth.OAuthConnectPending;
 import com.moa.common.security.oauth.OAuthCookies;
+import com.moa.common.security.oauth.OAuthEmailPending;
 import com.moa.common.security.oauth.OAuthIdentity;
 import com.moa.common.security.oauth.OAuthLinkPending;
 import com.moa.common.security.oauth.OAuthMode;
@@ -71,6 +74,8 @@ public class SocialLoginApplication {
 	static final String DONE_PATH = "/auth/oauth/done";
 	/** moa 018: 탈퇴한 계정 복구 화면 (specs/018-member-withdrawal research R5) */
 	static final String RECOVER_PATH = "/sign-in/recover";
+	/** moa 022: 처음 들어온 네이버의 이메일 확인 화면 (specs/022-naver-login plan P3) */
+	static final String VERIFY_EMAIL_PATH = "/sign-in/verify-email";
 	private static final String LOGIN_MODE = "login";
 	/** moa 010 US5: 계정 관리 탭의 연결 (결정 D1·D9). 020(2026-12-06): 계정 관리가 설정 화면으로 옮겨 돌아올 곳이 /settings다 */
 	private static final String LINK_MODE = "link";
@@ -91,15 +96,18 @@ public class SocialLoginApplication {
 	private final SocialConnectService socialConnectService;
 	// moa 021: 연결된 회원이 접속 차단 정지 중이면 로그인시키지 않고 안내한다 (specs/021-member-suspension FR-011, research R5)
 	private final UserSuspensionService userSuspensionService;
+	// moa 022: 네이버 가입은 moa 코드 확인 행을 가입 트랜잭션에서 한 번 쓴다 (specs/022-naver-login plan P3)
+	private final EmailVerificationService emailVerificationService;
 
 	/**
 	 * 인가 시작 (contracts "authorize", US1). state·nonce·PKCE를 만들어 oauth_state 쿠키에 담고 제공자 인가 화면 주소를 준다.
 	 *
 	 * @param mode login(기본) 또는 link. moa 010 US5: link는 연결 시작 POST가 심은 같은 제공자의 LINK oauth_state가 있어야 한다
 	 *     (없으면 계정 관리 탭 socialLink=failed). 새 state를 만들지 않고 그 state로 인가 화면에 보낸다 (결정 D9)
+	 * @param reprompt moa 022: 전에 빼고 동의한 항목(이메일)을 다시 묻는다. 재동의를 모르는 제공자는 무시한다 (US4-AC2)
 	 * @return 이동할 주소. 제공자가 없거나 꺼졌으면 /sign-in?oauthError=disabled
 	 */
-	public String authorize(String provider, String mode, String next, HttpServletRequest request,
+	public String authorize(String provider, String mode, String next, boolean reprompt, HttpServletRequest request,
 		HttpServletResponse response) {
 		Optional<OAuthProviderClient> client = providerRegistry.find(provider);
 		if (client.isEmpty()) {
@@ -122,7 +130,7 @@ public class SocialLoginApplication {
 		String verifier = OAuthSecrets.random();
 		oauthCookies.writeState(response, new OAuthState(client.get().provider(), state, nonce, verifier,
 			OAuthMode.LOGIN, OAuthNextPath.sanitize(next)));
-		return client.get().authorizationUrl(state, nonce, OAuthSecrets.codeChallenge(verifier));
+		return client.get().authorizationUrl(state, nonce, OAuthSecrets.codeChallenge(verifier), reprompt);
 	}
 
 	/**
@@ -169,7 +177,7 @@ public class SocialLoginApplication {
 			return signInWithError("failed");
 		}
 		Optional<OAuthIdentity> identity = client.get()
-			.exchange(code, saved.get().codeVerifier(), saved.get().nonce());
+			.exchange(code, state, saved.get().codeVerifier(), saved.get().nonce());
 		if (identity.isEmpty()) {
 			recordFailure(unlinkedLoginId(current, null), ErrorCode.OAUTH_FAILED);
 			return signInWithError("failed");
@@ -187,8 +195,13 @@ public class SocialLoginApplication {
 			recordFailure(deletedLoginId.get(), ErrorCode.ACCOUNT_DELETED_BY_ADMIN);
 			return signInWithError("deletedByAdmin");
 		}
-		SocialSignUpCheck check = socialAccountService.checkSignUp(identity.get());
 		String unlinked = unlinkedLoginId(current, identity.get().subject());
+		// moa 022: 이메일을 확인하지 않는 제공자(네이버)는 구글 가입 확인(A014·A015)에 넣지 않고 moa 코드 확인으로 보낸다
+		// (specs/022-naver-login plan P2·P3, contracts 콜백 표)
+		if (!current.verifiesEmail()) {
+			return unverifiedEmailCallback(identity.get(), unlinked, next, response);
+		}
+		SocialSignUpCheck check = socialAccountService.checkSignUp(identity.get());
 		return switch (check.result()) {
 			case EMAIL_UNVERIFIED -> {
 				recordFailure(unlinked, ErrorCode.SOCIAL_EMAIL_UNVERIFIED);
@@ -216,18 +229,41 @@ public class SocialLoginApplication {
 	}
 
 	/**
+	 * moa 022: 연결 없는 네이버. 이메일이 없거나 모양이 아니면 동의 안내(접속 이력 실패 A014), 있으면 이메일 확인 대기 쿠키를 심어
+	 * 이메일 확인 화면으로 보낸다. 아직 로그인 시도가 아니라 이력을 남기지 않는다 (specs/022-naver-login US1-AC2, US4-AC1)
+	 */
+	private String unverifiedEmailCallback(OAuthIdentity identity, String unlinked, String next,
+		HttpServletResponse response) {
+		Optional<String> email = SocialAccountService.usableEmail(identity.email());
+		if (email.isEmpty()) {
+			recordFailure(unlinked, ErrorCode.SOCIAL_EMAIL_UNVERIFIED);
+			return signInWithError("emailConsent") + "&provider=" + identity.provider().pathValue();
+		}
+		oauthCookies.writeEmail(response,
+			new OAuthEmailPending(identity.provider(), identity.subject(), email.get(), next));
+		return withNext(VERIFY_EMAIL_PATH, next);
+	}
+
+	/**
 	 * 닉네임·약관을 받아 가입시키고 토큰을 발급한다 (contracts "sign-up", research R5·R14).
 	 *
 	 * @param signup oauth_signup 쿠키에서 읽은 값. 없으면 A009
 	 */
 	public IssuedTokens signUp(Optional<OAuthSignup> signup, SocialSignUpCommand command) {
 		OAuthSignup pending = socialAccountService.requireSignup(signup);
+		// moa 022: 네이버는 moa 코드로 확인한 행이 있어야 하고, 가입과 같은 트랜잭션에서 한 번 쓴다(실패하면 되돌아간다)
+		socialAccountService.requireVerifiedEmail(pending);
 		UserDto user = null;
 		for (int attempt = 1; user == null; attempt++) {
 			boolean lastAttempt = attempt >= NicknameTags.MAX_ATTEMPTS;
 			try {
-				user = transactionTemplate.execute(status -> socialAccountService.signUp(pending, command.nickname(),
-					command.agreements(), lastAttempt));
+				user = transactionTemplate.execute(status -> {
+					if (pending.verificationId() != null) {
+						emailVerificationService.requireConsumed(pending.verificationId(),
+							VerificationPurpose.SOCIAL_EMAIL);
+					}
+					return socialAccountService.signUp(pending, command.nickname(), command.agreements(), lastAttempt);
+				});
 			} catch (DataIntegrityViolationException ex) {
 				if (lastAttempt || !NicknameTags.isTagConflict(ex)) {
 					throw ex;
@@ -304,7 +340,7 @@ public class SocialLoginApplication {
 			|| !saved.state().equals(state) || saved.userId() == null) {
 			return connectResult("failed", saved.provider());
 		}
-		Optional<OAuthIdentity> identity = client.get().exchange(code, saved.codeVerifier(), saved.nonce());
+		Optional<OAuthIdentity> identity = client.get().exchange(code, state, saved.codeVerifier(), saved.nonce());
 		if (identity.isEmpty()) {
 			return connectResult("failed", saved.provider());
 		}

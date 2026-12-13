@@ -25,7 +25,7 @@ type Result = (typeof RESULTS)[number]
 const QUERY_KEY = ["users", "me", "socialAccounts"]
 // 계정 칸에 늘 보이는 제공자 차례 (로그인 화면 단추와 같은 차례, specs/020-ui-foundation FR-009).
 //   서버에서 꺼진 제공자도 줄은 보이고 "지금은 연결할 수 없어요"라고 알린다 (2026-12-06 사용자 결정: 계정 칸에 소셜 계정이 늘 있어야 한다)
-const PROVIDERS = ["discord", "google"] as const
+const PROVIDERS = ["discord", "google", "naver"] as const
 
 function toProvider(pathValue: string): SocialAccountProvider {
   return pathValue.toUpperCase() as SocialAccountProvider
@@ -98,7 +98,10 @@ function SocialAccountsSection() {
             description={
               <>
                 {account
-                  ? t("connectedAs", { email: account.email })
+                  ? // moa 022: 이메일 제공에 동의하지 않은 네이버는 이메일 없이 연결된다 (specs/022-naver-login US5-AC5)
+                    account.email
+                    ? t("connectedAs", { email: account.email })
+                    : t("connected")
                   : !enabled
                     ? t("unavailable")
                     : suspended

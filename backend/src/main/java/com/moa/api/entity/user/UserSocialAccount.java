@@ -42,8 +42,15 @@ public class UserSocialAccount {
 	@Column(nullable = false)
 	private String subject;
 
-	@Column(nullable = false)
+	/** moa 022: 제공자가 이메일을 주지 않으면 NULL (네이버 계정 관리 탭 연결, specs/022-naver-login US5-AC5) */
 	private String email;
+
+	/**
+	 * moa 022: 이메일이 확인된 것인지. 구글은 제공자 인증, 네이버는 moa 코드 확인이거나 이 회원의 점유 이메일과 같을 때 참.
+	 * 거짓이면 이메일 점유·019 주인 판단·018/021 알림 주소에 쓰지 않는다 (specs/022-naver-login FR-010, data-model)
+	 */
+	@Column(name = "email_verified", nullable = false)
+	private boolean emailVerified;
 
 	@Column(name = "display_name", length = 100)
 	private String displayName;
@@ -51,8 +58,16 @@ public class UserSocialAccount {
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private LocalDateTime createdAt;
 
+	/** 제공자가 인증한 이메일(구글)의 연결 */
 	public UserSocialAccount(Long userId, SocialProvider provider, String subject, String email, String displayName,
 		LocalDateTime createdAt) {
+		this(userId, provider, subject, email, true, displayName, createdAt);
+	}
+
+	/** moa 022: 이메일 확인 여부를 정해 만든다 */
+	public UserSocialAccount(Long userId, SocialProvider provider, String subject, String email,
+		boolean emailVerified, String displayName, LocalDateTime createdAt) {
+		this.emailVerified = emailVerified;
 		this.userId = userId;
 		this.provider = provider;
 		this.subject = subject;
