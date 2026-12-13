@@ -1,0 +1,19 @@
+package com.moa.api.dto.actionhistory;
+
+/** 관리자 작업 종류 (specs/023-admin-action-history FR-001) */
+public enum AdminActionType {
+	/** 정지되지 않은 계정을 정지 */
+	SUSPEND,
+	/** 정지된 계정의 정지를 바꿈 */
+	SUSPENSION_CHANGE,
+	/** 관리자가 정지를 풂 */
+	SUSPENSION_RELEASE,
+	/** 관리자 삭제 (하나씩, 한꺼번에) */
+	ADMIN_DELETE,
+	/** 관리자가 지운 계정을 복구 */
+	RESTORE,
+	/** 잠기지 않은 계정을 잠금 */
+	LOCK,
+	/** 잠긴 계정의 잠금을 풂 */
+	UNLOCK
+}

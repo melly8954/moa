@@ -27,7 +27,7 @@
 | `created_at` | `DATETIME(6)` | N | (작업 시각. 감사 열) |
 | `updated_at` | `DATETIME(6)` | N | (감사 열) |
 
-테이블 COMMENT: `'관리자 작업 이력 (감사 열 없음: 로그성 기록, 작업자는 actor_user_id)'`
+테이블 COMMENT: `'관리자 작업 이력 (작업 시각: created_at)'` (`BaseTimeEntity`라 감사 열 이유는 적지 않는다, `docs/db.md`)
 
 - 길이: `login_id`·`name`은 `tb_user`와 같게 50, 태그는 `tb_user_profile.nickname_tag`와 같게 `CHAR(4)`, 사유는 `021`·`018` 사유와 같게 200
 - 외래 키는 걸지 않는다(`docs/db.md`). 계정 행이 파기돼도 번호는 남는다
@@ -60,7 +60,7 @@
 
 ## enum (새)
 
-- `AdminActionType`: `SUSPEND`, `SUSPENSION_CHANGE`, `SUSPENSION_RELEASE`, `ADMIN_DELETE`, `RESTORE`, `LOCK`, `UNLOCK`
+- `AdminActionType`(`api.dto.actionhistory`, 컨트롤러가 쓰므로): `SUSPEND`, `SUSPENSION_CHANGE`, `SUSPENSION_RELEASE`, `ADMIN_DELETE`, `RESTORE`, `LOCK`, `UNLOCK`
 - `RestoreLock`: `NONE`(잠금 없음), `UNLOCKED`(함께 풂), `KEPT`(그대로 둠)
 - 정지 종류·기간은 `021`의 `SuspensionType`·`SuspensionPeriod`를 그대로 쓴다
 

@@ -65,13 +65,13 @@ specs/023-admin-action-history/
 
 ```text
 backend/src/main/java/com/moa/
-├── api/entity/actionhistory/         AdminActionHistory, AdminActionType, RestoreLock          (새)
+├── api/entity/actionhistory/         AdminActionHistory                                        (새)
 ├── api/repository/jpa/actionhistory/ AdminActionHistoryRepository                              (새)
 ├── api/repository/reader/actionhistory/ AdminActionHistoryReader                               (새)
 ├── api/repository/writer/actionhistory/ AdminActionHistoryWriter                               (새)
 ├── api/service/actionhistory/        AdminActionHistoryService                                 (새)
 ├── api/service/user/                 AccountSnapshotService (새), UserSuspensionService.Suspended (변경)
-├── api/dto/actionhistory/            AdminActionRecord, AdminActionHistoryDto, 검색 조건      (새)
+├── api/dto/actionhistory/            AdminActionType, RestoreLock, AdminActionRecord, AdminActionDetails, AdminActionHistoryDto, AdminActionHistoryFilter (새)
 ├── api/dto/user/                     AccountSnapshot                                           (새)
 ├── api/application/v1/actionhistory/ AdminActionHistoryApplication                             (새)
 ├── api/application/v1/user/          UserSuspensionApplication·UserAdminApplication·MemberPurgeApplication (기록 줄)
