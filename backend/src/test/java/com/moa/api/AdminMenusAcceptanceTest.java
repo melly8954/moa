@@ -37,6 +37,7 @@ class AdminMenusAcceptanceTest extends AcceptanceTest {
 		"/api/v1/admin/code-groups",
 		"/api/v1/admin/login-histories",
 		"/api/v1/admin/purge-logs",
+		"/api/v1/admin/action-histories",
 		"/api/v1/admin/banners",
 		"/api/v1/admin/popups",
 		"/api/v1/admin/roles",
@@ -58,7 +59,7 @@ class AdminMenusAcceptanceTest extends AcceptanceTest {
 	}
 
 	@Test
-	@DisplayName("US1-AC1 관리자는 관리 메뉴 11개를 운영·마케팅·설정 묶음 아래에서 정해진 순서로 본다")
+	@DisplayName("US1-AC1 관리자는 관리 메뉴 12개를 운영·마케팅·설정 묶음 아래에서 정해진 순서로 본다")
 	void adminSeesMenusInOrder() {
 		MvcTestResult result = asAdmin(mvc.get().uri(MY_MENUS));
 
@@ -74,6 +75,7 @@ class AdminMenusAcceptanceTest extends AcceptanceTest {
 			.containsExactly("/admin/users", "/admin/notices", "/admin/faqs", "/admin/inquiries",
 				"/admin/login-histories",
 				"/admin/purge-logs",
+				"/admin/action-histories",
 				"/admin/banners", "/admin/popups",
 				"/admin/roles",
 				"/admin/menus",
@@ -81,7 +83,7 @@ class AdminMenusAcceptanceTest extends AcceptanceTest {
 	}
 
 	@Test
-	@DisplayName("US1-AC2 관리자는 관리 화면 11개의 목록을 연다")
+	@DisplayName("US1-AC2 관리자는 관리 화면 12개의 목록을 연다")
 	void adminOpensEveryList() {
 		for (String api : ADMIN_LIST_APIS) {
 			assertThat(asAdmin(mvc.get().uri(api))).as(api).hasStatus(200);
