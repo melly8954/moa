@@ -17,7 +17,8 @@ public interface UserSocialAccountRepository extends JpaRepository<UserSocialAcc
 
 	List<UserSocialAccount> findAllByUserIdIn(Collection<Long> userIds);
 
-	boolean existsByEmail(String email);
+	/** moa 022: 확인된 이메일의 연결만 본다 (specs/022-naver-login FR-010) */
+	boolean existsByEmailAndEmailVerifiedTrue(String email);
 
 	/** moa 010 US5: 이 회원의 연결 (먼저 연결한 순서, 계정 관리 탭) */
 	List<UserSocialAccount> findAllByUserIdOrderByCreatedAtAscIdAsc(Long userId);
@@ -26,5 +27,6 @@ public interface UserSocialAccountRepository extends JpaRepository<UserSocialAcc
 	Optional<UserSocialAccount> findByUserIdAndProvider(Long userId, SocialProvider provider);
 
 	/** moa 018 US5: 이 회원이 먼저 연결한 소셜 계정 (알림 메일 주소, research R15) */
-	Optional<UserSocialAccount> findFirstByUserIdAndEmailIsNotNullOrderByCreatedAtAscIdAsc(Long userId);
+	Optional<UserSocialAccount> findFirstByUserIdAndEmailIsNotNullAndEmailVerifiedTrueOrderByCreatedAtAscIdAsc(
+		Long userId);
 }

@@ -42,6 +42,8 @@ public class OAuthCookies {
 	public static final String LINK_COOKIE = "oauth_link";
 	/** moa 010 US5: 계정 관리 탭의 연결 대기 (결정 D9). 마치는 API 경로에만 보낸다 */
 	public static final String CONNECT_COOKIE = "oauth_connect";
+	/** moa 022: 처음 들어온 네이버의 이메일 확인 대기 (specs/022-naver-login plan P3) */
+	public static final String EMAIL_COOKIE = "oauth_email";
 	static final String CONNECT_PATH = "/api/v1/users/me/social-accounts";
 	static final String PATH = "/api/v1/auth/oauth";
 	static final Duration TTL = Duration.ofMinutes(10);
@@ -87,14 +89,22 @@ public class OAuthCookies {
 	}
 
 	public void writeSignup(HttpServletResponse response, OAuthSignup signup) {
+		writeSignup(response, signup, TTL);
+	}
+
+	/**
+	 * moa 022: 유효 시간을 정해 심는다. 네이버는 코드를 맞힌 뒤 019 "인증 뒤 30분"을 쓴다 (specs/022-naver-login US1-AC8)
+	 */
+	public void writeSignup(HttpServletResponse response, OAuthSignup signup, Duration ttl) {
 		String value = sign(SIGNUP_COOKIE, Jwts.claims()
 			.add("provider", signup.provider().name())
 			.add("sub", signup.subject())
 			.add("email", signup.email())
 			.add("name", signup.name())
 			.add("next", signup.next())
-			.build());
-		write(response, SIGNUP_COOKIE, value, "Strict", TTL);
+			.add("vid", signup.verificationId())
+			.build(), ttl);
+		write(response, SIGNUP_COOKIE, value, "Strict", ttl);
 	}
 
 	/** 서명·만료·용도가 맞지 않으면 빈 값 */
@@ -104,7 +114,8 @@ public class OAuthCookies {
 			claims.getSubject(),
 			claims.get("email", String.class),
 			claims.get("name", String.class),
-			claims.get("next", String.class)));
+			claims.get("next", String.class),
+			claims.get("vid", Long.class)));
 	}
 
 	public void clearSignup(HttpServletResponse response) {
@@ -120,6 +131,8 @@ public class OAuthCookies {
 			.add("name", pending.name())
 			.add("uid", pending.userId())
 			.add("next", pending.next())
+			.add("vid", pending.verificationId())
+			.add("method", pending.method().name())
 			.build());
 		write(response, LINK_COOKIE, value, "Strict", TTL);
 	}
@@ -132,7 +145,14 @@ public class OAuthCookies {
 			claims.get("email", String.class),
 			claims.get("name", String.class),
 			claims.get("uid", Long.class),
-			claims.get("next", String.class)));
+			claims.get("next", String.class),
+			claims.get("vid", Long.class),
+			linkMethod(claims.get("method", String.class))));
+	}
+
+	/** moa 022: 칸이 없는 예전 쿠키는 비밀번호 연동이다 */
+	private static OAuthLinkPending.Method linkMethod(String value) {
+		return value == null ? OAuthLinkPending.Method.PASSWORD : OAuthLinkPending.Method.valueOf(value);
 	}
 
 	public void clearLink(HttpServletResponse response) {
@@ -165,14 +185,42 @@ public class OAuthCookies {
 		write(response, CONNECT_COOKIE, "", "Strict", Duration.ZERO, CONNECT_PATH);
 	}
 
+	/** moa 022: 이메일 확인 대기. 가입 대기와 같은 10분, SameSite=Strict (specs/022-naver-login data-model) */
+	public void writeEmail(HttpServletResponse response, OAuthEmailPending pending) {
+		String value = sign(EMAIL_COOKIE, Jwts.claims()
+			.add("provider", pending.provider().name())
+			.add("sub", pending.subject())
+			.add("email", pending.email())
+			.add("next", pending.next())
+			.build());
+		write(response, EMAIL_COOKIE, value, "Strict", TTL);
+	}
+
+	/** 서명·만료·용도가 맞지 않으면 빈 값 */
+	public Optional<OAuthEmailPending> readEmail(HttpServletRequest request) {
+		return read(request, EMAIL_COOKIE, claims -> new OAuthEmailPending(
+			SocialProvider.valueOf(claims.get("provider", String.class)),
+			claims.getSubject(),
+			claims.get("email", String.class),
+			claims.get("next", String.class)));
+	}
+
+	public void clearEmail(HttpServletResponse response) {
+		write(response, EMAIL_COOKIE, "", "Strict", Duration.ZERO);
+	}
+
 	private String sign(String typ, Claims claims) {
+		return sign(typ, claims, TTL);
+	}
+
+	private String sign(String typ, Claims claims, Duration ttl) {
 		Instant now = Instant.now();
 		return Jwts.builder()
 			.claims(claims)
 			.issuer(issuer)
 			.claim(TYP, typ)
 			.issuedAt(Date.from(now))
-			.expiration(Date.from(now.plus(TTL)))
+			.expiration(Date.from(now.plus(ttl)))
 			.signWith(key)
 			.compact();
 	}

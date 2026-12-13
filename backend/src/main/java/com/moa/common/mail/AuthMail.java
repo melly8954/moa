@@ -12,6 +12,8 @@ public enum AuthMail {
 	SIGNUP_BLOCKED_DELETED_BY_ADMIN,
 	/** 비밀번호 재설정 코드 */
 	PASSWORD_RESET_CODE,
+	/** moa 022: 네이버로 처음 로그인할 때 이메일 확인 코드 (specs/022-naver-login FR-005) */
+	SOCIAL_EMAIL_CODE,
 	/** moa 018 US5: 관리자가 계정을 탈퇴 처리했다는 알림 (FR-024) */
 	ACCOUNT_DELETED_BY_ADMIN,
 	/** moa 018 US5: 관리자가 계정을 복구했다는 알림 (FR-026) */

@@ -187,8 +187,12 @@ public class EmailVerificationService {
 	 * @throws ServiceException 쿠키가 없거나, 맞힌 뒤 정한 시간이 지났거나, 이미 썼으면 가입 A502·재설정 A503
 	 */
 	public LocalDateTime requireConsumed(@Nullable Long verificationId, VerificationPurpose purpose) {
-		ErrorCode expired = purpose == VerificationPurpose.SIGNUP ? ErrorCode.EMAIL_SIGNUP_EXPIRED
-			: ErrorCode.PASSWORD_RESET_EXPIRED;
+		ErrorCode expired = switch (purpose) {
+			case SIGNUP -> ErrorCode.EMAIL_SIGNUP_EXPIRED;
+			case PASSWORD_RESET -> ErrorCode.PASSWORD_RESET_EXPIRED;
+			// moa 022: 네이버 가입·코드 연동은 010 대기 쿠키 오류와 같게 A009 (specs/022-naver-login contracts)
+			case SOCIAL_EMAIL -> ErrorCode.OAUTH_FAILED;
+		};
 		if (verificationId == null || !consume(verificationId, purpose)) {
 			throw new ServiceException(expired);
 		}
@@ -223,8 +227,12 @@ public class EmailVerificationService {
 			case NONE -> Optional.empty();
 			case ALREADY_REGISTERED -> Optional.of(AuthMail.ALREADY_REGISTERED);
 			case DELETED_BY_ADMIN -> Optional.of(AuthMail.SIGNUP_BLOCKED_DELETED_BY_ADMIN);
-			case CODE -> Optional.of(purpose == VerificationPurpose.SIGNUP ? AuthMail.SIGNUP_CODE
-				: AuthMail.PASSWORD_RESET_CODE);
+			case CODE -> Optional.of(switch (purpose) {
+				case SIGNUP -> AuthMail.SIGNUP_CODE;
+				case PASSWORD_RESET -> AuthMail.PASSWORD_RESET_CODE;
+				// moa 022: 네이버 이메일 확인 (specs/022-naver-login FR-005)
+				case SOCIAL_EMAIL -> AuthMail.SOCIAL_EMAIL_CODE;
+			});
 		};
 	}
 

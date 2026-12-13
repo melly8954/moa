@@ -21,10 +21,15 @@ public final class AuthMailTemplates {
 			case PASSWORD_RESET_CODE -> new Message("[moa] 비밀번호 재설정 인증 코드",
 				"moa 비밀번호 재설정 인증 코드입니다.\n\n" + code + "\n\n10분 안에 입력해 주세요.\n"
 					+ "요청하지 않았다면 이 메일을 무시해 주세요. 비밀번호는 바뀌지 않습니다.");
+			// moa 022: 네이버로 처음 로그인할 때 이메일 확인 (specs/022-naver-login FR-005, contracts "메일")
+			case SOCIAL_EMAIL_CODE -> new Message("[moa] 네이버 로그인 이메일 확인 코드",
+				"네이버로 moa에 처음 로그인해 이 이메일이 내 것인지 확인하는 코드입니다.\n\n" + code
+					+ "\n\n10분 안에 입력해 주세요.\n" + "요청하지 않았다면 이 메일을 무시해 주세요.");
 			case ALREADY_REGISTERED -> new Message("[moa] 이미 가입된 이메일입니다",
 				"이 이메일은 이미 moa에 가입돼 있습니다.\n\n"
 					+ "아이디·비밀번호를 잊었다면 로그인 화면의 \"아이디·비밀번호 찾기\"를 이용해 주세요.\n"
-					+ "소셜 계정(구글, 디스코드)으로 로그인해 왔다면 그 계정으로 로그인해 주세요.\n\n"
+				// moa 022: 제공자 이름을 지금 켤 수 있는 것으로 (2026-12-13, 디스코드는 아직 없다)
+					+ "소셜 계정(구글, 네이버)으로 로그인해 왔다면 그 계정으로 로그인해 주세요.\n\n"
 					+ "요청하지 않았다면 이 메일을 무시해 주세요.");
 			case SIGNUP_BLOCKED_DELETED_BY_ADMIN, ACCOUNT_DELETED_BY_ADMIN, ACCOUNT_RESTORED_BY_ADMIN,
 				ACCOUNT_RESTORED_STILL_LOCKED, ACCOUNT_SUSPENDED, ACCOUNT_SUSPENSION_RELEASED ->

@@ -5,7 +5,7 @@ import type { Role } from "./user"
 // 사용자 관리 API의 응답·요청·조건 (백엔드 user-admin 헬퍼: UserAdminResponse, UserCreateResponse 등)
 
 // moa: 소셜 로그인 제공자 (백엔드 SocialProvider, specs/010-social-login). 디스코드는 백엔드에 더할 때 함께 더한다
-export type SocialProvider = "GOOGLE"
+export type SocialProvider = "GOOGLE" | "NAVER"
 
 export type AdminUser = {
   id: number

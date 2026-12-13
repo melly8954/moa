@@ -142,6 +142,23 @@ public class UserSuspensionService {
 	}
 
 	/**
+	 * moa 022: 네이버 이메일 코드를 맞힌 사람에게 점유 주인이 정지 중인지 알린다 (specs/022-naver-login US3-AC7). 아직 로그인 시도가
+	 * 아니라(연동을 고르기 전) 접속 이력을 남기지 않는다. 연동을 고른 뒤에는 {@link #requireLinkable}로 다시 본다
+	 *
+	 * @throws ServiceException 접속 차단 정지면 A405, 읽기 전용 정지면 A406 (details는 {@link #requireLinkable}과 같다)
+	 */
+	public void requireLinkableWithoutHistory(Long userId, LocalDateTime now) {
+		Optional<UserSuspension> active = suspensionReader.find(userId).filter(suspension -> suspension.isActive(now));
+		if (active.isEmpty()) {
+			return;
+		}
+		if (active.get().getType() == SuspensionType.ACCESS_BLOCKED) {
+			throw suspended(ErrorCode.ACCOUNT_SUSPENDED, active.get().getEndsAt(), true);
+		}
+		throw suspended(ErrorCode.ACCOUNT_READ_ONLY, active.get().getEndsAt(), false);
+	}
+
+	/**
 	 * 정지한다. 이미 정지 중이면 새 정지로 바꾼다(이전 이력 REPLACED, spec D6). 행위자(이력 created_by)는 로그인한 관리자다.
 	 *
 	 * @param reason 앞뒤 공백을 뺀 사유 (요청 DTO가 2~200자를 본다)

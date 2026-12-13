@@ -108,6 +108,10 @@
   --google: #FFFFFF;
   --google-foreground: #1F1F1F;
   --google-border: #747775;
+  /* moa 022: 네이버 로그인 버튼 가이드 "화이트 배경" (흰 바탕, 검은 글자, 로고는 공식 파일). 어둡게도 같은 흰 단추 */
+  --naver: #FFFFFF;
+  --naver-foreground: #000000;
+  --naver-border: #747775;
 }
 
 .dark {
@@ -125,6 +129,10 @@
   --google: #131314;
   --google-foreground: #E3E3E3;
   --google-border: #8E918F;
+  /* moa 022: 네이버 로그인 버튼 가이드 "화이트 배경" (흰 바탕, 검은 글자, 로고는 공식 파일). 어둡게도 같은 흰 단추 */
+  --naver: #FFFFFF;
+  --naver-foreground: #000000;
+  --naver-border: #747775;
 }
 
 /* moa 020: 사용자 화면 범위 (specs/020-ui-foundation design-system.md 4.1). 밝게 값
@@ -181,6 +189,10 @@
   --google: #FFFFFF;
   --google-foreground: #1F1F1F;
   --google-border: #747775;
+  /* moa 022: 네이버 로그인 버튼 가이드 "화이트 배경" (흰 바탕, 검은 글자, 로고는 공식 파일). 어둡게도 같은 흰 단추 */
+  --naver: #FFFFFF;
+  --naver-foreground: #000000;
+  --naver-border: #747775;
 }
 
 /* moa 020: 사용자 화면 범위의 어둡게 값. 순수 검정 없이 흑연색 단계로 층을 나눈다
@@ -234,4 +246,8 @@
   --google: #131314;
   --google-foreground: #E3E3E3;
   --google-border: #8E918F;
+  /* moa 022: 네이버 로그인 버튼 가이드 "화이트 배경" (흰 바탕, 검은 글자, 로고는 공식 파일). 어둡게도 같은 흰 단추 */
+  --naver: #FFFFFF;
+  --naver-foreground: #000000;
+  --naver-border: #747775;
 }

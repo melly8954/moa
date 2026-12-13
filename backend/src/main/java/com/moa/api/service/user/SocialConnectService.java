@@ -100,6 +100,13 @@ public class SocialConnectService {
 	 */
 	public ConnectCheck preview(Long userId, OAuthIdentity identity) {
 		String email = EmailNormalizer.normalize(identity.email());
+		// moa 022: 이메일을 확인하지 않는 제공자(네이버)는 이메일 확인·중복을 보지 않는다. 연결해도 점유하지 않는다
+		// (specs/022-naver-login US5-AC2·AC4·AC5, plan P5)
+		if (!identity.provider().verifiesEmail()) {
+			boolean inUse = userSocialAccountReader.findByProviderAndSubject(identity.provider(), identity.subject())
+				.isPresent();
+			return new ConnectCheck(inUse ? ConnectCheck.Result.IN_USE : ConnectCheck.Result.OK, email);
+		}
 		if (email == null || !identity.emailVerified()) {
 			return new ConnectCheck(ConnectCheck.Result.EMAIL_UNVERIFIED, null);
 		}
@@ -137,11 +144,14 @@ public class SocialConnectService {
 		if (userSocialAccountReader.findByProviderAndSubject(pending.provider(), pending.subject()).isPresent()) {
 			throw new ServiceException(ErrorCode.SOCIAL_ACCOUNT_IN_USE);
 		}
+		LocalDateTime now = LocalDateTime.now();
+		if (!pending.provider().verifiesEmail()) {
+			return connectUnverified(userId, pending, now);
+		}
 		Optional<EmailClaims.Owner> owner = emailClaims.ownerOf(pending.email());
 		if (owner.isPresent() && !owner.get().userId().equals(userId)) {
 			throw new ServiceException(ErrorCode.SOCIAL_EMAIL_IN_USE);
 		}
-		LocalDateTime now = LocalDateTime.now();
 		UserSocialAccount saved = save(new UserSocialAccount(userId, pending.provider(), pending.subject(),
 			pending.email(), pending.name(), now));
 		// 점유가 없으면 이 회원이 잡는다. 같은 순간 다른 가입이 먼저 잡았으면 연결도 되돌린다 (A015)
@@ -172,12 +182,27 @@ public class SocialConnectService {
 		userSocialAccountWriter.delete(target.get());
 		boolean memberEmail = userEmailReader.findByUserId(userId).map(UserEmail::getEmail)
 			.filter(found -> found.equals(email)).isPresent();
+		// moa 022: 확인된 이메일의 연결만 점유를 붙잡는다. 확인되지 않은 행은 점유하지 않았으니 풀지도 않는다 (FR-010)
 		boolean otherLink = all.stream()
 			.filter(account -> !account.getId().equals(target.get().getId()))
+			.filter(UserSocialAccount::isEmailVerified)
 			.anyMatch(account -> email != null && email.equals(account.getEmail()));
-		if (email != null && !memberEmail && !otherLink) {
+		if (email != null && target.get().isEmailVerified() && !memberEmail && !otherLink) {
 			emailClaims.release(userId, email);
 		}
+	}
+
+	/**
+	 * moa 022: 이메일을 확인하지 않는 제공자의 연결. 이메일을 점유하지 않고, 그 이메일이 이 회원의 점유 이메일이면 확인된 것으로 둔다.
+	 * 이메일이 없어도 연결한다 (specs/022-naver-login US5-AC2·AC4·AC5, plan P5)
+	 */
+	private SocialAccountDto connectUnverified(Long userId, OAuthConnectPending pending, LocalDateTime now) {
+		String email = pending.email();
+		boolean verified = email != null
+			&& emailClaims.ownerOf(email).map(owner -> owner.userId().equals(userId)).orElse(false);
+		UserSocialAccount saved = save(new UserSocialAccount(userId, pending.provider(), pending.subject(), email,
+			verified, pending.name(), now));
+		return new SocialAccountDto(saved.getProvider(), saved.getEmail(), saved.getCreatedAt());
 	}
 
 	private UserSocialAccount save(UserSocialAccount account) {

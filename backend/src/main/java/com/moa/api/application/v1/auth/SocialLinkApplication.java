@@ -3,6 +3,7 @@ package com.moa.api.application.v1.auth;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -10,7 +11,10 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import com.moa.api.dto.user.CodeLinkTarget;
 import com.moa.api.dto.user.UserDto;
+import com.moa.api.entity.auth.VerificationPurpose;
+import com.moa.api.service.auth.EmailVerificationService;
 import com.moa.api.service.auth.LoginFailureService;
 import com.moa.api.service.auth.LoginFailureService.Attempt;
 import com.moa.api.service.user.SocialAccountService;
@@ -45,9 +49,19 @@ public class SocialLinkApplication {
 	private final ApplicationEventPublisher eventPublisher;
 	// moa 021: 정지 중에는 잇지 않는다 (specs/021-member-suspension FR-009, D3, plan P6)
 	private final UserSuspensionService userSuspensionService;
+	// moa 022: 코드 연동은 네이버 이메일 확인 행을 연결과 같은 트랜잭션에서 한 번 쓴다 (specs/022-naver-login plan P4)
+	private final EmailVerificationService emailVerificationService;
 
-	/** 연동 화면에 보일 값. 이메일은 싣지 않는다 */
-	public record PendingLink(SocialProvider provider, String loginId) {
+	/**
+	 * 연동 화면에 보일 값. 이메일은 싣지 않는다
+	 *
+	 * @param method moa 022: 본인 확인 방법
+	 * @param loginId 비밀번호 연동의 대상 아이디. 코드 연동은 null
+	 * @param nickname moa 022: 코드 연동의 대상 닉네임. 비밀번호 연동은 null
+	 * @param nicknameTag moa 022: 코드 연동의 대상 닉네임 태그
+	 */
+	public record PendingLink(SocialProvider provider, OAuthLinkPending.Method method, @Nullable String loginId,
+		@Nullable String nickname, @Nullable String nicknameTag) {
 	}
 
 	/**
@@ -57,8 +71,14 @@ public class SocialLinkApplication {
 	 */
 	public PendingLink pending(Optional<OAuthLinkPending> cookie) {
 		OAuthLinkPending pending = socialAccountService.requireLinkPending(cookie);
+		if (pending.method() == OAuthLinkPending.Method.CODE) {
+			CodeLinkTarget target = socialAccountService.requireCodeLinkTarget(pending.userId(), pending.provider(),
+				pending.email());
+			return new PendingLink(pending.provider(), pending.method(), null, target.nickname(),
+				target.nicknameTag());
+		}
 		String loginId = socialAccountService.requireLinkTarget(pending.userId(), pending.email());
-		return new PendingLink(pending.provider(), loginId);
+		return new PendingLink(pending.provider(), pending.method(), loginId, null, null);
 	}
 
 	/**
@@ -74,7 +94,8 @@ public class SocialLinkApplication {
 	 * 비밀번호는 맞혔으니 실패 기록은 지운다 (specs/021-member-suspension research R5, plan P6)
 	 */
 	public IssuedTokens link(Optional<OAuthLinkPending> cookie, String password) {
-		OAuthLinkPending pending = socialAccountService.requireLinkPending(cookie);
+		// moa 022: 코드 연동 쿠키는 받지 않는다 (A009, specs/022-naver-login plan P4)
+		OAuthLinkPending pending = socialAccountService.requireLinkPending(cookie, OAuthLinkPending.Method.PASSWORD);
 		String loginId = socialAccountService.requireLinkTarget(pending.userId(), pending.email());
 
 		// 019: 비밀번호를 보기 전에 시도를 세고 커밋한다. 잠금 중이면 A501 (019 research R6·R7 순서 1)
@@ -112,6 +133,31 @@ public class SocialLinkApplication {
 			});
 			throw ex;
 		}
+		IssuedTokens tokens = authTokenService.issue(user.toPrincipal());
+		eventPublisher.publishEvent(LoginAttemptedEvent.succeeded(user.loginId(), user.id()));
+		return tokens;
+	}
+
+	/**
+	 * moa 022: 이메일 코드로 확인한 연동 (specs/022-naver-login US3-AC3·AC7·AC8, contracts "POST /link/verified").
+	 * <ol>
+	 *   <li>쿠키(method CODE, 확인 행)와 대상 자격 (A009, A015)</li>
+	 *   <li>정지 (A405 접속 이력 실패, A406). 연동을 고른 지금이 로그인 시도다</li>
+	 *   <li>한 트랜잭션에서 확인 행 한 번 쓰기(이미 썼으면 A009)와 연결(A015, A012). 실패하면 한 번 쓰기도 되돌아간다</li>
+	 *   <li>토큰 발급, 소셜 로그인 성공 이력</li>
+	 * </ol>
+	 * 비밀번호를 보지 않아 019 임시 잠금은 쓰지 않는다
+	 */
+	public IssuedTokens linkVerified(Optional<OAuthLinkPending> cookie) {
+		OAuthLinkPending pending = socialAccountService.requireLinkPending(cookie, OAuthLinkPending.Method.CODE);
+		CodeLinkTarget target = socialAccountService.requireCodeLinkTarget(pending.userId(), pending.provider(),
+			pending.email());
+		userSuspensionService.requireLinkable(target.userId(), target.loginId(), LocalDateTime.now());
+		UserDto user = requiresNew(status -> {
+			emailVerificationService.requireConsumed(pending.verificationId(), VerificationPurpose.SOCIAL_EMAIL);
+			return socialAccountService.linkVerified(pending.userId(), pending.provider(), pending.subject(),
+				pending.email(), pending.name());
+		});
 		IssuedTokens tokens = authTokenService.issue(user.toPrincipal());
 		eventPublisher.publishEvent(LoginAttemptedEvent.succeeded(user.loginId(), user.id()));
 		return tokens;
