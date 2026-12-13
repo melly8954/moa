@@ -144,7 +144,7 @@ description: "Task list for 023-admin-action-history"
 - [X] T047 [P] [US5] backend/src/test/java/com/moa/api/scheduler/AdminActionHistoryCleanerTest.java 단위 테스트: 설정 이름·기본값(`retention-days` 365, `cleanup-cron` `0 55 4 * * *`, `cleanup-zone` `Asia/Seoul`)과 Application에 보관 일수를 넘기는지
 - [X] T048 [P] [US1] backend/src/test/java/com/moa/api/service/actionhistory/AdminActionHistoryServiceTest.java 단위 테스트: 작업 종류별로 채우는 칸이 data-model.md 표와 같고 나머지는 null(US1-AC1~AC9의 세부 규칙 보조)
 - [X] T049 [P] frontend/tests/unit/admin-action-histories.dom.test.tsx: `"US3-AC1 …"`(칸과 세부 글), `"US3-AC6 …"`("파기된 계정", 사유 "-"), `"US4-AC1 …"`(드로어 링크 주소에 targetUserId·targetLabel·1년 기간, 목록 화면 칩과 칩 지우기), `"US4-AC2 …"`(권한 없으면 드로어에 링크 없음). input-otp 등 jsdom 보완이 필요하면 기존 테스트 방식을 따른다
-- [ ] T050 [P] 메뉴·권한 목록을 단언하는 기존 테스트(backend/src/test/java/com/moa/api/AdminMenusAcceptanceTest.java, AdminRolesAcceptanceTest.java, frontend/e2e의 운영 메뉴 확인)를 T037로 `001`·`003` 스펙을 먼저 고친 뒤 "작업 이력"을 파기 이력 다음에 더해 맞춘다(원칙 V)
+- [X] T050 [P] 메뉴·권한 목록을 단언하는 기존 테스트(backend/src/test/java/com/moa/api/AdminMenusAcceptanceTest.java, AdminRolesAcceptanceTest.java, frontend/e2e의 운영 메뉴 확인)를 T037로 `001`·`003` 스펙을 먼저 고친 뒤 "작업 이력"을 파기 이력 다음에 더해 맞춘다(원칙 V)
 - [ ] T051 backend/에서 `./gradlew spotlessApply`, `./gradlew build`, frontend/에서 `npm run format`, `npm run check`. dev를 병합해 T001 번호를 정하고 `bash scripts/check-migration-numbers.sh`, `bootRun`으로 한 번 띄워 Flyway·`ddl-auto: validate` 통과를 본다(`docs/db.md`). dbTest·e2e는 로컬에서 돌리지 않는다(`CLAUDE.md`)
 - [ ] T052 quickstart.md를 사람이 직접 한다. 시험 계정 비밀번호가 필요하므로 에이전트는 하지 않는다(원칙 VI)
 
