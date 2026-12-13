@@ -101,7 +101,7 @@ class NaverLoginAcceptanceTest extends SuspensionAcceptanceSupport {
 		MvcTestResult requested = requestCode(email);
 		assertThat(requested).hasStatus(202);
 		assertThat(requested).bodyJson().extractingPath("$.expiresInSeconds").isEqualTo(600);
-		OutboxMail mail = waitForMail(NEW_EMAIL);
+		OutboxMail mail = waitForMail(NEW_EMAIL, AuthMail.SOCIAL_EMAIL_CODE);
 		assertThat(mail.mail()).isEqualTo(AuthMail.SOCIAL_EMAIL_CODE);
 		assertThat(mail.code()).matches("\\d{6}");
 		assertThat(memberCount()).isEqualTo(members);
@@ -115,7 +115,7 @@ class NaverLoginAcceptanceTest extends SuspensionAcceptanceSupport {
 		Cookie email = emailCookie(callback("code-1", SUBJECT, NEW_EMAIL, null));
 		requestCode(email);
 
-		MvcTestResult verified = verifyCode(email, waitForMail(NEW_EMAIL).code());
+		MvcTestResult verified = verifyCode(email, waitForMail(NEW_EMAIL, AuthMail.SOCIAL_EMAIL_CODE).code());
 
 		assertThat(verified).hasStatus(200);
 		assertThat(verified).bodyJson().extractingPath("$.next").isEqualTo("SIGN_UP");
@@ -147,7 +147,7 @@ class NaverLoginAcceptanceTest extends SuspensionAcceptanceSupport {
 	void wrongAndExpiredCodes() {
 		Cookie email = emailCookie(callback("code-1", SUBJECT, NEW_EMAIL, null));
 		requestCode(email);
-		String code = waitForMail(NEW_EMAIL).code();
+		String code = waitForMail(NEW_EMAIL, AuthMail.SOCIAL_EMAIL_CODE).code();
 		String wrong = code.equals("000000") ? "111111" : "000000";
 
 		for (int attempt = 1; attempt <= 4; attempt++) {
@@ -161,7 +161,7 @@ class NaverLoginAcceptanceTest extends SuspensionAcceptanceSupport {
 		passResendInterval();
 		outbox().clear();
 		requestCode(email);
-		String second = waitForMail(NEW_EMAIL).code();
+		String second = waitForMail(NEW_EMAIL, AuthMail.SOCIAL_EMAIL_CODE).code();
 		jdbcTemplate.update("update tb_email_verification set expires_at = date_sub(now(), interval 1 second)");
 		MvcTestResult expired = verifyCode(email, second);
 
@@ -175,7 +175,7 @@ class NaverLoginAcceptanceTest extends SuspensionAcceptanceSupport {
 	void resendLimitsAreSharedWith019() {
 		Cookie email = emailCookie(callback("code-1", SUBJECT, NEW_EMAIL, null));
 		assertThat(requestCode(email)).hasStatus(202);
-		waitForMail(NEW_EMAIL);
+		waitForMail(NEW_EMAIL, AuthMail.SOCIAL_EMAIL_CODE);
 
 		MvcTestResult tooSoon = requestCode(email);
 
@@ -672,7 +672,8 @@ class NaverLoginAcceptanceTest extends SuspensionAcceptanceSupport {
 		callback("code-again", SUBJECT, NEW_EMAIL, null);
 		callback("code-none", "naver-subject-0002", null, null);
 
-		MvcTestResult failures = mvc.get().uri("/api/v1/admin/login-histories?loginId=naver:")
+		MvcTestResult failures = mvc.get().uri("/api/v1/admin/login-histories?loginId={loginId}",
+			"naver:" + "naver-subject-0002".substring(0, 8))
 			.header(HttpHeaders.AUTHORIZATION, admin).exchange();
 
 		assertThat(failures).hasStatus(200).bodyJson().extractingPath("$.content[0].success").isEqualTo(false);
@@ -739,11 +740,28 @@ class NaverLoginAcceptanceTest extends SuspensionAcceptanceSupport {
 			.content("{\"code\":\"" + code + "\"}").exchange();
 	}
 
+	/**
+	 * 그 주소로 온 메일 중 종류까지 맞는 가장 최근 메일을 기다린다. 준비 단계의 관리자 삭제·정지 알림 메일이 먼저 와 있어도
+	 * 코드 메일을 집는다 (waitForMail(to)는 종류를 보지 않는다)
+	 */
+	private OutboxMail waitForMail(String to, AuthMail kind) {
+		long deadline = System.currentTimeMillis() + MAIL_WAIT_MILLIS;
+		while (System.currentTimeMillis() < deadline) {
+			for (OutboxMail mail : outbox().mails()) {
+				if (mail.to().equals(to) && mail.mail() == kind) {
+					return mail;
+				}
+			}
+			pauseMillis(20);
+		}
+		throw new AssertionError(kind + " 메일이 오지 않았습니다");
+	}
+
 	/** 콜백 → 코드 받기 → 맞는 코드 확인까지 한 응답 */
 	private MvcTestResult verifiedCodeFor(String subject, String email) {
 		Cookie pending = emailCookie(callback("code-" + subject, subject, email, null));
 		assertThat(requestCode(pending)).hasStatus(202);
-		return verifyCode(pending, waitForMail(email).code());
+		return verifyCode(pending, waitForMail(email, AuthMail.SOCIAL_EMAIL_CODE).code());
 	}
 
 	/** 코드를 맞혀 받은 가입 대기 쿠키 */
@@ -780,7 +798,7 @@ class NaverLoginAcceptanceTest extends SuspensionAcceptanceSupport {
 	private MvcTestResult signupCodeVerified(String email) {
 		assertThat(mvc.post().uri(EMAIL_SIGNUP_CODES).contentType(MediaType.APPLICATION_JSON)
 			.content("{\"email\":\"" + email + "\"}").exchange()).hasStatus(202);
-		String code = waitForMail(email).code();
+		String code = waitForMail(email, AuthMail.SIGNUP_CODE).code();
 		return mvc.post().uri(EMAIL_SIGNUP_CODES + "/verify").contentType(MediaType.APPLICATION_JSON)
 			.content("{\"email\":\"" + email + "\",\"code\":\"" + code + "\"}").exchange();
 	}
