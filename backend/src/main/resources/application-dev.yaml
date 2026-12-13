@@ -1,6 +1,6 @@
 # 개발 서버 (팀 공용, gitflow develop). 운영과 같은 방식으로 띄우되 확인 편의를 조금 연다
 # - Swagger: 기본으로 켠다 (SWAGGER_ENABLED=false로 끈다)
-# - 로그: 콘솔은 사람이 읽는 텍스트. LOG_FILE을 주면 날짜별 파일도 쓴다 (30일·1GB를 넘으면 지운다)
+# - 로그: 콘솔은 사람이 읽는 텍스트. 파일도 LOG_PATH(기본 ./logs)에 날짜별로 쓴다 (90일·3GB를 넘으면 지운다)
 # 시작 가드: 비밀키·로컬 계정 SQL·docker compose는 막고, 나머지 운영 기준(쿠키 secure, CORS 등)은 경고만 낸다
 spring:
   config:
@@ -16,22 +16,10 @@ springdoc:
 logging:
   file:
     name: ${LOG_FILE:}
-  logback:
-    rollingpolicy:
-      max-file-size: 100MB
-      max-history: 30
-      total-size-cap: 1GB
-      clean-history-on-start: true
----
-# moa: 서버 로그 파일 보관 (2026-12-14 팀 결정, docs/privacy.md "로그 파일"). 위 키트 설정에 덧붙여 덮는다
-# - 파일을 늘 쓴다: <LOG_PATH>/spring.log (기본 ./logs, 실행 폴더 기준). LOG_FILE(키트)을 주면 그 파일이 우선한다
-# - 날짜가 바뀌거나 100MB를 넘으면 나눈다. 90일이 지나거나 전체가 3GB를 넘으면 오래된 것부터 지운다
-#   (키트의 하루 몫 약 33MB(1GB/30일)를 90일로 늘린 값)
-# - LOG_PATH를 빈 값으로 주면 시작 가드가 막는다 (LogFileGuardRule)
-logging:
-  file:
     path: ${LOG_PATH:./logs}
   logback:
     rollingpolicy:
+      max-file-size: 100MB
       max-history: 90
       total-size-cap: 3GB
+      clean-history-on-start: true
