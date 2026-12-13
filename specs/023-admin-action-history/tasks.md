@@ -80,14 +80,14 @@ description: "Task list for 023-admin-action-history"
 
 **Independent Test**: 기록을 넣고 권한별로 화면과 `GET /api/v1/admin/action-histories`를 본다
 
-- [ ] T022 [P] [US3] …/moa/api/permission/AdminActionHistoryPermissions.java(`PermissionSource`, `@Component`): `READ = "ADMIN_ACTION_HISTORY_READ"`, 정의 `("ADMIN_ACTION_HISTORY_READ", "작업 이력 조회", "작업 이력")`. `PurgeLogPermissions` 모양
-- [ ] T023 [P] [US3] …/moa/api/screen/AdminActionHistoryScreens.java(`ScreenSource`, `@Component`, `@Order(46)`): `ScreenDefinition.admin("ADMIN_ACTION_HISTORIES", "작업 이력", "/admin/action-histories", AdminActionHistoryPermissions.READ)`
-- [ ] T024 [P] [US3] …/moa/api/dto/actionhistory/AdminActionHistoryDto.java, AdminActionHistoryQuery.java(조건: from, to, actionType, actorLoginId, targetLoginId, targetUserId)
-- [ ] T025 [US3] …/moa/api/application/v1/actionhistory/AdminActionHistoryApplication.java: `@Transactional(readOnly = true) getPage(query, pageable)`
-- [ ] T026 [US3] …/moa/api/controller/v1/admin/actionhistory/ApiAdminActionHistoryController.java와 요청·응답 DTO(AdminActionHistorySearchRequest, AdminActionHistoryListResponse): `@RequirePermission(AdminActionHistoryPermissions.READ)`, `GET /api/v1/admin/action-histories`, `page` `@Min(0)` 기본 0, `size` `@Min(1) @Max(100)` 기본 20, `from`이 `to`보다 늦으면 V001. 응답 모양은 contracts/admin-action-histories.md 그대로(`actor`, `target`, `details` 묶음, 지운 값은 null). GET 말고는 두지 않는다
-- [ ] T027 [P] [US3] frontend/src/types/admin-action-history.ts(새 파일, 응답·조건 타입), frontend/src/api/admin-action-history.ts(새 파일, `getPage`), frontend/src/api/index.ts에 import 1줄·항목 1줄(공용, 추가만)
-- [ ] T028 [US3] frontend/src/app/(admin)/admin/action-histories/page.tsx(새 파일): `purge-logs/page.tsx` 모양. `useListSearch({ defaults: { from: "", to: "", actionType: "", actorLoginId: "", targetLoginId: "", targetUserId: "", targetLabel: "" } })`, `PeriodFilter`, 작업 종류 `ChoiceFilter`, 아이디 칸 둘, 칸·세부 글·"파기된 계정"·"-"는 contracts 화면 절 그대로. 머리 설명(FR-015)의 "사용자 관리"는 `/admin/users` 링크. `targetLabel`은 API에 보내지 않는다
-- [ ] T029 [US3] frontend/messages/ko.json에 `adminActionHistory` 묶음(제목, 설명, 칸 이름, 작업 종류 7개, 정지 종류·기간, 잠금 처리 3개, "파기된 계정", 칩 "대상 계정: {label}")을 더한다(공용, 추가만)
+- [X] T022 [P] [US3] …/moa/api/permission/AdminActionHistoryPermissions.java(`PermissionSource`, `@Component`): `READ = "ADMIN_ACTION_HISTORY_READ"`, 정의 `("ADMIN_ACTION_HISTORY_READ", "작업 이력 조회", "작업 이력")`. `PurgeLogPermissions` 모양
+- [X] T023 [P] [US3] …/moa/api/screen/AdminActionHistoryScreens.java(`ScreenSource`, `@Component`, `@Order(46)`): `ScreenDefinition.admin("ADMIN_ACTION_HISTORIES", "작업 이력", "/admin/action-histories", AdminActionHistoryPermissions.READ)`
+- [X] T024 [P] [US3] …/moa/api/dto/actionhistory/AdminActionHistoryDto.java, AdminActionHistoryFilter.java(Service 조건), …/application/v1/actionhistory/query/AdminActionHistoryQuery.java(조건: from, to, actionType, actorLoginId, targetLoginId, targetUserId. `PurgeLogQuery` 자리)
+- [X] T025 [US3] …/moa/api/application/v1/actionhistory/AdminActionHistoryApplication.java: `@Transactional(readOnly = true) getPage(query, pageable)`
+- [X] T026 [US3] …/moa/api/controller/v1/admin/actionhistory/ApiAdminActionHistoryController.java와 요청·응답 DTO(AdminActionHistorySearchRequest, AdminActionHistoryListResponse): `@RequirePermission(AdminActionHistoryPermissions.READ)`, `GET /api/v1/admin/action-histories`, `page` `@Min(0)` 기본 0, `size` `@Min(1) @Max(100)` 기본 20, `from`이 `to`보다 늦으면 V001. 응답 모양은 contracts/admin-action-histories.md 그대로(`actor`, `target`, `details` 묶음, 지운 값은 null). GET 말고는 두지 않는다
+- [X] T027 [P] [US3] frontend/src/types/admin-action-history.ts(새 파일, 응답·조건 타입), frontend/src/api/admin-action-history.ts(새 파일, `getPage`), frontend/src/api/index.ts에 import 1줄·항목 1줄(공용, 추가만)
+- [X] T028 [US3] frontend/src/app/(admin)/admin/action-histories/page.tsx(새 파일): `purge-logs/page.tsx` 모양. `useListSearch({ defaults: { from: "", to: "", actionType: "", actorLoginId: "", targetLoginId: "", targetUserId: "", targetLabel: "" } })`, `PeriodFilter`, 작업 종류 `SelectFilter`(선택지 7개라 키트 규칙대로 선택 상자), 아이디 칸 둘(`KeywordFilter`), 칸·세부 글·"파기된 계정"·"-"는 contracts 화면 절 그대로. 머리 설명(FR-015)의 "사용자 관리"는 `/admin/users` 링크. `targetLabel`은 API에 보내지 않는다
+- [X] T029 [US3] frontend/messages/ko.json에 `adminActionHistory` 묶음(제목, 설명, 칸 이름, 작업 종류 7개, 정지 종류·기간, 잠금 처리 3개, "파기된 계정", 칩 "대상 계정: {label}")을 더한다(공용, 추가만)
 
 **Checkpoint**: US3-AC1~AC6을 화면과 API로 볼 수 있다
 

@@ -607,7 +607,8 @@
       "MEMBER": "회원",
       "INQUIRY": "1:1 문의",
       "EMAIL_VERIFICATION": "이메일 인증 코드",
-      "LOGIN_FAILURE": "로그인 실패 기록"
+      "LOGIN_FAILURE": "로그인 실패 기록",
+      "ADMIN_ACTION_HISTORY": "관리자 작업 이력"
     },
     "methods": {
       "ROW_DELETE": "행 삭제",
@@ -616,6 +617,54 @@
     "actors": {
       "SCHEDULER": "정리기",
       "PERSON": "사람"
+    }
+  },
+  "adminActionHistory": {
+    "title": "작업 이력",
+    "description": "관리자가 계정에 한 정지·삭제·복구·잠금을 1년 동안 보여요. 고치거나 지울 수 없어요. 회원의 정지 이력은 <link>사용자 관리</link>에서 봐요.",
+    "period": "기간",
+    "createdAt": "작업 시각",
+    "actionType": "작업 종류",
+    "target": "대상 계정",
+    "actor": "작업자",
+    "reason": "사유",
+    "details": "세부",
+    "actorLoginId": "작업자 아이디",
+    "targetLoginId": "대상 아이디",
+    "loginIdPlaceholder": "아이디 전체",
+    "targetAccount": "대상 계정",
+    "targetChip": "대상 계정: {label}",
+    "clearTarget": "대상 계정 조건 지우기",
+    "purgedAccount": "파기된 계정",
+    "actionTypes": {
+      "SUSPEND": "정지",
+      "SUSPENSION_CHANGE": "정지 변경",
+      "SUSPENSION_RELEASE": "정지 해제",
+      "ADMIN_DELETE": "관리자 삭제",
+      "RESTORE": "복구",
+      "LOCK": "잠금",
+      "UNLOCK": "잠금 해제"
+    },
+    "suspensionTypes": {
+      "READ_ONLY": "읽기 전용",
+      "ACCESS_BLOCKED": "접속 차단"
+    },
+    "suspensionPeriods": {
+      "DAYS_1": "1일",
+      "DAYS_3": "3일",
+      "DAYS_7": "7일",
+      "DAYS_30": "30일",
+      "PERMANENT": "영구"
+    },
+    "restoreLocks": {
+      "NONE": "잠금 없음",
+      "UNLOCKED": "잠금도 함께 풂",
+      "KEPT": "잠금은 그대로 둠"
+    },
+    "detail": {
+      "suspendUntil": "{suspension} · {endsAt}까지",
+      "change": "{previous} → {next}",
+      "release": "푼 정지: {suspension}"
     }
   },
   "menuAdmin": {
