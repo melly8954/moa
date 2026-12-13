@@ -47,15 +47,15 @@ description: "Task list for 023-admin-action-history"
 
 **Independent Test**: 관리자로 각 작업을 한 번씩 하고 `tb_admin_action_history`를 본다
 
-- [ ] T011 [US1] …/moa/api/service/user/UserSuspensionService.java: `record Suspended`에 `@Nullable SuspensionDto previous`를 더하고, `suspend`가 바꾼 경우 찾은 이전 이력(`previous`)을 `SuspensionDto.from(...)`으로 넣는다. 바꾸지 않은 경우 null
-- [ ] T012 [US1] …/moa/api/application/v1/user/UserSuspensionApplication.java `suspend`: `transactionTemplate` 블록 안 `userSuspensionService.suspend(...)` 다음에 작업자·대상 스냅샷을 `accountSnapshotService.snapshotsOf(List.of(admin.userId(), userId))`로 읽고, `result.replaced()`면 `SUSPENSION_CHANGE`(새 정지 + `result.previous()`의 종류·기간), 아니면 `SUSPEND`(종류·기간·끝 시각)로 `adminActionHistoryService.record(...)`. 사유는 입력값
-- [ ] T013 [US1] 같은 파일 `release`: `userSuspensionService.release(...)`가 돌려주는 `SuspensionDto`를 받아 `SUSPENSION_RELEASE`(푼 정지의 종류·기간, 사유 null)로 기록. 메일 요청 다음 줄
-- [ ] T014 [US1] …/moa/api/service/user/UserAdminService.java(haily, 추가만, 승인 받음): `public void lockRows(List<Long> ids)`를 더한다. 안에서 기존 `lockForDelete(ids)`를 부르고 "없으면 R001, 있으면 ID 순으로 행 잠금"이라고 주석을 단다. 기존 메서드·반환값은 바꾸지 않는다. 같은 단계에서 …/moa/api/application/v1/user/UserAdminApplication.java(haily, 추가만): 필드 `AdminActionHistoryService adminActionHistoryService`, `AccountSnapshotService accountSnapshotService`를 더하고, private `recordAction(AuthPrincipal actor, Long targetId, AdminActionRecord 만들기)`나 `snapshotsOf(actor.userId(), targetId)`를 읽어 기록하는 도우미를 더한다
-- [ ] T015 [US1] …/moa/api/application/v1/user/UserAdminApplication.java `lock`(추가만): 첫 줄 `userAdminService.lockRows(List.of(id));`, `requireNotSuperAdmin(id);` 다음 `boolean wasLocked = userAdminService.get(id).locked();`, 맨 끝 `if (!wasLocked) { recordAction(actor, id, LOCK); }` (research R4)
-- [ ] T016 [US1] 같은 파일 `unlock`(추가만): `lock`과 같게 하고 `if (wasLocked)`일 때 `UNLOCK` 기록
-- [ ] T017 [US1] 같은 파일 `delete`(추가만): `userSuspensionService.requireNoPermanent(List.of(id));` 다음 `AccountSnapshot target = accountSnapshotService.snapshotOf(id);`, `adminDeletionNoticeService.requestDeleted(...)` 다음 `ADMIN_DELETE`(사유) 기록
-- [ ] T018 [US1] 같은 파일 `deleteAll`(추가만): `userSuspensionService.requireNoPermanent(targets);` 다음 `Map<Long, AccountSnapshot> snapshots = accountSnapshotService.snapshotsOf(targets);`와 작업자 스냅샷, 반복 안 마지막 줄에 대상마다 `ADMIN_DELETE` 기록(같은 사유·작업자)
-- [ ] T019 [US1] 같은 파일 `restore`(018, 내 줄 변경): `userAdminService.restore(...)` 직후 `boolean wasLocked = restored.locked();`, 잠금 처리 = `!wasLocked` → `NONE`, `unlock && wasLocked` → `UNLOCKED`, 그 밖 → `KEPT`. 메일 요청 다음 `RESTORE` 기록(사유 null). "잠금 해제" 기록은 따로 하지 않는다(FR-006)
+- [X] T011 [US1] …/moa/api/service/user/UserSuspensionService.java: `record Suspended`에 `@Nullable SuspensionDto previous`를 더하고, `suspend`가 바꾼 경우 찾은 이전 이력(`previous`)을 `SuspensionDto.from(...)`으로 넣는다. 바꾸지 않은 경우 null
+- [X] T012 [US1] …/moa/api/application/v1/user/UserSuspensionApplication.java `suspend`: `transactionTemplate` 블록 안 `userSuspensionService.suspend(...)` 다음에 작업자·대상 스냅샷을 `accountSnapshotService.snapshotsOf(List.of(admin.userId(), userId))`로 읽고, `result.replaced()`면 `SUSPENSION_CHANGE`(새 정지 + `result.previous()`의 종류·기간), 아니면 `SUSPEND`(종류·기간·끝 시각)로 `adminActionHistoryService.record(...)`. 사유는 입력값
+- [X] T013 [US1] 같은 파일 `release`: `userSuspensionService.release(...)`가 돌려주는 `SuspensionDto`를 받아 `SUSPENSION_RELEASE`(푼 정지의 종류·기간, 사유 null)로 기록. 메일 요청 다음 줄
+- [X] T014 [US1] …/moa/api/service/user/UserAdminService.java(haily, 추가만, 승인 받음): `public void lockRows(List<Long> ids)`를 더한다. 안에서 기존 `lockForDelete(ids)`를 부르고 "없으면 R001, 있으면 ID 순으로 행 잠금"이라고 주석을 단다. 기존 메서드·반환값은 바꾸지 않는다. 같은 단계에서 …/moa/api/application/v1/user/UserAdminApplication.java(haily, 추가만): 필드 `AdminActionHistoryService adminActionHistoryService`, `AccountSnapshotService accountSnapshotService`를 더하고, private `recordAction(AuthPrincipal actor, Long targetId, AdminActionRecord 만들기)`나 `snapshotsOf(actor.userId(), targetId)`를 읽어 기록하는 도우미를 더한다
+- [X] T015 [US1] …/moa/api/application/v1/user/UserAdminApplication.java `lock`(추가만): 첫 줄 `userAdminService.lockRows(List.of(id));`, `requireNotSuperAdmin(id);` 다음 `boolean wasLocked = userAdminService.get(id).locked();`, 맨 끝 `if (!wasLocked) { recordAction(actor, id, LOCK); }` (research R4)
+- [X] T016 [US1] 같은 파일 `unlock`(추가만): `lock`과 같게 하고 `if (wasLocked)`일 때 `UNLOCK` 기록
+- [X] T017 [US1] 같은 파일 `delete`(추가만): `userSuspensionService.requireNoPermanent(List.of(id));` 다음 `AccountSnapshot target = accountSnapshotService.snapshotOf(id);`, `adminDeletionNoticeService.requestDeleted(...)` 다음 `ADMIN_DELETE`(사유) 기록
+- [X] T018 [US1] 같은 파일 `deleteAll`(추가만): `userSuspensionService.requireNoPermanent(targets);` 다음 `Map<Long, AccountSnapshot> snapshots = accountSnapshotService.snapshotsOf(targets);`와 작업자 스냅샷, 반복 안 마지막 줄에 대상마다 `ADMIN_DELETE` 기록(같은 사유·작업자)
+- [X] T019 [US1] 같은 파일 `restore`(018, 내 줄 변경): `userAdminService.restore(...)` 직후 `boolean wasLocked = restored.locked();`, 잠금 처리 = `!wasLocked` → `NONE`, `unlock && wasLocked` → `UNLOCKED`, 그 밖 → `KEPT`. 메일 요청 다음 `RESTORE` 기록(사유 null). "잠금 해제" 기록은 따로 하지 않는다(FR-006)
 
 **Checkpoint**: US1-AC1~AC9의 기록이 남는다
 
@@ -67,8 +67,8 @@ description: "Task list for 023-admin-action-history"
 
 **Independent Test**: 막히는 작업과 무변화 작업을 한 뒤 행 수가 그대로인지 본다
 
-- [ ] T020 [US2] T012~T019의 기록 줄이 모두 예외가 날 수 있는 검사(`requireManageable`, `requireNotSuperAdmin`, `requireNoPermanent`, 서비스 예외) 뒤, 같은 트랜잭션 안에 있는지 다시 본다(FR-002·FR-003). `deleteAll`은 반복 전에 모든 검사가 끝나는지 본다
-- [ ] T021 [P] [US2] 범위 밖 지점에 기록 줄이 없는지 확인한다(FR-007): …/moa/api/application/v1/user/AccountRecoveryApplication.java(회원 스스로 복구), 정지 만료 처리(`UserSuspensionService`의 끝 시각 판단), `UserAdminApplication.create`·`resetPassword`·`changeRole`·`rename`
+- [X] T020 [US2] T012~T019의 기록 줄이 모두 예외가 날 수 있는 검사(`requireManageable`, `requireNotSuperAdmin`, `requireNoPermanent`, 서비스 예외) 뒤, 같은 트랜잭션 안에 있는지 다시 본다(FR-002·FR-003). `deleteAll`은 반복 전에 모든 검사가 끝나는지 본다
+- [X] T021 [P] [US2] 범위 밖 지점에 기록 줄이 없는지 확인한다(FR-007): …/moa/api/application/v1/user/AccountRecoveryApplication.java(회원 스스로 복구), 정지 만료 처리(`UserSuspensionService`의 끝 시각 판단), `UserAdminApplication.create`·`resetPassword`·`changeRole`·`rename`
 
 **Checkpoint**: US2-AC1~AC4가 코드상 맞다(확인은 Phase 9)
 

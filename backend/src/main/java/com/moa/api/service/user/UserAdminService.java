@@ -3,6 +3,7 @@ package com.moa.api.service.user;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.dao.DataIntegrityViolationException;
@@ -209,6 +210,17 @@ public class UserAdminService {
 				throw new ServiceException(ErrorCode.NOT_FOUND);
 			}
 		}
+	}
+
+	/**
+	 * moa 023: 대상 계정 행을 ID 순으로 잠근다. 잠금·잠금 해제가 작업 전 잠금 상태를 읽기 전에 부른다. 동시에 둘이 같은 계정을 잠가도
+	 * 둘 다 "안 잠김"으로 읽어 작업 이력이 두 번 남지 않게 한다 (specs/023-admin-action-history research R4). 하는 일은
+	 * {@link #lockForDelete}와 같고 이름만 쓰임에 맞춘다
+	 *
+	 * @throws ServiceException 하나라도 없으면(지웠거나 파기됨 포함) R001
+	 */
+	public void lockRows(List<Long> ids) {
+		lockForDelete(ids);
 	}
 
 	public LocalDateTime delete(AuthPrincipal actor, Long id, String reason) {
