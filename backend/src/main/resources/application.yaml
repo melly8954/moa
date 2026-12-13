@@ -185,3 +185,12 @@ management:
     # 메일 서버 연결을 상태 확인에 넣지 않는다. 메일이 꺼진 환경에서도 health가 DOWN이 되지 않게
     mail:
       enabled: false
+---
+# moa: 관리자 작업 이력 (specs/023-admin-action-history FR-012)
+app:
+  admin-action-history:
+    # 보관 일수. 지나면 정리기가 지우고 파기 이력을 남긴다
+    retention-days: ${ADMIN_ACTION_HISTORY_RETENTION_DAYS:365}
+    # 서버 시간대와 상관없이 cleanup-zone 기준 매일 04:55
+    cleanup-cron: ${ADMIN_ACTION_HISTORY_CLEANUP_CRON:0 55 4 * * *}
+    cleanup-zone: ${ADMIN_ACTION_HISTORY_CLEANUP_ZONE:Asia/Seoul}
