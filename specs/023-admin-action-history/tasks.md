@@ -124,11 +124,11 @@ description: "Task list for 023-admin-action-history"
 
 ## Phase 8: Polish (문서·다른 스펙)
 
-- [ ] T037 [P] 다른 스펙을 제자리에서 고친다(원칙 IV, spec "다른 스펙 영향"): specs/001-admin-menus/spec.md(FR-001 메뉴 표, US1-AC1 운영 메뉴 목록, FR-008 연결 화면 표), specs/002-admin-users/spec.md(잠금·잠금 해제·관리자 삭제 기록 줄, 드로어 링크), specs/003-admin-roles/spec.md(권한 목록 "작업 이력 조회"), specs/013-purge-log/spec.md(FR-002 대상 종류), specs/018-member-withdrawal/spec.md(삭제·복구 기록, 회원 파기 때 지우기), specs/021-member-suspension/spec.md(정지 기록 줄, 정지 이력과의 관계). haily 담당 스펙은 고친 줄을 PR 설명에 적어 확인받는다
-- [ ] T038 [P] docs/privacy.md "보관 기간 표"에 한 줄 더한다(팀 공용, 더하기만): 관리자 작업 이력 (작업 종류·시각·작업자·대상 계정 번호, 그때 아이디·닉네임#태그, 사유) | `tb_admin_action_history` (`023`) | 1년, 계정 파기 때 아이디·닉네임#태그·사유 | 행 삭제, 개인정보 열 삭제 | 구현됨 (`AdminActionHistoryCleaner`, `MemberPurgeApplication`). 관리자가 삭제한 관리자 계정은 파기되지 않아 작업자 아이디가 1년까지 남는다(spec "알려진 한계")
-- [ ] T039 [P] specs/README.md 023 상태를 "구현됨 (담당: jeonggi4007)"으로
+- [X] T037 [P] 다른 스펙을 제자리에서 고친다(원칙 IV, spec "다른 스펙 영향"): specs/001-admin-menus/spec.md(FR-001 메뉴 표, US1-AC1 운영 메뉴 목록, FR-008 연결 화면 표), specs/002-admin-users/spec.md(잠금·잠금 해제·관리자 삭제 기록 줄, 드로어 링크), specs/003-admin-roles/spec.md(권한 목록 "작업 이력 조회"), specs/013-purge-log/spec.md(FR-002 대상 종류), specs/018-member-withdrawal/spec.md(삭제·복구 기록, 회원 파기 때 지우기), specs/021-member-suspension/spec.md(정지 기록 줄, 정지 이력과의 관계). haily 담당 스펙은 고친 줄을 PR 설명에 적어 확인받는다
+- [X] T038 [P] docs/privacy.md "보관 기간 표"에 한 줄 더한다(팀 공용, 더하기만): 관리자 작업 이력 (작업 종류·시각·작업자·대상 계정 번호, 그때 아이디·닉네임#태그, 사유) | `tb_admin_action_history` (`023`) | 1년, 계정 파기 때 아이디·닉네임#태그·사유 | 행 삭제, 개인정보 열 삭제 | 구현됨 (`AdminActionHistoryCleaner`, `MemberPurgeApplication`). 관리자가 삭제한 관리자 계정은 파기되지 않아 작업자 아이디가 1년까지 남는다(spec "알려진 한계")
+- [X] T039 [P] specs/README.md 023 상태를 "구현됨 (담당: jeonggi4007)"으로
 - [ ] T040 frontend/에서 local 백엔드를 띄운 채 `npm run gen:api`로 frontend/src/types/schema.d.ts를 다시 만든다
-- [ ] T041 .review/023-admin-action-history.patch(커밋하지 않음): haily 파일(`UserAdminApplication.java`, `UserAdminService.java`(`lockRows`), `user-drawer.tsx`, `purge-logs/page.tsx`, `PurgeTarget.java`, `purge-log.ts`)과 공용 파일(`application.yaml`, `api/index.ts`, `ko.json`)의 diff, 머리에 파일별 원래 작성자와 기존 줄을 바꾼 이유 표
+- [X] T041 .review/023-admin-action-history.patch(커밋하지 않음): haily 파일(`UserAdminApplication.java`, `UserAdminService.java`(`lockRows`), `user-drawer.tsx`, `purge-logs/page.tsx`, `PurgeTarget.java`, `purge-log.ts`)과 공용 파일(`application.yaml`, `api/index.ts`, `ko.json`)의 diff, 머리에 파일별 원래 작성자와 기존 줄을 바꾼 이유 표
 
 ---
 
