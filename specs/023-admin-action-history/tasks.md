@@ -99,8 +99,8 @@ description: "Task list for 023-admin-action-history"
 
 **Independent Test**: 드로어에서 링크를 눌러 주소와 칩을 본다
 
-- [ ] T030 [US4] frontend/src/app/(admin)/admin/action-histories/page.tsx에 대상 계정 칩: 주소에 `targetUserId`가 있으면 "대상 계정: {targetLabel}"을 보이고, 지우면 `targetUserId`·`targetLabel`을 주소에서 뺀다
-- [ ] T031 [US4] frontend/src/app/(admin)/admin/users/user-drawer.tsx(haily, 추가만): `useHasPermission("ADMIN_ACTION_HISTORY_READ")`일 때만 "이 계정의 작업 이력 보기" 링크. 주소 `/admin/action-histories?targetUserId={id}&targetLabel={loginId}&from={오늘-365일}&to={오늘}`(날짜는 `YYYY-MM-DD`, 기존 날짜 도우미를 쓴다). 문구는 ko.json `adminUsers` 쪽에 키 하나 추가
+- [X] T030 [US4] frontend/src/app/(admin)/admin/action-histories/page.tsx에 대상 계정 칩: 주소에 `targetUserId`가 있으면 "대상 계정: {targetLabel}"을 보이고, 지우면 `targetUserId`·`targetLabel`을 주소에서 뺀다
+- [X] T031 [US4] frontend/src/app/(admin)/admin/users/user-drawer.tsx(haily, 추가만): `useHasPermission("ADMIN_ACTION_HISTORY_READ")`일 때만 "이 계정의 작업 이력 보기" 링크. 주소 `/admin/action-histories?targetUserId={id}&targetLabel={loginId}&from={오늘-365일}&to={오늘}`(날짜는 `YYYY-MM-DD`, 기존 날짜 도우미를 쓴다). 문구는 ko.json `adminUsers` 쪽에 키 하나 추가
 
 **Checkpoint**: US4-AC1·AC2를 화면에서 볼 수 있다
 
