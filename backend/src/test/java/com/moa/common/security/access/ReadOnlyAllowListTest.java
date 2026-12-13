@@ -51,6 +51,10 @@ class ReadOnlyAllowListTest {
 		"POST /api/v1/auth/oauth/sign-up",
 		"POST /api/v1/auth/oauth/link",
 		"DELETE /api/v1/auth/oauth/link",
+		// moa 022: 네이버 이메일 확인·코드 연동 (로그인 전 흐름. 코드 연동의 정지는 SocialLinkApplication이 서비스에서 막는다)
+		"POST /api/v1/auth/oauth/email-code",
+		"POST /api/v1/auth/oauth/email-code/verify",
+		"POST /api/v1/auth/oauth/link/verified",
 		"POST /api/v1/auth/password-reset/email-codes",
 		"POST /api/v1/auth/password-reset/email-codes/verify",
 		"POST /api/v1/auth/password-reset",
