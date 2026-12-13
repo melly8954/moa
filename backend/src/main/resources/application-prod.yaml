@@ -21,3 +21,16 @@ logging:
       max-history: 30
       total-size-cap: 3GB
       clean-history-on-start: true
+---
+# moa: 서버 로그 파일 보관 (2026-12-14 팀 결정, docs/privacy.md "로그 파일"). 위 키트 설정에 덧붙여 덮는다
+# - 파일을 늘 쓴다: <LOG_PATH>/spring.log (기본 ./logs, 실행 폴더 기준). LOG_FILE(키트)을 주면 그 파일이 우선한다
+# - 날짜가 바뀌거나 100MB를 넘으면 나눈다. 90일이 지나거나 전체가 10GB를 넘으면 오래된 것부터 지운다
+#   (키트의 하루 몫 100MB(3GB/30일)를 90일로 늘린 9GB에 여유를 둔 값)
+# - LOG_PATH를 빈 값으로 주면 시작 가드가 막는다 (LogFileGuardRule)
+logging:
+  file:
+    path: ${LOG_PATH:./logs}
+  logback:
+    rollingpolicy:
+      max-history: 90
+      total-size-cap: 10GB
