@@ -1,0 +1,207 @@
+import { screen, waitFor, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import AdminActionHistoriesPage from "@/app/(admin)/admin/action-histories/page"
+import { UserDrawer } from "@/app/(admin)/admin/users/user-drawer"
+import { addDays, today } from "@/lib/date"
+import { formatDateTime } from "@/lib/format"
+import type { AdminActionHistory } from "@/types/admin-action-history"
+import type { AdminUser } from "@/types/user-admin"
+import { renderWithIntl } from "../intl"
+
+// moa 023: 관리자 작업 이력 화면과 사용자 관리 드로어 링크 (specs/023-admin-action-history US3·US4, contracts "화면")
+//   기록·조건·권한 규칙은 AdminActionHistoryAcceptanceTest가 본다. 여기서는 보이는 글과 주소만 본다
+const navigation = vi.hoisted(() => ({ query: "", push: vi.fn(), replace: vi.fn() }))
+const permissions = vi.hoisted(() => ({ granted: new Set<string>() }))
+const adminActionHistory = vi.hoisted(() => ({ getPage: vi.fn() }))
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: navigation.push, replace: navigation.replace }),
+  usePathname: () => "/admin/action-histories",
+  useSearchParams: () => new URLSearchParams(navigation.query),
+}))
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+vi.mock("@/lib/me", () => ({ useHasPermission: (key: string) => permissions.granted.has(key) }))
+vi.mock("@/api", () => ({
+  api: {
+    v1: {
+      adminActionHistory,
+      adminSuspension: { current: vi.fn().mockResolvedValue(null), history: vi.fn() },
+      role: { list: vi.fn().mockResolvedValue([]), userRoles: vi.fn().mockResolvedValue([]) },
+      userAdmin: { get: vi.fn() },
+    },
+  },
+}))
+
+const ENDS_AT = "2026-12-21T10:15:00+09:00"
+const NO_DETAILS: AdminActionHistory["details"] = {
+  suspensionType: null,
+  suspensionPeriod: null,
+  suspensionEndsAt: null,
+  previousSuspensionType: null,
+  previousSuspensionPeriod: null,
+  restoreLock: null,
+}
+const ADMIN = { userId: 2, loginId: "admin" }
+const KIM = { userId: 10, loginId: "kim_user", nickname: "모아킴", nicknameTag: "0001" }
+
+function history(id: number, patch: Partial<AdminActionHistory>): AdminActionHistory {
+  return {
+    id,
+    createdAt: "2026-12-14T09:00:05+09:00",
+    actionType: "LOCK",
+    actor: ADMIN,
+    target: KIM,
+    reason: null,
+    details: NO_DETAILS,
+    ...patch,
+  }
+}
+
+function page(content: AdminActionHistory[]) {
+  return { content, page: 0, size: 20, totalElements: content.length, totalPages: 1 }
+}
+
+const MEMBER: AdminUser = {
+  id: 10,
+  loginId: "kim_user",
+  name: "모아킴",
+  role: "USER",
+  locked: false,
+  passwordChangeRequired: false,
+  hasPassword: true,
+  createdAt: "2026-11-01T10:00:00+09:00",
+  accessRoles: [],
+  superAdmin: false,
+  socialProviders: [],
+  restorable: false,
+}
+
+function renderDrawer() {
+  return renderWithIntl(
+    <UserDrawer
+      user={MEMBER}
+      onClose={vi.fn()}
+      isSelf={false}
+      extraActions={[]}
+      onToggleLock={vi.fn()}
+      onResetPassword={vi.fn()}
+      onRemove={vi.fn()}
+    />,
+  )
+}
+
+describe("관리자 작업 이력", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    navigation.query = ""
+    permissions.granted = new Set()
+  })
+
+  it("US3-AC1 목록은 작업 시각·종류·대상 계정·작업자·사유·세부 칸과 작업 종류별 세부 글을 보인다", async () => {
+    adminActionHistory.getPage.mockResolvedValue(
+      page([
+        history(1, {
+          actionType: "SUSPEND",
+          reason: "욕설 반복",
+          details: {
+            ...NO_DETAILS,
+            suspensionType: "READ_ONLY",
+            suspensionPeriod: "DAYS_7",
+            suspensionEndsAt: ENDS_AT,
+          },
+        }),
+        history(2, {
+          actionType: "SUSPENSION_CHANGE",
+          reason: "운영 정책 위반",
+          details: {
+            ...NO_DETAILS,
+            suspensionType: "ACCESS_BLOCKED",
+            suspensionPeriod: "PERMANENT",
+            previousSuspensionType: "READ_ONLY",
+            previousSuspensionPeriod: "DAYS_7",
+          },
+        }),
+        history(3, {
+          actionType: "SUSPENSION_RELEASE",
+          details: { ...NO_DETAILS, suspensionType: "READ_ONLY", suspensionPeriod: "DAYS_7" },
+        }),
+        history(4, { actionType: "RESTORE", details: { ...NO_DETAILS, restoreLock: "UNLOCKED" } }),
+        history(5, {
+          actionType: "LOCK",
+          target: { userId: 20, loginId: "ops_admin", nickname: null, nicknameTag: null },
+        }),
+      ]),
+    )
+    renderWithIntl(<AdminActionHistoriesPage />)
+
+    await screen.findByText("ops_admin")
+    const table = screen.getByRole("table")
+    for (const header of ["작업 시각", "작업 종류", "대상 계정", "작업자", "사유", "세부"]) {
+      expect(within(table).getByRole("columnheader", { name: header })).toBeInTheDocument()
+    }
+    expect(within(table).getByText(`읽기 전용 · 7일 · ${formatDateTime(ENDS_AT)}까지`)).toBeInTheDocument()
+    expect(within(table).getByText("읽기 전용 · 7일 → 접속 차단 · 영구")).toBeInTheDocument()
+    expect(within(table).getByText("푼 정지: 읽기 전용 · 7일")).toBeInTheDocument()
+    expect(within(table).getByText("잠금도 함께 풂")).toBeInTheDocument()
+    expect(within(table).getAllByText("kim_user · 모아킴#0001").length).toBeGreaterThan(0)
+    expect(within(table).getByText("ops_admin")).toBeInTheDocument()
+    expect(within(table).getAllByText(formatDateTime("2026-12-14T09:00:05+09:00", { seconds: true }))).toHaveLength(5)
+    expect(screen.queryByRole("button", { name: /수정|삭제/ })).not.toBeInTheDocument()
+  })
+
+  it("US3-AC6 대상이 파기된 기록은 대상 계정이 '파기된 계정', 사유가 '-'로 보이고 나머지는 그대로다", async () => {
+    adminActionHistory.getPage.mockResolvedValue(
+      page([
+        history(1, {
+          actionType: "ADMIN_DELETE",
+          target: { userId: 10, loginId: null, nickname: null, nicknameTag: null },
+          reason: null,
+        }),
+      ]),
+    )
+    renderWithIntl(<AdminActionHistoriesPage />)
+
+    const row = (await screen.findByText("파기된 계정")).closest("tr")!
+    expect(within(row).getByText("관리자 삭제")).toBeInTheDocument()
+    expect(within(row).getByText("admin")).toBeInTheDocument()
+    expect(within(row).getAllByText("-").length).toBe(2)
+  })
+
+  it("US4-AC1 드로어 링크는 그 계정과 최근 1년으로 작업 이력을 열고, 목록은 대상 계정 칩을 보이며 지우면 조건이 빠진다", async () => {
+    permissions.granted = new Set(["ADMIN_ACTION_HISTORY_READ"])
+    const { unmount } = renderDrawer()
+
+    const link = screen.getByRole("link", { name: "이 계정의 작업 이력 보기" })
+    const url = new URL(link.getAttribute("href")!, "http://localhost")
+    expect(url.pathname).toBe("/admin/action-histories")
+    expect(url.searchParams.get("targetUserId")).toBe("10")
+    expect(url.searchParams.get("targetLabel")).toBe("kim_user")
+    expect(url.searchParams.get("to")).toBe(today())
+    expect(url.searchParams.get("from")).toBe(addDays(today(), -365))
+    unmount()
+
+    navigation.query = url.search
+    adminActionHistory.getPage.mockResolvedValue(page([history(1, {})]))
+    renderWithIntl(<AdminActionHistoriesPage />)
+
+    expect(await screen.findByText("대상 계정: kim_user")).toBeInTheDocument()
+    await waitFor(() => expect(adminActionHistory.getPage).toHaveBeenCalled())
+    const sent = adminActionHistory.getPage.mock.calls[0][0]
+    expect(sent).toMatchObject({ targetUserId: "10", from: addDays(today(), -365), to: today() })
+    expect(sent).not.toHaveProperty("targetLabel")
+
+    await userEvent.click(screen.getByRole("button", { name: "대상 계정 조건 지우기" }))
+    const pushed = new URL(navigation.push.mock.calls.at(-1)![0], "http://localhost")
+    expect(pushed.searchParams.has("targetUserId")).toBe(false)
+    expect(pushed.searchParams.has("targetLabel")).toBe(false)
+    expect(pushed.searchParams.get("from")).toBe(addDays(today(), -365))
+  })
+
+  it("US4-AC2 작업 이력 조회 권한이 없으면 드로어에 작업 이력 링크가 없다", () => {
+    permissions.granted = new Set(["USER_MANAGE"])
+    renderDrawer()
+
+    expect(screen.getAllByText("kim_user").length).toBeGreaterThan(0)
+    expect(screen.queryByRole("link", { name: "이 계정의 작업 이력 보기" })).not.toBeInTheDocument()
+  })
+})

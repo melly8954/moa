@@ -172,16 +172,20 @@ public class UserSuspensionService {
 			.saveHistory(new UserSuspensionHistory(userId, type, period, now, reason));
 		Optional<UserSuspension> current = suspensionReader.findForUpdate(userId);
 		boolean replaced = current.filter(suspension -> suspension.isActive(now)).isPresent();
+		@Nullable SuspensionDto previous = null;
 		if (replaced) {
-			suspensionReader.findHistory(current.get().getHistoryId())
-				.ifPresent(previous -> previous.end(SuspensionEndType.REPLACED, now, adminId));
+			Optional<UserSuspensionHistory> replacedHistory = suspensionReader
+				.findHistory(current.get().getHistoryId());
+			replacedHistory.ifPresent(old -> old.end(SuspensionEndType.REPLACED, now, adminId));
+			// moa 023: 작업 이력의 "정지 변경" 세부 (바뀌기 전 종류·기간)
+			previous = replacedHistory.map(SuspensionDto::from).orElse(null);
 		}
 		if (current.isPresent()) {
 			current.get().replace(history.getId(), type, history.getEndsAt());
 		} else {
 			suspensionWriter.save(new UserSuspension(userId, history.getId(), type, history.getEndsAt()));
 		}
-		return new Suspended(SuspensionDto.from(history), replaced);
+		return new Suspended(SuspensionDto.from(history), replaced, previous);
 	}
 
 	/**
@@ -264,7 +268,8 @@ public class UserSuspensionService {
 	 * 정지를 건 결과
 	 *
 	 * @param replaced 이미 걸린 정지를 바꿨는가 (spec D6)
+	 * @param previous 바꾼 경우 바뀌기 전 정지 (specs/023-admin-action-history FR-005). 바꾸지 않았으면 null
 	 */
-	public record Suspended(SuspensionDto suspension, boolean replaced) {
+	public record Suspended(SuspensionDto suspension, boolean replaced, @Nullable SuspensionDto previous) {
 	}
 }

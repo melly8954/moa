@@ -21,6 +21,7 @@ const TARGETS: PurgeTarget[] = [
   "RICH_TEXT_IMAGE",
   "MEMBER",
   "INQUIRY",
+  "ADMIN_ACTION_HISTORY",
 ]
 
 export default function PurgeLogsPage() {

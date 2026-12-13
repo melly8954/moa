@@ -37,6 +37,7 @@ class AdminMenusAcceptanceTest extends AcceptanceTest {
 		"/api/v1/admin/code-groups",
 		"/api/v1/admin/login-histories",
 		"/api/v1/admin/purge-logs",
+		"/api/v1/admin/action-histories",
 		"/api/v1/admin/banners",
 		"/api/v1/admin/popups",
 		"/api/v1/admin/roles",
@@ -58,14 +59,14 @@ class AdminMenusAcceptanceTest extends AcceptanceTest {
 	}
 
 	@Test
-	@DisplayName("US1-AC1 관리자는 관리 메뉴 11개를 운영·마케팅·설정 묶음 아래에서 정해진 순서로 본다")
+	@DisplayName("US1-AC1 관리자는 관리 메뉴 12개를 운영·마케팅·설정 묶음 아래에서 정해진 순서로 본다")
 	void adminSeesMenusInOrder() {
 		MvcTestResult result = asAdmin(mvc.get().uri(MY_MENUS));
 
 		assertThat(result).hasStatus(200);
 		assertThat(result).bodyJson().extractingPath("$[*].name").asArray().containsExactly("운영", "마케팅", "설정");
 		assertThat(result).bodyJson().extractingPath("$[0].children[*].name").asArray()
-			.containsExactly("사용자 관리", "공지 관리", "FAQ 관리", "문의 관리", "접속 이력", "파기 이력");
+			.containsExactly("사용자 관리", "공지 관리", "FAQ 관리", "문의 관리", "접속 이력", "파기 이력", "작업 이력");
 		assertThat(result).bodyJson().extractingPath("$[1].children[*].name").asArray()
 			.containsExactly("배너 관리", "팝업 관리");
 		assertThat(result).bodyJson().extractingPath("$[2].children[*].name").asArray()
@@ -74,6 +75,7 @@ class AdminMenusAcceptanceTest extends AcceptanceTest {
 			.containsExactly("/admin/users", "/admin/notices", "/admin/faqs", "/admin/inquiries",
 				"/admin/login-histories",
 				"/admin/purge-logs",
+				"/admin/action-histories",
 				"/admin/banners", "/admin/popups",
 				"/admin/roles",
 				"/admin/menus",
@@ -81,7 +83,7 @@ class AdminMenusAcceptanceTest extends AcceptanceTest {
 	}
 
 	@Test
-	@DisplayName("US1-AC2 관리자는 관리 화면 11개의 목록을 연다")
+	@DisplayName("US1-AC2 관리자는 관리 화면 12개의 목록을 연다")
 	void adminOpensEveryList() {
 		for (String api : ADMIN_LIST_APIS) {
 			assertThat(asAdmin(mvc.get().uri(api))).as(api).hasStatus(200);
@@ -130,7 +132,7 @@ class AdminMenusAcceptanceTest extends AcceptanceTest {
 			.containsExactlyInAnyOrder("운영", "마케팅", "설정");
 		assertThat(result).bodyJson().extractingPath("$[?(@.audience == 'ADMIN')].children[*].name").asArray()
 			.containsExactlyInAnyOrder("사용자 관리", "메뉴 관리", "코드 관리", "접속 이력", "권한 관리", "공지 관리",
-				"파기 이력", "배너 관리", "팝업 관리", "FAQ 관리", "문의 관리");
+				"파기 이력", "작업 이력", "배너 관리", "팝업 관리", "FAQ 관리", "문의 관리");
 		assertThat(result).bodyJson().extractingPath("$[?(@.audience == 'USER')].name").asArray()
 			.containsExactlyInAnyOrder("홈", "공지", "모집", "알림", "내 파티");
 	}
@@ -196,7 +198,7 @@ class AdminMenusAcceptanceTest extends AcceptanceTest {
 		assertThat(result).hasStatus(200);
 		assertThat(result).bodyJson().extractingPath("$[?(@.key =~ /^(?!TEST_).*/)].key").asArray()
 			.containsExactly("ADMIN_USERS", "ADMIN_MENUS", "ADMIN_CODES", "ADMIN_LOGIN_HISTORIES", "ADMIN_PURGE_LOGS",
-				"ADMIN_ROLES",
+				"ADMIN_ACTION_HISTORIES", "ADMIN_ROLES",
 				"ADMIN_NOTICES", "ADMIN_FAQS", "ADMIN_INQUIRIES", "ADMIN_BANNERS", "ADMIN_POPUPS", "HOME", "NOTICES",
 				"SUPPORT", "RECRUIT", "MY_PARTY", "NOTIFICATIONS");
 		assertThat(result).bodyJson().extractingPath("$[?(@.key == 'ADMIN_CODES')].permission.name").asArray()
@@ -274,7 +276,7 @@ class AdminMenusAcceptanceTest extends AcceptanceTest {
 
 		MvcTestResult result = asAdmin(mvc.get().uri(MY_MENUS));
 		assertThat(result).bodyJson().extractingPath("$[0].children[*].name").asArray()
-			.containsExactly("사용자 관리", "공지 관리", "FAQ 관리", "문의 관리", "파기 이력");
+			.containsExactly("사용자 관리", "공지 관리", "FAQ 관리", "문의 관리", "파기 이력", "작업 이력");
 		// 설정은 운영·마케팅 다음 세 번째 묶음이다 (FR-001, 016-banner-popup에서 마케팅을 더함)
 		assertThat(result).bodyJson().extractingPath("$[2].children[*].name").asArray()
 			.containsExactly("권한 관리", "메뉴 관리", "코드 관리", "접속 이력");
@@ -288,7 +290,7 @@ class AdminMenusAcceptanceTest extends AcceptanceTest {
 			.hasStatus(204);
 
 		assertThat(asAdmin(mvc.get().uri(MY_MENUS))).bodyJson().extractingPath("$[0].children[*].name").asArray()
-			.containsExactly("사용자 관리", "FAQ 관리", "문의 관리", "파기 이력");
+			.containsExactly("사용자 관리", "FAQ 관리", "문의 관리", "파기 이력", "작업 이력");
 	}
 
 	@Test

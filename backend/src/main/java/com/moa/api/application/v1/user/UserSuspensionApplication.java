@@ -2,6 +2,8 @@ package com.moa.api.application.v1.user;
 
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -10,6 +12,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import com.moa.api.dto.actionhistory.AdminActionRecord;
+import com.moa.api.dto.user.AccountSnapshot;
 import com.moa.api.dto.user.MySuspensionDto;
 import com.moa.api.dto.user.NoticeChannel;
 import com.moa.api.dto.user.SuspensionDto;
@@ -17,6 +21,8 @@ import com.moa.api.dto.user.SuspensionHistoryDto;
 import com.moa.api.dto.user.SuspensionPeriod;
 import com.moa.api.dto.user.SuspensionType;
 import com.moa.api.realtime.RealtimeSessions;
+import com.moa.api.service.actionhistory.AdminActionHistoryService;
+import com.moa.api.service.user.AccountSnapshotService;
 import com.moa.api.service.user.SuspensionNoticeService;
 import com.moa.api.service.user.UserSuspensionService;
 import com.moa.api.service.user.UserSuspensionService.Suspended;
@@ -41,6 +47,8 @@ public class UserSuspensionApplication {
 	private final AuthTokenService authTokenService;
 	private final RealtimeSessions realtimeSessions;
 	private final TransactionTemplate transactionTemplate;
+	private final AdminActionHistoryService adminActionHistoryService;
+	private final AccountSnapshotService accountSnapshotService;
 
 	/** 내 정지 (정지 띠, research R11). 정지 중이 아니면 비었다. 관리자 계정은 정지되지 않아 늘 비었다 */
 	@Transactional(readOnly = true)
@@ -68,6 +76,7 @@ public class UserSuspensionApplication {
 				authTokenService.revokeAll(userId);
 			}
 			suspensionNoticeService.requestSuspended(userId, result.suspension());
+			recordSuspended(admin, userId, result);
 			return result;
 		});
 		if (type == SuspensionType.ACCESS_BLOCKED) {
@@ -77,12 +86,15 @@ public class UserSuspensionApplication {
 		return suspended.suspension();
 	}
 
-	/** 관리자가 푼다. 커밋된 뒤 해제 메일 */
+	/** 관리자가 푼다. 커밋된 뒤 해제 메일. moa 023: 같은 트랜잭션에서 작업 이력 "정지 해제" */
 	@Transactional
 	public void release(AuthPrincipal admin, Long userId) {
 		LocalDateTime now = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS);
-		userSuspensionService.release(userId, admin.userId(), now);
+		SuspensionDto released = userSuspensionService.release(userId, admin.userId(), now);
 		suspensionNoticeService.requestReleased(userId, now);
+		Map<Long, AccountSnapshot> snapshots = accountSnapshotService.snapshotsOf(List.of(admin.userId(), userId));
+		adminActionHistoryService.record(AdminActionRecord.releaseSuspension(snapshots.get(admin.userId()),
+			snapshots.get(userId), released));
 		log.info("회원 정지 해제: userId={}", userId);
 	}
 
@@ -96,5 +108,16 @@ public class UserSuspensionApplication {
 	@Transactional(readOnly = true)
 	public NoticeChannel noticeChannel(Long userId) {
 		return suspensionNoticeService.channelOf(userId);
+	}
+
+	/** moa 023: 작업 이력 "정지" 또는 "정지 변경" (specs/023-admin-action-history FR-001·FR-005). 정지와 같은 트랜잭션 */
+	private void recordSuspended(AuthPrincipal admin, Long userId, Suspended result) {
+		Map<Long, AccountSnapshot> snapshots = accountSnapshotService.snapshotsOf(List.of(admin.userId(), userId));
+		AccountSnapshot actor = snapshots.get(admin.userId());
+		AccountSnapshot target = snapshots.get(userId);
+		SuspensionDto previous = result.previous();
+		adminActionHistoryService.record(result.replaced() && previous != null
+			? AdminActionRecord.changeSuspension(actor, target, result.suspension(), previous)
+			: AdminActionRecord.suspend(actor, target, result.suspension()));
 	}
 }

@@ -5,21 +5,27 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiFunction;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.moa.api.dto.actionhistory.AdminActionRecord;
+import com.moa.api.dto.actionhistory.RestoreLock;
 import com.moa.api.dto.role.GrantBlock;
 import com.moa.api.dto.role.RoleUserDto;
+import com.moa.api.dto.user.AccountSnapshot;
 import com.moa.api.dto.user.CreatedUserDto;
 import com.moa.api.dto.user.NoticeChannel;
 import com.moa.api.dto.user.SuspensionDto;
 import com.moa.api.dto.user.UserAdminDto;
 import com.moa.api.dto.user.UserAdminRowDto;
+import com.moa.api.service.actionhistory.AdminActionHistoryService;
 import com.moa.api.service.role.AccessRoleService;
 import com.moa.api.service.role.RoleUserService;
+import com.moa.api.service.user.AccountSnapshotService;
 import com.moa.api.service.user.AdminDeletionNoticeService;
 import com.moa.api.service.user.SocialAccountService;
 import com.moa.api.service.user.UserAdminService;
@@ -57,6 +63,9 @@ public class UserAdminApplication {
 	private final AdminDeletionNoticeService adminDeletionNoticeService;
 	// moa 021: 목록의 정지 상태·"정지 중" 조건, 영구 정지 계정 지우기 막기 (specs/021-member-suspension R8, FR-013)
 	private final UserSuspensionService userSuspensionService;
+	// moa 023: 관리자 작업 이력 (specs/023-admin-action-history FR-001). 작업과 같은 트랜잭션에서 남긴다
+	private final AdminActionHistoryService adminActionHistoryService;
+	private final AccountSnapshotService accountSnapshotService;
 
 	@Transactional(readOnly = true)
 	public Page<UserAdminRowDto> search(AuthPrincipal actor, String keyword, Role role, Boolean locked,
@@ -104,17 +113,29 @@ public class UserAdminApplication {
 
 	@Transactional
 	public void lock(AuthPrincipal actor, Long id) {
+		// moa 023: 행을 잠그고 작업 전 잠금 상태를 읽는다. 이미 잠긴 계정이면 작업 이력을 남기지 않는다 (FR-004)
+		userAdminService.lockRows(List.of(id));
 		requireManageable(actor, id);
 		requireNotSuperAdmin(id);
+		boolean wasLocked = userAdminService.get(id).locked();
 		userAdminService.lock(actor, id);
 		authTokenService.revokeAll(id);
+		if (!wasLocked) {
+			recordAction(actor, id, AdminActionRecord::lock);
+		}
 	}
 
 	@Transactional
 	public void unlock(AuthPrincipal actor, Long id) {
+		// moa 023: 행을 잠그고 작업 전 잠금 상태를 읽는다. 잠기지 않은 계정이면 작업 이력을 남기지 않는다 (FR-004)
+		userAdminService.lockRows(List.of(id));
 		requireManageable(actor, id);
 		requireNotSuperAdmin(id);
+		boolean wasLocked = userAdminService.get(id).locked();
 		userAdminService.unlock(actor, id);
+		if (wasLocked) {
+			recordAction(actor, id, AdminActionRecord::unlock);
+		}
 	}
 
 	@Transactional
@@ -135,10 +156,14 @@ public class UserAdminApplication {
 		requireNotSuperAdmin(id);
 		// moa 021: 영구 정지 계정은 먼저 정지를 풀어야 지울 수 있다 (A407, spec D4)
 		userSuspensionService.requireNoPermanent(List.of(id));
+		// moa 023: 지우면 일반 조회에서 빠지므로 값을 먼저 읽는다
+		Map<Long, AccountSnapshot> snapshots = accountSnapshotService.snapshotsOf(List.of(actor.userId(), id));
 		LocalDateTime deletedAt = userAdminService.delete(actor, id, reason);
 		accessRoleService.removeAllRolesOf(id);
 		authTokenService.revokeAll(id);
 		adminDeletionNoticeService.requestDeleted(id, reason, deletedAt);
+		adminActionHistoryService.record(
+			AdminActionRecord.adminDelete(snapshots.get(actor.userId()), snapshots.get(id), reason));
 	}
 
 	/**
@@ -158,11 +183,15 @@ public class UserAdminApplication {
 		}
 		// moa 021: 영구 정지 계정이 하나라도 있으면 아무것도 지우지 않고 그 계정들을 알린다 (A407 details.ids, spec D4)
 		userSuspensionService.requireNoPermanent(targets);
+		// moa 023: 모든 검사가 끝난 뒤 값을 먼저 읽고, 지운 계정마다 작업 이력 한 줄 (US1-AC5)
+		AccountSnapshot actorSnapshot = accountSnapshotService.snapshotOf(actor.userId());
+		Map<Long, AccountSnapshot> snapshots = accountSnapshotService.snapshotsOf(targets);
 		for (Long id : targets) {
 			LocalDateTime deletedAt = userAdminService.delete(actor, id, reason);
 			accessRoleService.removeAllRolesOf(id);
 			authTokenService.revokeAll(id);
 			adminDeletionNoticeService.requestDeleted(id, reason, deletedAt);
+			adminActionHistoryService.record(AdminActionRecord.adminDelete(actorSnapshot, snapshots.get(id), reason));
 		}
 	}
 
@@ -179,12 +208,25 @@ public class UserAdminApplication {
 	public UserAdminRowDto restore(AuthPrincipal actor, Long id, boolean unlock) {
 		LocalDateTime now = LocalDateTime.now();
 		UserAdminDto restored = userAdminService.restore(actor, id, now);
+		// moa 023: 복구 때 잠금 처리 (FR-005·FR-006). 잠금을 함께 풀어도 "잠금 해제" 기록은 따로 남기지 않는다
+		boolean wasLocked = restored.locked();
 		if (unlock && restored.locked()) {
 			userAdminService.unlock(actor, id);
 			restored = userAdminService.get(id);
 		}
 		adminDeletionNoticeService.requestRestored(id, now, restored.locked());
+		RestoreLock restoreLock = !wasLocked ? RestoreLock.NONE
+			: restored.locked() ? RestoreLock.KEPT : RestoreLock.UNLOCKED;
+		recordAction(actor, id,
+			(actorSnapshot, target) -> AdminActionRecord.restore(actorSnapshot, target, restoreLock));
 		return rowFacts(actor, List.of(restored)).getFirst().row();
+	}
+
+	/** moa 023: 작업자·대상 값을 읽어 작업 이력 한 줄을 남긴다 (specs/023-admin-action-history FR-001). 작업과 같은 트랜잭션 */
+	private void recordAction(AuthPrincipal actor, Long targetId,
+		BiFunction<AccountSnapshot, AccountSnapshot, AdminActionRecord> record) {
+		Map<Long, AccountSnapshot> snapshots = accountSnapshotService.snapshotsOf(List.of(actor.userId(), targetId));
+		adminActionHistoryService.record(record.apply(snapshots.get(actor.userId()), snapshots.get(targetId)));
 	}
 
 	/** moa: 최고 관리자 계정이면 B001 (FR-007, research R13) */
