@@ -50,8 +50,8 @@ description: "Task list for 023-admin-action-history"
 - [ ] T011 [US1] …/moa/api/service/user/UserSuspensionService.java: `record Suspended`에 `@Nullable SuspensionDto previous`를 더하고, `suspend`가 바꾼 경우 찾은 이전 이력(`previous`)을 `SuspensionDto.from(...)`으로 넣는다. 바꾸지 않은 경우 null
 - [ ] T012 [US1] …/moa/api/application/v1/user/UserSuspensionApplication.java `suspend`: `transactionTemplate` 블록 안 `userSuspensionService.suspend(...)` 다음에 작업자·대상 스냅샷을 `accountSnapshotService.snapshotsOf(List.of(admin.userId(), userId))`로 읽고, `result.replaced()`면 `SUSPENSION_CHANGE`(새 정지 + `result.previous()`의 종류·기간), 아니면 `SUSPEND`(종류·기간·끝 시각)로 `adminActionHistoryService.record(...)`. 사유는 입력값
 - [ ] T013 [US1] 같은 파일 `release`: `userSuspensionService.release(...)`가 돌려주는 `SuspensionDto`를 받아 `SUSPENSION_RELEASE`(푼 정지의 종류·기간, 사유 null)로 기록. 메일 요청 다음 줄
-- [ ] T014 [US1] …/moa/api/application/v1/user/UserAdminApplication.java(haily, 추가만): 필드 `AdminActionHistoryService adminActionHistoryService`, `AccountSnapshotService accountSnapshotService`를 더하고, private `recordAction(AuthPrincipal actor, Long targetId, AdminActionRecord 만들기)`나 `snapshotsOf(actor.userId(), targetId)`를 읽어 기록하는 도우미를 더한다
-- [ ] T015 [US1] 같은 파일 `lock`(추가만): 첫 줄 `userAdminService.lockForDelete(List.of(id));`, `requireNotSuperAdmin(id);` 다음 `boolean wasLocked = userAdminService.get(id).locked();`, 맨 끝 `if (!wasLocked) { recordAction(actor, id, LOCK); }` (research R4)
+- [ ] T014 [US1] …/moa/api/service/user/UserAdminService.java(haily, 추가만, 승인 받음): `public void lockRows(List<Long> ids)`를 더한다. 안에서 기존 `lockForDelete(ids)`를 부르고 "없으면 R001, 있으면 ID 순으로 행 잠금"이라고 주석을 단다. 기존 메서드·반환값은 바꾸지 않는다. 같은 단계에서 …/moa/api/application/v1/user/UserAdminApplication.java(haily, 추가만): 필드 `AdminActionHistoryService adminActionHistoryService`, `AccountSnapshotService accountSnapshotService`를 더하고, private `recordAction(AuthPrincipal actor, Long targetId, AdminActionRecord 만들기)`나 `snapshotsOf(actor.userId(), targetId)`를 읽어 기록하는 도우미를 더한다
+- [ ] T015 [US1] …/moa/api/application/v1/user/UserAdminApplication.java `lock`(추가만): 첫 줄 `userAdminService.lockRows(List.of(id));`, `requireNotSuperAdmin(id);` 다음 `boolean wasLocked = userAdminService.get(id).locked();`, 맨 끝 `if (!wasLocked) { recordAction(actor, id, LOCK); }` (research R4)
 - [ ] T016 [US1] 같은 파일 `unlock`(추가만): `lock`과 같게 하고 `if (wasLocked)`일 때 `UNLOCK` 기록
 - [ ] T017 [US1] 같은 파일 `delete`(추가만): `userSuspensionService.requireNoPermanent(List.of(id));` 다음 `AccountSnapshot target = accountSnapshotService.snapshotOf(id);`, `adminDeletionNoticeService.requestDeleted(...)` 다음 `ADMIN_DELETE`(사유) 기록
 - [ ] T018 [US1] 같은 파일 `deleteAll`(추가만): `userSuspensionService.requireNoPermanent(targets);` 다음 `Map<Long, AccountSnapshot> snapshots = accountSnapshotService.snapshotsOf(targets);`와 작업자 스냅샷, 반복 안 마지막 줄에 대상마다 `ADMIN_DELETE` 기록(같은 사유·작업자)
@@ -113,8 +113,8 @@ description: "Task list for 023-admin-action-history"
 **Independent Test**: 오래된 기록과 파기 대상 계정을 만들고 정리를 돌린다
 
 - [ ] T032 [US5] …/moa/api/application/v1/actionhistory/AdminActionHistoryApplication.java에 `@Transactional deleteExpired(int retentionDays)`: 지운 뒤 `eventPublisher.publishEvent(PersonalDataPurgedEvent.byScheduler(PurgeTarget.ADMIN_ACTION_HISTORY, deleted))`, 지운 수를 돌려준다(`NotificationApplication.deleteExpired` 모양)
-- [ ] T033 [US5] …/moa/api/scheduler/AdminActionHistoryCleaner.java(새 파일): `@Value("${app.admin-action-history.retention-days:365}")`, `@Scheduled(cron = "${app.admin-action-history.cleanup-cron:0 55 4 * * *}")`, 서버 시간대(zone 없음, research R6). 지운 수만 로그
-- [ ] T034 [US5] backend/src/main/resources/application.yaml 끝에 `---` 문서(공용, 추가만): `# moa: 관리자 작업 이력 (specs/023-admin-action-history FR-012)`, `app.admin-action-history.retention-days: ${ADMIN_ACTION_HISTORY_RETENTION_DAYS:365}`, `cleanup-cron: ${ADMIN_ACTION_HISTORY_CLEANUP_CRON:0 55 4 * * *}`
+- [ ] T033 [US5] …/moa/api/scheduler/AdminActionHistoryCleaner.java(새 파일): `@Value("${app.admin-action-history.retention-days:365}")`, `@Scheduled(cron = "${app.admin-action-history.cleanup-cron:0 55 4 * * *}", zone = "${app.admin-action-history.cleanup-zone:Asia/Seoul}")` (`MemberPurgeCleaner`와 같은 방식, research R6). 클래스 설명에 "서버 시간대와 상관없이 cleanup-zone(기본 Asia/Seoul)의 04:55". 지운 수만 로그
+- [ ] T034 [US5] backend/src/main/resources/application.yaml 끝에 `---` 문서(공용, 추가만): `# moa: 관리자 작업 이력 (specs/023-admin-action-history FR-012)`, `app.admin-action-history.retention-days: ${ADMIN_ACTION_HISTORY_RETENTION_DAYS:365}`, `cleanup-cron: ${ADMIN_ACTION_HISTORY_CLEANUP_CRON:0 55 4 * * *}`, `cleanup-zone: ${ADMIN_ACTION_HISTORY_CLEANUP_ZONE:Asia/Seoul}`
 - [ ] T035 [US5] …/moa/api/application/v1/user/MemberPurgeApplication.java `purge`(018, 내 파일): `refreshTokenEraser.deleteAllOf(userId);` 다음 `int erased = adminActionHistoryService.eraseAccount(userId);`, `erased > 0`이면 `new PersonalDataPurgedEvent(PurgeTarget.ADMIN_ACTION_HISTORY, PurgeMethod.COLUMN_ERASE, erased, null, userId)`를 낸다. 클래스 설명의 순서 목록에 한 단계 더한다
 - [ ] T036 [P] [US5] 파기 이력 화면에 새 종류: frontend/src/app/(admin)/admin/purge-logs/page.tsx `TARGETS`에 `"ADMIN_ACTION_HISTORY"` 한 줄(haily, 추가만), frontend/src/types/purge-log.ts `PurgeTarget` 한 줄 유니언 끝에 값(haily, 기존 줄 1 변경), frontend/messages/ko.json `purgeLog.targets.ADMIN_ACTION_HISTORY` "관리자 작업 이력"(`LOGIN_FAILURE` 줄에 쉼표, 기존 줄 1 변경)
 
@@ -125,10 +125,10 @@ description: "Task list for 023-admin-action-history"
 ## Phase 8: Polish (문서·다른 스펙)
 
 - [ ] T037 [P] 다른 스펙을 제자리에서 고친다(원칙 IV, spec "다른 스펙 영향"): specs/001-admin-menus/spec.md(FR-001 메뉴 표, US1-AC1 운영 메뉴 목록, FR-008 연결 화면 표), specs/002-admin-users/spec.md(잠금·잠금 해제·관리자 삭제 기록 줄, 드로어 링크), specs/003-admin-roles/spec.md(권한 목록 "작업 이력 조회"), specs/013-purge-log/spec.md(FR-002 대상 종류), specs/018-member-withdrawal/spec.md(삭제·복구 기록, 회원 파기 때 지우기), specs/021-member-suspension/spec.md(정지 기록 줄, 정지 이력과의 관계). haily 담당 스펙은 고친 줄을 PR 설명에 적어 확인받는다
-- [ ] T038 [P] docs/privacy.md "보관 기간 표"에 한 줄 더한다(팀 공용, 더하기만): 관리자 작업 이력 (작업 종류·시각·작업자·대상 계정 번호, 그때 아이디·닉네임#태그, 사유) | `tb_admin_action_history` (`023`) | 1년, 계정 파기 때 아이디·닉네임#태그·사유 | 행 삭제, 개인정보 열 삭제 | 구현됨 (`AdminActionHistoryCleaner`, `MemberPurgeApplication`)
+- [ ] T038 [P] docs/privacy.md "보관 기간 표"에 한 줄 더한다(팀 공용, 더하기만): 관리자 작업 이력 (작업 종류·시각·작업자·대상 계정 번호, 그때 아이디·닉네임#태그, 사유) | `tb_admin_action_history` (`023`) | 1년, 계정 파기 때 아이디·닉네임#태그·사유 | 행 삭제, 개인정보 열 삭제 | 구현됨 (`AdminActionHistoryCleaner`, `MemberPurgeApplication`). 관리자가 삭제한 관리자 계정은 파기되지 않아 작업자 아이디가 1년까지 남는다(spec "알려진 한계")
 - [ ] T039 [P] specs/README.md 023 상태를 "구현됨 (담당: jeonggi4007)"으로
 - [ ] T040 frontend/에서 local 백엔드를 띄운 채 `npm run gen:api`로 frontend/src/types/schema.d.ts를 다시 만든다
-- [ ] T041 .review/023-admin-action-history.patch(커밋하지 않음): haily 파일(`UserAdminApplication.java`, `user-drawer.tsx`, `purge-logs/page.tsx`, `PurgeTarget.java`, `purge-log.ts`)과 공용 파일(`application.yaml`, `api/index.ts`, `ko.json`)의 diff, 머리에 파일별 원래 작성자와 기존 줄을 바꾼 이유 표
+- [ ] T041 .review/023-admin-action-history.patch(커밋하지 않음): haily 파일(`UserAdminApplication.java`, `UserAdminService.java`(`lockRows`), `user-drawer.tsx`, `purge-logs/page.tsx`, `PurgeTarget.java`, `purge-log.ts`)과 공용 파일(`application.yaml`, `api/index.ts`, `ko.json`)의 diff, 머리에 파일별 원래 작성자와 기존 줄을 바꾼 이유 표
 
 ---
 
@@ -141,7 +141,7 @@ description: "Task list for 023-admin-action-history"
 - [ ] T044 [US3] 같은 파일 `"US3-AC1 …"`(최고 관리자 목록 최신순·쪽·칸), `"US3-AC2 …"`(기간·종류·작업자 아이디·대상 아이디 AND, 아이디는 정확히 같은 것만), `"US3-AC3 …"`(`ADMIN_ACTION_HISTORY_READ`만 묶은 역할의 운영자: 관리 메뉴 운영 아래 파기 이력 다음 "작업 이력", 목록 200), `"US3-AC4 …"`(권한 없는 운영자 403, 메뉴에 없음), `"US3-AC5 …"`(같은 주소의 POST·PUT·PATCH·DELETE가 405, 행 그대로), `"US3-AC6 …"`(대상 파기 뒤 응답의 대상 `loginId`·`nickname`·`nicknameTag`·`reason`이 null이고 나머지 그대로)
 - [ ] T045 [US4] 같은 파일 `"US4-AC1 …"`: `targetUserId`로 걸러 그 계정 기록만, 같은 아이디를 나중에 다른 계정이 써도 섞이지 않는다
 - [ ] T046 [US5] 같은 파일 `"US5-AC1 …"`(366일 전 2건·364일 전 1건 + `AdminActionHistoryCleaner.deleteExpired()` → 2건 삭제, `tb_purge_log`에 ADMIN_ACTION_HISTORY·ROW_DELETE·2·SCHEDULER), `"US5-AC2 …"`(관리자 삭제 31일 전으로 돌리고 `MemberPurgeApplication.purgeDue()` → 대상 칸·사유 NULL, 나머지 남음, `tb_purge_log`에 ADMIN_ACTION_HISTORY·COLUMN_ERASE), `"US5-AC3 …"`(작업한 운영자를 역할 변경으로 회원으로 바꾸고 관리자 삭제 뒤 31일 → 파기 → 작업자 아이디 NULL, research R7)
-- [ ] T047 [P] [US5] backend/src/test/java/com/moa/api/scheduler/AdminActionHistoryCleanerTest.java 단위 테스트: 설정 이름·기본값(`retention-days` 365, `cleanup-cron` `0 55 4 * * *`)과 Application에 보관 일수를 넘기는지
+- [ ] T047 [P] [US5] backend/src/test/java/com/moa/api/scheduler/AdminActionHistoryCleanerTest.java 단위 테스트: 설정 이름·기본값(`retention-days` 365, `cleanup-cron` `0 55 4 * * *`, `cleanup-zone` `Asia/Seoul`)과 Application에 보관 일수를 넘기는지
 - [ ] T048 [P] [US1] backend/src/test/java/com/moa/api/service/actionhistory/AdminActionHistoryServiceTest.java 단위 테스트: 작업 종류별로 채우는 칸이 data-model.md 표와 같고 나머지는 null(US1-AC1~AC9의 세부 규칙 보조)
 - [ ] T049 [P] frontend/tests/unit/admin-action-histories.dom.test.tsx: `"US3-AC1 …"`(칸과 세부 글), `"US3-AC6 …"`("파기된 계정", 사유 "-"), `"US4-AC1 …"`(드로어 링크 주소에 targetUserId·targetLabel·1년 기간, 목록 화면 칩과 칩 지우기), `"US4-AC2 …"`(권한 없으면 드로어에 링크 없음). input-otp 등 jsdom 보완이 필요하면 기존 테스트 방식을 따른다
 - [ ] T050 [P] 메뉴·권한 목록을 단언하는 기존 테스트(backend/src/test/java/com/moa/api/AdminMenusAcceptanceTest.java, AdminRolesAcceptanceTest.java, frontend/e2e의 운영 메뉴 확인)를 T037로 `001`·`003` 스펙을 먼저 고친 뒤 "작업 이력"을 파기 이력 다음에 더해 맞춘다(원칙 V)
@@ -169,7 +169,7 @@ description: "Task list for 023-admin-action-history"
 - US2는 US1의 기록 줄을 점검하므로 US1 뒤다
 - US3은 Phase 2에만 기댄다(목록은 기록이 없어도 만든다). US4는 US3 화면에 기댄다
 - US5의 정리(T032~T034)는 Phase 2에만, 파기 연동(T035)은 Phase 2와 T008에 기댄다
-- US1 안: T011 → T012, T014 → T015~T018, T019는 T014 뒤
+- US1 안: T011 → T012, T014(`lockRows`·필드·도우미) → T015~T018, T019는 T014 뒤
 - Phase 9 테스트는 기능 코드가 다 끝난 뒤에 쓴다(`CLAUDE.md`)
 
 ## Parallel Example

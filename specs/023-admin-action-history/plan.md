@@ -6,7 +6,7 @@
 
 ## Summary
 
-관리자의 계정 제재 작업 일곱 가지(정지·정지 변경·정지 해제·관리자 삭제·복구·잠금·잠금 해제)가 성공하면, 그 작업의 Application이 같은 트랜잭션 안에서 새 도메인 `actionhistory`의 기록 Service를 불러 `tb_admin_action_history`에 한 행(대상 계정마다)을 남긴다. 작업 전 상태는 Application이 읽어 판단하고, haily의 `UserAdminService` 반환값은 바꾸지 않는다. 세부는 JSON이 아니라 이름 있는 열로 둔다. 1년 정리는 `NotificationCleaner` 모양(Scheduler → Application)으로 04:55에 돌고 파기 이력(`ROW_DELETE`)을 남긴다. 회원 파기 때 대상·작업자 스냅샷과 사유를 지우고 파기 이력(`COLUMN_ERASE`)을 남긴다. 메뉴·권한·연결 화면·목록 화면은 `013` 파기 이력과 같은 방식이다 ([research.md](./research.md) R1~R13).
+관리자의 계정 제재 작업 일곱 가지(정지·정지 변경·정지 해제·관리자 삭제·복구·잠금·잠금 해제)가 성공하면, 그 작업의 Application이 같은 트랜잭션 안에서 새 도메인 `actionhistory`의 기록 Service를 불러 `tb_admin_action_history`에 한 행(대상 계정마다)을 남긴다. 작업 전 상태는 Application이 읽어 판단하고, haily의 `UserAdminService` 기존 메서드·반환값은 바꾸지 않는다(행 잠금용 `lockRows`만 새로 더한다). 세부는 JSON이 아니라 이름 있는 열로 둔다. 1년 정리는 `NotificationCleaner` 모양(Scheduler → Application)으로 `Asia/Seoul` 04:55에 돌고 파기 이력(`ROW_DELETE`)을 남긴다. 회원 파기 때 대상·작업자 스냅샷과 사유를 지우고 파기 이력(`COLUMN_ERASE`)을 남긴다. 메뉴·권한·연결 화면·목록 화면은 `013` 파기 이력과 같은 방식이다 ([research.md](./research.md) R1~R13).
 
 ## Technical Context
 
@@ -111,7 +111,16 @@ frontend/
 | haily | `PurgeTarget.java`, `types/purge-log.ts` | 기존 줄 1씩 변경 (enum 쉼표, 한 줄 유니언) |
 | 공용 | `application.yaml`, `api/index.ts` | 추가만 |
 | 공용 | `ko.json` | 추가만, `purgeLog.targets` 마지막 줄 쉼표 1 변경 |
-| haily | `UserAdminService` | 없음 |
+| haily | `UserAdminService` | 추가만 (`lockRows` 메서드 1개) |
+
+haily 파일 변경은 2026-12-14 승인을 받았고, 구현 PR에서 `.review/023-admin-action-history.patch`로 보인다.
+
+## plan 질문 결정 (2026-12-14)
+
+1. 잠금·잠금 해제에 행 잠금을 넣는다. `UserAdminService.lockRows(List<Long> ids)`를 새로 더하고(안에서 `lockForDelete`), Application은 `lockRows`를 쓴다 (research R4)
+2. 관리자가 삭제한 관리자 계정은 파기되지 않아 작업자 아이디가 1년 정리 때까지 남는다. 알려진 한계로 적는다 (research R7, spec "알려진 한계")
+3. 1년 정리는 `Asia/Seoul` 고정, `app.admin-action-history.cleanup-zone` (research R6)
+4. haily 파일 변경 승인 (research R13)
 
 ## Complexity Tracking
 

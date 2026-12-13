@@ -35,20 +35,20 @@
 
 ## R4. 기록 지점과 "상태가 바뀌었는지" (FR-001·FR-004, 결정 3)
 
-`UserAdminService`(haily) 반환값은 바꾸지 않는다. 판단은 Application에서 작업 전에 읽은 상태로 한다.
+`UserAdminService`(haily) 기존 메서드와 반환값은 바꾸지 않는다. 판단은 Application에서 작업 전에 읽은 상태로 한다. 행 잠금은 `UserAdminService`에 새로 더하는 `lockRows(List<Long> ids)`(추가만, 안에서 기존 `lockForDelete`를 부른다)로 한다 (2026-12-14 plan 질문 결정 1, haily 승인).
 
 | 작업 | 파일·메서드 | 기록 줄과 판단 | 줄 종류 |
 |---|---|---|---|
 | 정지·정지 변경 | `UserSuspensionApplication.suspend` | `transactionTemplate` 블록 안, `userSuspensionService.suspend` 다음에 스냅샷을 읽고 기록. `result.replaced()`면 "정지 변경". 바뀌기 전 정지는 `UserSuspensionService.Suspended`에 `previous`(`@Nullable SuspensionDto`)를 더해 받는다(그 메서드가 이미 바뀌기 전 이력을 찾는다) | 내 파일, 변경 |
 | 정지 해제 | `UserSuspensionApplication.release` | `userSuspensionService.release(...)`가 돌려주는 푼 정지를 받아 기록. 정지 중이 아니면 서비스가 B001로 막으므로 상태 판단이 따로 필요 없다 | 내 파일, 변경 |
-| 잠금 | `UserAdminApplication.lock` | 첫 줄에 `userAdminService.lockForDelete(List.of(id));`(행 잠금. 동시에 둘이 잠글 때 둘 다 "안 잠김"으로 읽지 않게), `requireNotSuperAdmin(id);` 다음에 `boolean wasLocked = userAdminService.get(id).locked();`, 맨 끝에 `if (!wasLocked) { recordAction(...); }` | haily 파일, 추가만 |
+| 잠금 | `UserAdminApplication.lock` | 첫 줄에 `userAdminService.lockRows(List.of(id));`(행 잠금. 동시에 둘이 잠글 때 둘 다 "안 잠김"으로 읽지 않게), `requireNotSuperAdmin(id);` 다음에 `boolean wasLocked = userAdminService.get(id).locked();`, 맨 끝에 `if (!wasLocked) { recordAction(...); }` | haily 파일, 추가만 |
 | 잠금 해제 | `UserAdminApplication.unlock` | 위와 같고 `if (wasLocked)` | haily 파일, 추가만 |
 | 관리자 삭제 | `UserAdminApplication.delete` | `userSuspensionService.requireNoPermanent(...)` 다음에 `AccountSnapshot target = accountSnapshotService.snapshotOf(id);`(지우면 일반 조회에서 빠지므로 먼저 읽는다), `adminDeletionNoticeService.requestDeleted(...)` 다음에 기록 | haily 메서드에 추가만 |
 | 한꺼번에 지우기 | `UserAdminApplication.deleteAll` | 반복 전에 `Map<Long, AccountSnapshot> snapshots = accountSnapshotService.snapshotsOf(targets);`, 반복 안 마지막 줄에 대상마다 기록. 하나라도 막히면 반복 전에 예외라 기록 없음(US2-AC1) | 추가만 |
 | 복구 | `UserAdminApplication.restore` | `userAdminService.restore(...)` 직후 `restored.locked()`로 잠금 상태를 읽어 `restoreLock`(NONE·UNLOCKED·KEPT)을 정하고, 메일 요청 다음에 기록 | 018 줄(내 것), 변경 |
 
 - 공용 기록 줄은 `UserAdminApplication`에 private 메서드 `recordAction(...)` 하나를 더해 모은다(추가만). 필드 `AdminActionHistoryService`, `AccountSnapshotService`를 더한다(`@RequiredArgsConstructor`라 필드 추가만)
-- `lockForDelete`는 이름과 달리 "없으면 R001, 있으면 행 잠금"이다. 새 메서드를 haily의 Service에 더하지 않으려고 그대로 쓴다. 이름이 걸리면 haily와 맞춰 `lockRows` 같은 이름을 나중에 더한다
+- `lockRows`는 "없으면 R001, 있으면 ID 순으로 행 잠금"이다. 기존 `lockForDelete`가 같은 일을 하지만 이름이 삭제 전용이라, 잠금·잠금 해제는 새 이름을 쓴다. 기존 `lockForDelete`와 그 호출(`delete`·`deleteAll`)은 그대로 둔다
 - 작업자 스냅샷도 `AccountSnapshotService`로 읽는다(`AuthPrincipal`에는 계정 번호뿐이다)
 
 ## R5. 스냅샷 값 (FR-005)
@@ -60,9 +60,9 @@
 ## R6. 1년 정리 (FR-012, 결정 7)
 
 - **Decision**: `api.scheduler.AdminActionHistoryCleaner`(새 파일)가 `@Scheduled(cron = "${app.admin-action-history.cleanup-cron:0 55 4 * * *}")`로 `AdminActionHistoryApplication.deleteExpired(retentionDays)`를 부른다. Application(`@Transactional`)이 지우고 `PersonalDataPurgedEvent.byScheduler(PurgeTarget.ADMIN_ACTION_HISTORY, deleted)`를 낸다. 0건이면 기록기가 남기지 않는다(`PurgeLogRecorder`, `013` FR-003)
-- 설정(`application.yaml` 끝에 문서 하나 더하기): `app.admin-action-history.retention-days: ${ADMIN_ACTION_HISTORY_RETENTION_DAYS:365}`, `cleanup-cron: ${ADMIN_ACTION_HISTORY_CLEANUP_CRON:0 55 4 * * *}`
+- 설정(`application.yaml` 끝에 문서 하나 더하기): `app.admin-action-history.retention-days: ${ADMIN_ACTION_HISTORY_RETENTION_DAYS:365}`, `cleanup-cron: ${ADMIN_ACTION_HISTORY_CLEANUP_CRON:0 55 4 * * *}`, `cleanup-zone: ${ADMIN_ACTION_HISTORY_CLEANUP_ZONE:Asia/Seoul}`
 - 시각: 04:55. 본문 이미지(04:50)와 알림(05:00) 사이, 파기 이력 정리(05:10)보다 앞이다
-- 시간대: 서버 시간대. 접속 이력 정리(`005`, 키트)와 같다. 회원 파기·문의 정리처럼 `cleanup-zone`을 두지 않는다. 1년에서 몇 시간 어긋나는 것은 보관 약속에 영향이 없다
+- 시간대: `Asia/Seoul` 고정 (2026-12-14 plan 질문 결정 3). 회원 파기(`MemberPurgeCleaner`)·문의 정리(`InquiryCleaner`)와 같게 `@Scheduled(cron = "${app.admin-action-history.cleanup-cron:0 55 4 * * *}", zone = "${app.admin-action-history.cleanup-zone:Asia/Seoul}")`로 서버 시간대와 상관없이 그 시각에 돈다. 설정 `cleanup-zone: ${ADMIN_ACTION_HISTORY_CLEANUP_ZONE:Asia/Seoul}`. 지울 기준 시각(지금 - 365일)은 다른 정리와 같이 서버 시각으로 잰다
 - 여러 서버: 같은 조건의 삭제라 같이 돌아도 결과가 같다. 건수는 서버마다 나뉘어 기록될 수 있다(`013` Edge Cases)
 - **Alternatives considered**: 키트 `LoginHistoryCleaner`처럼 정리기 안에 `@Transactional`과 저장소 호출을 두기 → moa 계층 규칙(Scheduler → Application)에 맞추려고 `NotificationCleaner` 모양을 따른다
 
@@ -72,7 +72,7 @@
 - **지우는 것**: 대상이 그 계정인 행의 `target_login_id`·`target_nickname`·`target_nickname_tag`·`reason`을 NULL로, 작업자가 그 계정인 행의 `actor_login_id`를 NULL로. 행과 계정 번호·세부는 남긴다
 - **파기 이력**: `erased > 0`이면 `new PersonalDataPurgedEvent(PurgeTarget.ADMIN_ACTION_HISTORY, PurgeMethod.COLUMN_ERASE, erased, null, userId)`를 낸다. 건수는 값을 지운 행 수다. 회원 파기(`MEMBER`) 이벤트는 그대로 따로 난다
 - **관리자 계정이 파기되는 경로**: 회원 파기 대상은 `withdrawn_at`이 지난 계정과 `role = 'USER'`인 관리자 삭제 계정이다(`MemberPurgeRepository.DUE`). 관리자 계정(ADMIN)이 관리자 삭제되면 파기되지 않는다. 하지만 관리자 계정을 역할 변경(`002`)으로 회원(USER)으로 바꾼 뒤 탈퇴하거나 관리자 삭제되면 파기된다. 그래서 작업자 스냅샷 지우기(US5-AC3)는 실제로 일어나는 경로다. 인수 테스트는 "작업한 관리자를 회원으로 바꾼 뒤 지우고 30일이 지나 파기"로 만든다
-- 관리자 계정(ADMIN)이 관리자 삭제된 채 남는 경우는 이 스펙이 다루지 않는다(그 계정의 파기 규칙은 `018`·`002`가 정할 일). 그 계정의 작업자 아이디는 1년 정리까지 남는다
+- **알려진 한계** (2026-12-14 plan 질문 결정 2): 관리자 계정(ADMIN)이 관리자 삭제되면 회원 파기 대상이 아니라 파기되지 않는다. 그 계정이 작업자인 기록의 작업자 아이디는 1년 정리 때까지 남는다. 따로 파기 규칙을 만들지 않고 spec "알려진 한계"와 구현 PR의 `docs/privacy.md` 보관 기간 표 설명에 적는다
 
 ## R8. 목록 API (FR-011)
 
@@ -118,7 +118,7 @@
 | 파일 | 담당 | 바뀌는 줄 | 이유 |
 |---|---|---|---|
 | `api/application/v1/user/UserAdminApplication.java` `lock`·`unlock`·`delete`·`deleteAll` | haily | 추가만 (필드 2, 줄 몇 개, private 메서드 1) | 기록 지점 (R4) |
-| `api/service/user/UserAdminService.java` | haily | 없음 | 반환값을 바꾸지 않는다 (결정 3) |
+| `api/service/user/UserAdminService.java` | haily | 추가만 (`lockRows(List<Long> ids)` 메서드 1개, 안에서 `lockForDelete` 호출) | 잠금·잠금 해제의 행 잠금 (plan 질문 결정 1). 기존 메서드·반환값은 그대로 |
 | `common/purgelog/PurgeTarget.java` | haily (013) | **기존 줄 1 변경**: 마지막 값 `LOGIN_FAILURE` 뒤에 쉼표, 새 값 `ADMIN_ACTION_HISTORY` 추가 | enum 문법상 마지막 줄에 쉼표가 필요하다 |
 | `frontend/src/app/(admin)/admin/users/user-drawer.tsx` | haily | 추가만 (링크 한 덩어리, import) | 드로어 링크 (FR-014) |
 | `frontend/src/app/(admin)/admin/purge-logs/page.tsx` `TARGETS` | haily | 추가만 (배열 한 줄) | 파기 이력 종류 거르기에 새 종류 |
@@ -129,4 +129,4 @@
 | `frontend/src/api/index.ts` | 공용 | 추가만 (import 1, 항목 1) | API 묶음 |
 | `UserSuspensionApplication`·`UserSuspensionService.Suspended`·`UserAdminApplication.restore`·`MemberPurgeApplication` | jeonggi4007 | 변경 | 내 파일 |
 
-기존 줄을 바꾸는 haily 파일(`PurgeTarget.java`, `purge-log.ts`)과 공용 `ko.json`의 그 줄은 구현 PR에서 `.review/023-admin-action-history.patch`로 남긴다.
+위 haily 파일 변경은 2026-12-14 haily가 승인했다(plan 질문 결정 4). 기존 줄을 바꾸는 haily 파일(`PurgeTarget.java`, `purge-log.ts`)과 공용 `ko.json`의 그 줄, 그리고 haily 파일에 더한 줄은 구현 PR에서 `.review/023-admin-action-history.patch`로 남긴다.

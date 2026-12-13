@@ -81,6 +81,7 @@
   │
   ├─ 대상 계정 파기 ──▶ target_login_id·target_nickname·target_nickname_tag·reason = NULL
   ├─ 작업자 계정 파기 ──▶ actor_login_id = NULL
+  │     (관리자가 삭제한 관리자 계정은 파기되지 않아 아이디가 남는다: 알려진 한계, research R7)
   │
   └─ created_at + 365일 ──▶ 1년 정리가 행 삭제 (파기 이력 ROW_DELETE)
 ```
