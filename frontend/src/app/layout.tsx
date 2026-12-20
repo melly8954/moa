@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Geist, Geist_Mono, Google_Sans } from "next/font/google"
 import { NextIntlClientProvider } from "next-intl"
 import { getLocale } from "next-intl/server"
+import { siteUrl } from "@/lib/seo"
 import { SITE } from "@/lib/site"
 import { AppProviders } from "@/providers/app-providers"
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css"
@@ -23,8 +24,20 @@ const googleSans = Google_Sans({
 })
 const FONT_VARIABLES = [sans, mono, googleSans].map((font) => font.variable).join(" ")
 
-export const metadata: Metadata = {
-  title: { default: SITE.name, template: `%s | ${SITE.name}` },
+// 검색 (moa: specs/020-ui-foundation FR-028). 기본은 noindex이고 공개 화면 여섯만 publicMetadata로 연다
+//   검색 엔진 확인 값은 환경 변수가 있을 때만 넣는다. 실행할 때 읽으려고 함수로 둔다
+export function generateMetadata(): Metadata {
+  const google = process.env.GOOGLE_SITE_VERIFICATION
+  const naver = process.env.NAVER_SITE_VERIFICATION
+  return {
+    metadataBase: siteUrl(),
+    title: { default: SITE.name, template: `%s | ${SITE.name}` },
+    robots: { index: false, follow: false },
+    verification: {
+      ...(google && { google }),
+      ...(naver && { other: { "naver-site-verification": naver } }),
+    },
+  }
 }
 
 // 셸은 여기에 두지 않는다. 로그인 화면은 (public), 로그인 뒤 화면은 (admin)·(user)·(account) 레이아웃이 셸로 감싼다 (moa: specs/001-admin-menus FR-005)

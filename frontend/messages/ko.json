@@ -352,6 +352,10 @@
       "terms": "이용약관",
       "privacy": "개인정보 처리방침",
       "cookies": "쿠키"
+    },
+    "metaDescription": {
+      "terms": "moa를 쓸 때 지켜야 할 약속과 회원의 권리, 탈퇴 절차를 담은 이용약관",
+      "privacy": "moa가 어떤 개인정보를 왜 모으고 언제 지우는지 알리는 개인정보 처리방침"
     }
   },
   "password": {

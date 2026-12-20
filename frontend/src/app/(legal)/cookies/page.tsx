@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { useTranslations } from "next-intl"
 import { getTranslations } from "next-intl/server"
+import { publicMetadata } from "@/lib/seo"
 
 // 쿠키 (moa: specs/020-ui-foundation FR-024, 2026-12-06). 로그인 없이 여는 문서 화면. 글은 문구 파일 cookies.*
 //   moa가 실제로 쓰는 쿠키와 브라우저 저장소만 적는다. 새 쿠키·저장소 키를 더하면 이 목록도 고친다
@@ -8,7 +9,7 @@ import { getTranslations } from "next-intl/server"
 //   저장소: 화면 모드(providers/theme-area.tsx), 관리 메뉴 펼침(components/shell/use-open-menus.ts)
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("cookies")
-  return { title: t("title"), description: t("meta.description") }
+  return publicMetadata("/cookies", { title: t("title"), description: t("meta.description") })
 }
 
 const COOKIES = [
@@ -24,7 +25,7 @@ export default function CookiesPage() {
   const t = useTranslations("cookies")
   return (
     <article className="flex flex-col gap-6">
-      <h1 className="text-display font-bold">{t("title")}</h1>
+      <h1 className="text-display font-bold tracking-tight break-keep">{t("title")}</h1>
       <p className="text-xl">{t("lead")}</p>
       <h2 className="mt-4 text-title-sm font-bold">{t("cookiesTitle")}</h2>
       <dl className="flex flex-col divide-y border-y">
