@@ -393,8 +393,8 @@ PR 1을 병합한 뒤 dev에서 딴다.
 - [ ] T099 사용자 화면 코드의 `bg-signal`·`text-signal-strong`·`bg-rail`·`font-display`와 라벨의 `font-mono`를 design-system.md 4·7장 값으로 바꾼다(`components/shell/moa/*`, `components/landing/landing.tsx`, `app/(account)/notifications/page.tsx`, `app/(sample)/dev/ui/ui-sample.tsx` 등. `grep -rn "signal\|bg-rail\|font-display" frontend/src`가 0줄). 모서리는 design-system.md 5장 표대로
 - [ ] T100 자리 표시 컴포넌트 `frontend/src/components/party/seats.tsx`(새): 찬 자리 아바타, 빈 자리 점선 원, "N자리 남음", 화면 읽기 문구 한 줄(design-system.md 7장). 008 모집 목록 줄과 랜딩 견본 카드가 쓴다
 - [ ] T101 `frontend/src/components/landing/landing.tsx`: 오른쪽 판에 큰 제목·견본 카드(자리 표시)·번호 없는 기능 줄·번호 있는 "이렇게 시작해요"(design-system.md 6.6). 로그인 판은 카드 없이 같은 바탕, 계정 만들기는 `soft`
-- [ ] T102 Discord 로그인 빼기(`010` Session 2026-12-10): `components/auth/social-buttons.tsx`, `components/account-management/social-accounts.tsx`(구글 한 줄), `types/social-accounts.ts`·`lib/sign-up-email.ts`의 `"DISCORD"`, `messages/ko.json`의 디스코드 로그인 문구, `public/brands/discord*`. 마이페이지 디스코드 태그(`profile-form.tsx`, `schemas/profile.ts`, `types/profile.ts`)는 그대로 둔다
-- [ ] T103 Google 단추: `components/auth/social-buttons.tsx`를 design-system.md 6.4 "소셜 단추 규칙"대로(알약, Light/Dark 테마 색, 여백 12/10/12, "Google로 계속하기", `public/brands/google.svg` 공식 G)
+- [ ] T102 Discord 로그인 빼기(`010` Session 2026-12-10): `components/auth/social-buttons.tsx`, `components/account-management/social-accounts.tsx`(구글·네이버 두 줄), `types/social-accounts.ts`·`lib/sign-up-email.ts`의 `"DISCORD"`, `messages/ko.json`의 디스코드 로그인 문구. 마이페이지 디스코드 태그(`profile-form.tsx`, `schemas/profile.ts`, `types/profile.ts`)는 그대로 둔다
+- [ ] T103 소셜 단추: `components/auth/social-buttons.tsx`를 design-system.md 6.4 "소셜 단추 규칙"대로. 순서 Google, 네이버, 둘 다 알약. Google은 Light/Dark 테마 색과 여백 12/10/12. 네이버는 `022`의 `naver*` 토큰을 두 모드에 그대로 둔다. 시작 전에 사람이 네이버 로그인 버튼 사용 가이드에서 알약 모양이 되는지 확인한다
 
 검색 (FR-028)
 
@@ -405,7 +405,7 @@ PR 1을 병합한 뒤 dev에서 딴다.
 
 테스트 (PR 직전)
 
-- [ ] T108 [P] e2e 기대를 고친다: `theme-mode.spec.ts`(처음 온 사람은 밝게), `landing.spec.ts` AC1·AC3(Google 하나), `sign-in-social.spec.ts`(Google 하나, 아이디 로그인 단추와 높이·폭 같음), 소셜 계정 줄 하나
+- [ ] T108 [P] e2e 기대를 고친다: `theme-mode.spec.ts`(처음 온 사람은 밝게), `landing.spec.ts` AC1·AC3(Google, 네이버 순), `sign-in-social.spec.ts`(두 단추와 아이디 로그인 단추의 높이·폭 같음, 하나만 설정된 경우), 소셜 계정 두 줄
 - [ ] T109 [P] `frontend/e2e/seo.spec.ts`(새): `/robots.txt`·`/sitemap.xml` 내용, `/terms`·`/privacy` 첫 응답 HTML에 본문 글, 여섯 화면 `canonical`·`og:*`, 로그인 화면 `noindex`
 - [ ] T110 frontend/에서 `npm run format`, `npm run check`. 사용자 화면 두 모드·두 폭(1440, 375) 화면 갈무리를 PR에 붙인다(사람이 본다)
 
@@ -458,6 +458,7 @@ Phase 1~2 → US1 → US2 (T001~T032)까지가 MVP다. 사용자 화면이 새 �
 
 - T057, T081: 화면 확인 (시험 계정 비밀번호)
 - T062: 대표 그림 png
-- T065: 제공자 공식 로고 파일 (2026-12-10부터 Google 하나)
+- T065: 제공자 공식 로고 파일 (Google·네이버는 들어갔다, 2026-12-14)
+- T103: 네이버 로그인 버튼 사용 가이드 확인 (알약 모양, 여백, 어두운 바탕)
 - FR-028: 도메인이 정해지면 사이트 주소 환경 변수, Google Search Console·네이버 서치어드바이저 등록과 확인 값
 - 001 담당(haily)에게 알림 메뉴와 공지 순서를 알린다
