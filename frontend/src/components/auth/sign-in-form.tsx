@@ -13,6 +13,7 @@ import { toApiError } from "@/api/error"
 import { OAuthErrorAlert } from "@/components/auth/oauth-error-alert"
 import { ResetDoneNotice } from "@/components/auth/reset-done-notice"
 import { WithdrawalNotice } from "@/components/auth/withdrawal-notice"
+import { suspendedDetails, useSuspendedText } from "@/components/suspension/suspended-text"
 import { fetchLandingPath, replaceAcrossArea } from "@/components/shell/landing"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -32,6 +33,8 @@ const ACCOUNT_WITHDRAWN = "A401"
 const LOGIN_TEMPORARILY_LOCKED = "A501"
 // moa: 관리자가 지운 계정 (비밀번호를 맞혔을 때만 온다, specs/018-member-withdrawal FR-027)
 const ACCOUNT_DELETED_BY_ADMIN = "A404"
+// moa 021: 접속 차단 정지 계정 (비밀번호를 맞혔을 때만 온다, specs/021-member-suspension P5)
+const ACCOUNT_SUSPENDED = "A405"
 
 // 로그인 폼 (moa 020: 랜딩 왼쪽 판에 둔다. design-system.md 6.4절, spec FR-025 2026-12-06)
 //   예전 로그인 화면(app/(public)/sign-in/page.tsx)의 폼을 옮겼다. 로그인 화면은 랜딩으로 합쳤다
@@ -48,6 +51,7 @@ export function SignInForm({ className }: { className?: string }) {
   const tNotice = useTranslations("emailAuth.signInNotice")
   const fieldErrorText = useFieldErrorText()
   const { describeError } = useErrorMessages()
+  const suspendedText = useSuspendedText()
   const [formError, setFormError] = useState<string>()
   const form = useForm<SignInInput>({
     resolver: zodResolver(signInSchema),
@@ -86,6 +90,12 @@ export function SignInForm({ className }: { className?: string }) {
             ? t("deletedByAdmin", { email: supportEmail })
             : t("deletedByAdminNoContact"),
         )
+        return
+      }
+      // moa 021: 접속 차단 정지. 끝 시각(영구면 없음)과 운영 이메일을 함께 보인다
+      if (apiError.code === ACCOUNT_SUSPENDED) {
+        const { until, supportEmail } = suspendedDetails(apiError.details)
+        setFormError(suspendedText(until, supportEmail))
         return
       }
       // 서버 V001: 해당 칸만 오류로 표시하고 공통 문구를 보인다

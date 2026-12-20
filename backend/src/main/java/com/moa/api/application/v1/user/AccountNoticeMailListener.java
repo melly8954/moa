@@ -7,6 +7,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 import com.moa.common.mail.AccountNoticeRequested;
 import com.moa.common.mail.AuthMailSender;
+import com.moa.common.mail.SuspensionNoticeRequested;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,6 +32,21 @@ public class AccountNoticeMailListener {
 			log.info("계정 알림 메일을 보냈습니다. mail={}", event.mail());
 		} catch (RuntimeException ex) {
 			log.warn("계정 알림 메일을 보내지 못했습니다. mail={} error={}", event.mail(), ex.getClass().getSimpleName());
+		}
+	}
+
+	/**
+	 * moa 021: 정지·해제가 커밋된 뒤 알림 메일 (specs/021-member-suspension FR-012, research R9). 보내지 못해도 정지·해제를 되돌리지 않는다.
+	 * 로그에는 메일 종류와 예외 종류만 쓴다 (FR-018)
+	 */
+	@Async
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+	public void onSuspensionRequested(SuspensionNoticeRequested event) {
+		try {
+			authMailSender.sendSuspension(event.to(), event.mail(), event.notice());
+			log.info("정지 알림 메일을 보냈습니다. mail={}", event.mail());
+		} catch (RuntimeException ex) {
+			log.warn("정지 알림 메일을 보내지 못했습니다. mail={} error={}", event.mail(), ex.getClass().getSimpleName());
 		}
 	}
 }

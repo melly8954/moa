@@ -45,6 +45,11 @@ public class FakeAuthMailSender implements AuthMailSender {
 		store(to, mail, null, AuthMailTemplates.notice(mail, notice));
 	}
 
+	@Override
+	public synchronized void sendSuspension(String to, AuthMail mail, SuspensionNotice notice) {
+		store(to, mail, null, AuthMailTemplates.suspension(mail, notice));
+	}
+
 	private void store(String to, AuthMail mail, @Nullable String code, AuthMailTemplates.Message message) {
 		outbox.addFirst(new OutboxMail(to, mail, code, message.subject(), message.body(), LocalDateTime.now()));
 		while (outbox.size() > MAX) {

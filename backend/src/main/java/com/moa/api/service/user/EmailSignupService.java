@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Service;
 import com.moa.api.dto.user.CredentialTarget;
 import com.moa.api.dto.user.TermsAgreementDto;
 import com.moa.api.dto.user.UserDto;
+import com.moa.api.entity.auth.MailKind;
 import com.moa.api.entity.user.User;
 import com.moa.api.entity.user.UserEmail;
 import com.moa.api.entity.user.UserProfile;
@@ -24,6 +26,8 @@ import com.moa.api.service.auth.LoginIdPolicy;
 import com.moa.api.service.auth.PasswordPolicy;
 import com.moa.common.exception.ErrorCode;
 import com.moa.common.exception.ServiceException;
+import com.moa.common.mail.AccountNotice;
+import com.moa.common.mail.AuthMailProperties;
 import com.moa.common.security.Role;
 import com.moa.common.terms.TermsType;
 
@@ -51,16 +55,48 @@ public class EmailSignupService {
 	// moa 019 FR-025: 아이디·비밀번호를 더할 소셜 회원의 닉네임 태그·제공자 (2026-12-04)
 	private final UserProfileReader userProfileReader;
 	private final UserSocialAccountReader userSocialAccountReader;
+	private final WithdrawalProperties withdrawalProperties;
+	private final AuthMailProperties authMailProperties;
 
 	/**
-	 * 코드 받기 때 코드 메일을 보낼지 (FR-005, research R2 "메일 종류와 연동"). 아무도 쓰지 않는 이메일과 아이디·비밀번호를 더할 수 있는
-	 * 소셜 회원(FR-025)의 이메일이면 코드, 그 밖(회원 이메일, 탈퇴 유예, 더할 수 없는 회원)이면 안내 메일이다
+	 * 코드 받기 때 보낼 메일.
+	 *
+	 * @param kind 인증 요청 행에 남길 메일 종류
+	 * @param notice 관리자 삭제 안내에 넣을 값. 그 밖의 메일은 null
 	 */
-	public boolean sendsCode(String normalizedEmail) {
+	public record SignupMail(MailKind kind, @Nullable AccountNotice notice) {
+	}
+
+	/**
+	 * 코드 받기 때 보낼 메일을 고른다 (FR-005, research R2 "메일 종류와 연동"). 아무도 쓰지 않는 이메일과 아이디·비밀번호를 더할 수 있는
+	 * 소셜 회원(FR-025)의 이메일이면 코드, 관리자가 지운 지 유예 기간 안의 회원이면 관리자 삭제 안내(018 US5-AC14, 2026-12-13),
+	 * 그 밖(회원 이메일, 탈퇴 유예, 더할 수 없는 회원)이면 안내 메일이다.
+	 * <p>
+	 * 주인이 있으면 갈래와 상관없이 그 회원 행을 상태와 상관없이 한 번 읽는다(`findInAnyState`). 메일 종류만 가르면 되므로 닉네임 태그·제공자는
+	 * 읽지 않는다. 갈래마다 조회 수 차이를 늘리지 않아 응답 시간으로 드러나지 않게 한다(주인 없음 1번, 주인 있음 3번)
+	 */
+	public SignupMail signupMail(String normalizedEmail) {
 		Optional<EmailClaims.Owner> owner = emailClaims.ownerOf(normalizedEmail);
-		// 메일 종류만 가르면 되므로 닉네임 태그·제공자는 읽지 않는다. 갈래마다 조회 수 차이를 줄여 응답 시간으로 드러나지 않게 한다
-		return owner.isEmpty() || (!owner.get().memberEmail()
-			&& userReader.find(owner.get().userId()).filter(EmailSignupService::isAddable).isPresent());
+		if (owner.isEmpty()) {
+			return new SignupMail(MailKind.CODE, null);
+		}
+		Optional<User> user = userReader.findInAnyState(owner.get().userId());
+		LocalDateTime now = LocalDateTime.now();
+		Optional<User> deleted = user.filter(found -> isAdminDeletedInGrace(found, now));
+		if (deleted.isPresent()) {
+			LocalDateTime deletedAt = deleted.get().getDeletedAt();
+			return new SignupMail(MailKind.DELETED_BY_ADMIN, new AccountNotice(null, NoticeTimes.format(deletedAt),
+				NoticeTimes.format(withdrawalProperties.purgeAt(deletedAt)), authMailProperties.supportContact()));
+		}
+		boolean addable = !owner.get().memberEmail()
+			&& user.filter(found -> !found.isDeleted() && isAddable(found)).isPresent();
+		return new SignupMail(addable ? MailKind.CODE : MailKind.ALREADY_REGISTERED, null);
+	}
+
+	/** 관리자가 지웠고(스스로 탈퇴 아님) 아직 파기하지 않았으며 유예 기간 안이다. 로그인 A404와 같은 기준이다 (UserRepository.ADMIN_DELETED) */
+	private boolean isAdminDeletedInGrace(User user, LocalDateTime now) {
+		return user.isDeleted() && !user.isWithdrawn() && user.getPurgedAt() == null
+			&& withdrawalProperties.recoverable(user.getDeletedAt(), now);
 	}
 
 	/**

@@ -56,6 +56,11 @@ public class UserReader {
 		return userRepository.countWithdrawn(id) > 0;
 	}
 
+	/** moa 021: 막힌 계정인지 (스스로 탈퇴했거나 지금 접속 차단 정지 중, specs/021-member-suspension research R4) */
+	public boolean existsBlocked(Long id, LocalDateTime now) {
+		return userRepository.countBlocked(id, now) > 0;
+	}
+
 	/** moa 017: 이 시각 전에 스스로 탈퇴한 회원 ID (유예 중, 파기됨) */
 	public List<Long> findIdsWithdrawnBefore(LocalDateTime cutoff) {
 		return userRepository.findIdsWithdrawnBefore(cutoff);

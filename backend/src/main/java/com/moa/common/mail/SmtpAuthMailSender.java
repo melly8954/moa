@@ -39,6 +39,11 @@ public class SmtpAuthMailSender implements AuthMailSender {
 		deliver(to, AuthMailTemplates.notice(mail, notice));
 	}
 
+	@Override
+	public void sendSuspension(String to, AuthMail mail, SuspensionNotice notice) {
+		deliver(to, AuthMailTemplates.suspension(mail, notice));
+	}
+
 	private void deliver(String to, AuthMailTemplates.Message message) {
 		try {
 			MimeMessage mime = mailSender.createMimeMessage();

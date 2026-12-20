@@ -51,6 +51,16 @@ public interface UserRepository extends SoftDeleteRepository<User, Long> {
 	long countWithdrawn(@Param("id") Long id);
 
 	/**
+	 * moa 021: 막힌 계정이면 1. 스스로 탈퇴했거나(018) 지금 접속 차단 정지 중이다(specs/021-member-suspension FR-011, research R4).
+	 * 요청마다 부르므로 PK 조회 하나로 두 조건을 함께 본다. 대기 변경을 내보내지 않는 이유는 {@link #countWithdrawn}과 같다
+	 */
+	@QueryHints(@QueryHint(name = HibernateHints.HINT_FLUSH_MODE, value = "COMMIT"))
+	@Query(value = "select count(*) from tb_user u where u.id = :id and (u.withdrawn_at is not null or exists ("
+		+ "select 1 from tb_user_suspension s where s.user_id = u.id and s.type = 'ACCESS_BLOCKED' "
+		+ "and (s.ends_at is null or s.ends_at > :now)))", nativeQuery = true)
+	long countBlocked(@Param("id") Long id, @Param("now") LocalDateTime now);
+
+	/**
 	 * moa 017: 이 시각 전에 스스로 탈퇴한 회원 ID (유예 중, 파기됨). 복구한 회원은 withdrawn_at이 비어 빠진다.
 	 * 탈퇴 회원은 기본 조회에 없으므로 native로 읽는다 (specs/017-customer-center FR-017·research R10)
 	 */

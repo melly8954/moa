@@ -17,6 +17,7 @@ import com.moa.api.repository.reader.auth.EmailVerificationReader;
 import com.moa.api.repository.writer.auth.EmailVerificationWriter;
 import com.moa.common.exception.ErrorCode;
 import com.moa.common.exception.ServiceException;
+import com.moa.common.mail.AccountNotice;
 import com.moa.common.mail.AuthMail;
 import com.moa.common.mail.AuthMailRequested;
 import com.moa.common.mail.AuthMailSender;
@@ -62,13 +63,23 @@ public class EmailVerificationService {
 	 * 코드를 요청한다. 행을 넣고, 보낼 메일이 있으면 커밋 뒤 보낼 이벤트를 남긴다.
 	 *
 	 * @param normalizedEmail EmailNormalizer로 정규화한 이메일
-	 * @param mailKind 보낼 메일. 가입: CODE·ALREADY_REGISTERED, 재설정: CODE·NONE
+	 * @param mailKind 보낼 메일. 가입: CODE·ALREADY_REGISTERED·DELETED_BY_ADMIN, 재설정: CODE·NONE
 	 * @param userId 재설정 대상 회원. 아니면 null
 	 * @throws ServiceException 메일이 꺼졌으면 A504, 마지막 요청 뒤 간격 안이면 B504(retryAfterSeconds),
 	 *     1시간 한도를 넘으면 B505
 	 */
 	public Requested request(VerificationPurpose purpose, String normalizedEmail, MailKind mailKind,
 		@Nullable Long userId) {
+		return request(purpose, normalizedEmail, mailKind, userId, null);
+	}
+
+	/**
+	 * moa 018: 안내 메일에 넣을 값을 함께 준다 (DELETED_BY_ADMIN, 018 US5-AC14). 행과 발송 제한은 다른 메일과 같다
+	 *
+	 * @param notice 안내 메일에 넣을 값. 코드 메일이면 쓰지 않는다
+	 */
+	public Requested request(VerificationPurpose purpose, String normalizedEmail, MailKind mailKind,
+		@Nullable Long userId, @Nullable AccountNotice notice) {
 		requireEnabled();
 		LocalDateTime now = LocalDateTime.now();
 		String emailHash = emailHasher.emailHash(normalizedEmail);
@@ -91,8 +102,10 @@ public class EmailVerificationService {
 			mailKind, userId, placeholder(), now, now.plus(properties.codeTtl())));
 		verification.assignCodeHash(emailHasher.codeHash(verification.getId(), code));
 
+		// 코드 메일에만 코드를 싣는다. 안내 메일은 코드가 없다
 		mailOf(purpose, mailKind).ifPresent(mail -> eventPublisher.publishEvent(new AuthMailRequested(
-			verification.getId(), normalizedEmail, mail, mail == AuthMail.ALREADY_REGISTERED ? null : code)));
+			verification.getId(), normalizedEmail, mail, mailKind == MailKind.CODE ? code : null,
+			mailKind == MailKind.CODE ? null : notice)));
 		return new Requested(properties.codeTtl().toSeconds(), properties.resendInterval().toSeconds());
 	}
 
@@ -174,8 +187,12 @@ public class EmailVerificationService {
 	 * @throws ServiceException 쿠키가 없거나, 맞힌 뒤 정한 시간이 지났거나, 이미 썼으면 가입 A502·재설정 A503
 	 */
 	public LocalDateTime requireConsumed(@Nullable Long verificationId, VerificationPurpose purpose) {
-		ErrorCode expired = purpose == VerificationPurpose.SIGNUP ? ErrorCode.EMAIL_SIGNUP_EXPIRED
-			: ErrorCode.PASSWORD_RESET_EXPIRED;
+		ErrorCode expired = switch (purpose) {
+			case SIGNUP -> ErrorCode.EMAIL_SIGNUP_EXPIRED;
+			case PASSWORD_RESET -> ErrorCode.PASSWORD_RESET_EXPIRED;
+			// moa 022: 네이버 가입·코드 연동은 010 대기 쿠키 오류와 같게 A009 (specs/022-naver-login contracts)
+			case SOCIAL_EMAIL -> ErrorCode.OAUTH_FAILED;
+		};
 		if (verificationId == null || !consume(verificationId, purpose)) {
 			throw new ServiceException(expired);
 		}
@@ -209,8 +226,13 @@ public class EmailVerificationService {
 		return switch (mailKind) {
 			case NONE -> Optional.empty();
 			case ALREADY_REGISTERED -> Optional.of(AuthMail.ALREADY_REGISTERED);
-			case CODE -> Optional.of(purpose == VerificationPurpose.SIGNUP ? AuthMail.SIGNUP_CODE
-				: AuthMail.PASSWORD_RESET_CODE);
+			case DELETED_BY_ADMIN -> Optional.of(AuthMail.SIGNUP_BLOCKED_DELETED_BY_ADMIN);
+			case CODE -> Optional.of(switch (purpose) {
+				case SIGNUP -> AuthMail.SIGNUP_CODE;
+				case PASSWORD_RESET -> AuthMail.PASSWORD_RESET_CODE;
+				// moa 022: 네이버 이메일 확인 (specs/022-naver-login FR-005)
+				case SOCIAL_EMAIL -> AuthMail.SOCIAL_EMAIL_CODE;
+			});
 		};
 	}
 

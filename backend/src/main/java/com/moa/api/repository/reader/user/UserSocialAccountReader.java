@@ -47,14 +47,20 @@ public class UserSocialAccountReader {
 				Collectors.mapping(UserSocialAccount::getProvider, Collectors.toList())));
 	}
 
-	/** 이 이메일(정규화한 값)을 쓰는 연결이 있는지 (FR-014) */
+	/**
+	 * 이 이메일(정규화한 값)을 쓰는 연결이 있는지 (FR-014). moa 022: 확인된 이메일의 연결만 센다. 계정 관리 탭으로 연결한
+	 * 네이버의 확인되지 않은 이메일은 남의 가입·연결을 막지 않는다 (specs/022-naver-login FR-010)
+	 */
 	public boolean existsByEmail(String email) {
-		return repository.existsByEmail(email);
+		return repository.existsByEmailAndEmailVerifiedTrue(email);
 	}
 
-	/** moa 018 US5: 먼저 연결한 소셜 계정의 이메일 (관리자 삭제·복구 알림 주소, specs/018-member-withdrawal research R15) */
+	/**
+	 * moa 018 US5: 먼저 연결한 소셜 계정의 이메일 (관리자 삭제·복구 알림 주소, specs/018-member-withdrawal research R15).
+	 * moa 022: 확인된 이메일만. 확인되지 않은 네이버 연락처 이메일로는 계정 알림을 보내지 않는다 (specs/022-naver-login FR-010)
+	 */
 	public Optional<String> findEarliestEmail(Long userId) {
-		return repository.findFirstByUserIdAndEmailIsNotNullOrderByCreatedAtAscIdAsc(userId)
+		return repository.findFirstByUserIdAndEmailIsNotNullAndEmailVerifiedTrueOrderByCreatedAtAscIdAsc(userId)
 			.map(UserSocialAccount::getEmail);
 	}
 

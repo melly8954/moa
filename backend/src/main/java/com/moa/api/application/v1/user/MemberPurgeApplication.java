@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.moa.api.dto.user.MemberPurgedEvent;
+import com.moa.api.service.actionhistory.AdminActionHistoryService;
 import com.moa.api.service.notice.NoticeService;
 import com.moa.api.service.notification.NotificationService;
 import com.moa.api.service.user.MemberPurgeService;
@@ -23,7 +24,7 @@ import lombok.extern.slf4j.Slf4j;
  *
  * <p>
  * 회원마다 트랜잭션 하나: 행 잠금·다시 확인 → 회원 도메인 행 삭제·회원 행 덮기 → 알림·푸시 구독 → 공지 확인 → 리프레시 토큰 →
- * 파기 이력(PersonalDataPurgedEvent, 동기라 저장이 실패하면 그 회원의 파기가 되돌아간다) → "파기됨" 이벤트.
+ * 관리자 작업 이력의 그 사람 값(moa 023) → 파기 이력(PersonalDataPurgedEvent, 동기라 저장이 실패하면 그 회원의 파기가 되돌아간다) → "파기됨" 이벤트.
  * 한 회원이 실패하면 회원 ID와 예외 클래스 이름만 로그에 남기고 다음 회원으로 간다. 다음 날 다시 찾는다.
  * </p>
  */
@@ -36,6 +37,7 @@ public class MemberPurgeApplication {
 	private final NotificationService notificationService;
 	private final NoticeService noticeService;
 	private final RefreshTokenEraser refreshTokenEraser;
+	private final AdminActionHistoryService adminActionHistoryService;
 	private final ApplicationEventPublisher eventPublisher;
 	private final TransactionTemplate transactionTemplate;
 
@@ -67,6 +69,12 @@ public class MemberPurgeApplication {
 		notificationService.deleteAllOf(userId);
 		noticeService.deleteReadOf(userId);
 		refreshTokenEraser.deleteAllOf(userId);
+		// moa 023: 대상·작업자인 작업 이력에서 아이디·닉네임#태그·사유를 지운다 (specs/023-admin-action-history FR-013)
+		int erased = adminActionHistoryService.eraseAccount(userId);
+		if (erased > 0) {
+			eventPublisher.publishEvent(new PersonalDataPurgedEvent(PurgeTarget.ADMIN_ACTION_HISTORY,
+				PurgeMethod.COLUMN_ERASE, erased, null, userId));
+		}
 		eventPublisher.publishEvent(
 			new PersonalDataPurgedEvent(PurgeTarget.MEMBER, PurgeMethod.COLUMN_ERASE, 1, null, userId));
 		eventPublisher.publishEvent(new MemberPurgedEvent(userId, now));

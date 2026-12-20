@@ -23,6 +23,10 @@ import { legalApi } from "./legal"
 import { emailSignupApi, passwordResetApi } from "./email-auth"
 import { partyApi } from "./party"
 import { socialAccountsApi } from "./social-accounts"
+import { suspensionApi } from "./suspension"
+import { adminSuspensionApi } from "./admin-suspension"
+// moa 023: 관리자 작업 이력
+import { adminActionHistoryApi } from "./admin-action-history"
 // @helpers:imports
 
 // 백엔드 API 창구. 화면은 이것만 부른다 (axios·fetch를 직접 부르지 않는다)
@@ -71,6 +75,11 @@ export const api = {
     legal: legalApi,
     emailSignup: emailSignupApi,
     passwordReset: passwordResetApi,
+    // moa 021: 내 정지(정지 띠), 사용자 관리의 정지·해제·이력
+    suspension: suspensionApi,
+    adminSuspension: adminSuspensionApi,
+    // moa 023: 관리자 작업 이력 (보기만)
+    adminActionHistory: adminActionHistoryApi,
     // @helpers:api
   },
 }

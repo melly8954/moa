@@ -11,7 +11,9 @@ import org.springframework.stereotype.Service;
 
 import com.moa.api.dto.user.UserDto;
 import com.moa.api.entity.user.User;
+import com.moa.api.entity.user.UserSuspension;
 import com.moa.api.repository.reader.user.UserReader;
+import com.moa.api.repository.reader.user.UserSuspensionReader;
 import com.moa.common.exception.ErrorCode;
 import com.moa.common.exception.ServiceException;
 import com.moa.common.response.ErrorResponse.FieldError;
@@ -29,6 +31,8 @@ public class MemberWithdrawalService {
 	private final UserReader userReader;
 	private final WithdrawalProperties withdrawalProperties;
 	private final PasswordEncoder passwordEncoder;
+	// moa 021: 영구 정지 회원은 탈퇴할 수 없다 (specs/021-member-suspension FR-013, research R13)
+	private final UserSuspensionReader userSuspensionReader;
 
 	/** 탈퇴 확인 문구 (moa 020, 2026-12-06 사용자 결정). 화면 문구 accountManagement.withdraw.phrase와 같아야 한다 */
 	public static final String CONFIRMATION = "탈퇴하겠습니다";
@@ -53,13 +57,18 @@ public class MemberWithdrawalService {
 	 * @param password 회원이 입력한 지금 비밀번호. 비밀번호가 없는 계정은 보지 않는다
 	 * @param confirmation 회원이 입력한 확인 문구. 앞뒤 공백을 무시하고 {@link #CONFIRMATION}과 같아야 한다
 	 * @return 탈퇴한 시각. 이미 탈퇴했으면(동시에 두 번) 그때의 시각을 그대로 돌려준다
-	 * @throws ServiceException 없는 회원이면 R001, 확인 문구가 다르거나 비밀번호가 틀리면 V001(칸 {@code confirmation}·{@code password})
+	 * @throws ServiceException 없는 회원이면 R001, 확인 문구가 다르거나 비밀번호가 틀리면 V001(칸 {@code confirmation}·{@code password}).
+	 *         moa 021: 영구 정지 중이면 A407. 확인 문구·비밀번호를 비교하기 전에 본다 (specs/021-member-suspension plan P11)
 	 */
 	public LocalDateTime withdraw(Long userId, String password, String confirmation, LocalDateTime now) {
 		User user = userReader.findForUpdateIncludingWithdrawn(userId)
 			.orElseThrow(() -> new ServiceException(ErrorCode.NOT_FOUND));
 		if (user.isWithdrawn()) {
 			return user.getWithdrawnAt();
+		}
+		// moa 021: 영구 정지는 입력과 상관없이 안 되는 요청이라 비밀번호를 비교하지 않는다. 기간 정지는 그대로 탈퇴된다(정지는 남는다)
+		if (userSuspensionReader.find(userId).filter(UserSuspension::isPermanent).isPresent()) {
+			throw new ServiceException(ErrorCode.SUSPENSION_PERMANENT);
 		}
 		List<FieldError> errors = new ArrayList<>();
 		if (confirmation == null || !CONFIRMATION.equals(confirmation.strip())) {

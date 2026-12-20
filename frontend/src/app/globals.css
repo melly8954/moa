@@ -51,6 +51,9 @@
   --color-google: var(--google);
   --color-google-foreground: var(--google-foreground);
   --color-google-border: var(--google-border);
+  --color-naver: var(--naver);
+  --color-naver-foreground: var(--naver-foreground);
+  --color-naver-border: var(--naver-border);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);

@@ -98,7 +98,8 @@ public class ApiEmailSignupController {
 		HttpServletResponse httpResponse) {
 		CodeVerified verified = emailSignupApplication.verifyCode(request.email(), request.code());
 		emailFlowCookies.writeSignup(httpResponse, verified.ticket(), emailSignupApplication.verifiedTtl());
-		return ResponseEntity.ok(SignUpEmailVerifiedResponse.of(verified.ticket().email(), verified.target()));
+		return ResponseEntity.ok(SignUpEmailVerifiedResponse.of(verified.ticket().email(), verified.target(),
+			verified.nicknameChangeableAt()));
 	}
 
 	@Operation(summary = "계정 만들기", description = "email_signup 쿠키의 이메일로 회원을 만들고 로그인시킨다. 응답은 로그인과 같다. "
@@ -133,7 +134,8 @@ public class ApiEmailSignupController {
 			@ApiResponse(responseCode = "401",
 				description = "A502 쿠키 없음·인증 시간 지남·이미 씀·더하기 쿠키가 아님, 그사이 더할 수 없게 됨",
 				content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
-			@ApiResponse(responseCode = "409", description = "B508 이미 쓰는 아이디",
+			@ApiResponse(responseCode = "409",
+				description = "B508 이미 쓰는 아이디, B202 닉네임 변경 간격이 남음, B201 그 닉네임의 태그가 다 참 (닉네임을 새로 정할 때, 2026-12-12)",
 				content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
 		})
 	@PostMapping("/credentials")

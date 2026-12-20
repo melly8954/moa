@@ -23,6 +23,8 @@ import { UserExtraDialogs, useUserExtraActions } from "./user-extras"
 import { rolesText } from "./user-roles"
 import { SocialBadges } from "./user-social"
 import { DeletedUserDrawer, DeleteReasonDialog, useNoticeText } from "./user-delete"
+import { RestoreLockedDialog } from "./user-delete"
+import { isPermanentlySuspended } from "@/components/admin-users/suspension-status"
 import { ROLES, TemporaryPasswordDialog, useInvalidateUsers, useUserErrorText } from "./user-dialogs"
 
 // 사용자 관리 (user-admin 헬퍼, 권한 USER_MANAGE)
@@ -37,9 +39,17 @@ import { ROLES, TemporaryPasswordDialog, useInvalidateUsers, useUserErrorText } 
 // 일괄 처리는 삭제만이다 (2026-11-24, FR-006). 위에서 지울 수 없는 행은 체크 칸이 꺼진다
 // moa 018 (specs/018-member-withdrawal US5): 지우기·한꺼번에 지우기는 사유를 받고(2~200자) 회원에게 알림 메일이 간다.
 //   "계정"·"삭제된 계정" 보기를 바꾼다(deleted=true). 삭제된 계정은 지운 시각·사유·완전 삭제 예정을 보이고 30일 안이면 복구한다
-const DEFAULTS = { keyword: "", role: "", locked: "", deleted: "" }
+// moa 021: suspended="true"면 지금 정지 중인 계정만 (specs/021-member-suspension contracts/screens.md "목록")
+const DEFAULTS = { keyword: "", role: "", locked: "", deleted: "", suspended: "" }
 
-type Deleting = { ids: number[]; title: string; description: string; notice?: string; single: boolean }
+type Deleting = {
+  ids: number[]
+  title: string
+  description: string
+  notice?: string
+  blocked?: string
+  single: boolean
+}
 
 export default function UsersPage() {
   const t = useTranslations("userAdmin")
@@ -60,6 +70,9 @@ export default function UsersPage() {
   const [deleting, setDeleting] = useState<Deleting>()
   const [deletingKey, setDeletingKey] = useState(0)
   const [deletedOpenId, setDeletedOpenId] = useState<number>()
+  // moa 2026-12-13: 잠긴 계정 복구 창 (018 US5-AC15). key로 열 때마다 체크를 기본값(켜짐)으로 되돌린다
+  const [restoringLocked, setRestoringLocked] = useState<AdminUser>()
+  const [restoringKey, setRestoringKey] = useState(0)
   const noticeText = useNoticeText()
   const deletedView = search.filters.deleted === "true"
 
@@ -98,8 +111,19 @@ export default function UsersPage() {
     const target = deleting
     if (!target) return
     run.mutate(async () => {
-      if (target.single) await api.v1.userAdmin.remove(target.ids[0], reason)
-      else await api.v1.userAdmin.bulkDelete(target.ids, reason)
+      try {
+        if (target.single) await api.v1.userAdmin.remove(target.ids[0], reason)
+        else await api.v1.userAdmin.bulkDelete(target.ids, reason)
+      } catch (error) {
+        // moa 021: 영구 정지 계정이 섞이면 아무것도 지우지 않았다. 그 계정들을 알린다 (A407 details.ids)
+        const apiError = toApiError(error)
+        if (apiError.code !== "A407") throw error
+        const raw: unknown = apiError.details.ids
+        const blockedIds = Array.isArray(raw) ? raw.map(Number) : []
+        const loginIds = rows.filter((u) => blockedIds.includes(u.id)).map((u) => u.loginId)
+        toast.error(t("suspension.bulkDeleteBlocked", { loginIds: loginIds.join(", ") }))
+        return
+      }
       setDeleting(undefined)
       setPicked({ key: paramsKey, ids: [] })
       if (openId !== undefined && target.ids.includes(openId)) setOpenId(undefined)
@@ -136,14 +160,17 @@ export default function UsersPage() {
       title: t("removeTitle", { loginId: u.loginId }),
       description: t("removeDescription"),
       notice: noticeText(detail?.noticeChannel),
+      // moa 021: 영구 정지 계정은 정지를 먼저 풀어야 지운다 (spec D4)
+      blocked: isPermanentlySuspended(detail?.suspension ?? u.suspension) ? t("suspension.deleteBlocked") : undefined,
       single: true,
     })
   }
 
   // moa 018: 관리자가 지운 지 30일 안의 회원 복구 (FR-026). B508 같은 아이디의 계정, B401 복구할 수 없음
   const restore = useMutation({
-    mutationFn: (id: number) => api.v1.userAdmin.restore(id),
+    mutationFn: ({ id, unlock }: { id: number; unlock?: boolean }) => api.v1.userAdmin.restore(id, unlock),
     onSuccess: () => {
+      setRestoringLocked(undefined)
       setDeletedOpenId(undefined)
       toast.success(t("deletion.restored"))
       void invalidate()
@@ -157,12 +184,18 @@ export default function UsersPage() {
   })
 
   const confirmRestore = async (u: AdminUser) => {
+    // moa 2026-12-13: 잠긴 계정은 "잠금도 같이 풀기"가 있는 창으로 묻는다 (018 US5-AC15)
+    if (u.locked) {
+      setRestoringKey((key) => key + 1)
+      setRestoringLocked(u)
+      return
+    }
     const ok = await confirm({
       title: t("deletion.restoreTitle", { loginId: u.loginId }),
       description: t("deletion.restoreDescription"),
       confirmLabel: t("deletion.restore"),
     })
-    if (ok) restore.mutate(u.id)
+    if (ok) restore.mutate({ id: u.id })
   }
 
   const columns: Column<AdminUser>[] = [
@@ -213,6 +246,8 @@ export default function UsersPage() {
       cell: (u) => <span className="line-clamp-1 max-w-64 break-all">{u.deletedReason}</span>,
     },
     { key: "purgeAt", header: t("deletion.purgeAt"), kind: "datetime" },
+    // moa 2026-12-13: 잠긴 채 지운 계정을 목록에서 알아본다 (018 US5-AC15)
+    { key: "locked", header: t("status"), kind: "status", cell: (u) => (u.locked ? t("statusLocked") : "") },
   ]
   // 드로어는 목록의 최신 값을 본다 (바꾸면 목록을 다시 읽는다)
   const opened = deletedView ? undefined : users.data?.content.find((u) => u.id === openId)
@@ -245,6 +280,11 @@ export default function UsersPage() {
                 />
               </SearchField>
             )}
+            {!deletedView && (
+              <SearchField label={t("suspension.section")}>
+                <ChoiceFilter name="suspended" options={[{ value: "true", label: t("suspension.filterSuspended") }]} />
+              </SearchField>
+            )}
           </SearchRow>
           <SearchField label={t("keyword")}>
             <KeywordFilter name="keyword" placeholder={t("keywordPlaceholder")} />
@@ -261,7 +301,7 @@ export default function UsersPage() {
             { value: "true", label: t("views.deleted") },
           ]}
           value={search.filters.deleted}
-          onChange={(value) => search.submit({ deleted: value, locked: "" })}
+          onChange={(value) => search.submit({ deleted: value, locked: "", suspended: "" })}
         />
         {deletedView ? (
           <DataTable
@@ -306,14 +346,25 @@ export default function UsersPage() {
         )}
       </div>
       <DeleteReasonDialog
-        key={deletingKey}
+        key={`delete-${deletingKey}`}
         open={!!deleting}
         title={deleting?.title ?? ""}
         description={deleting?.description ?? ""}
         notice={deleting?.notice}
+        blocked={deleting?.blocked}
         pending={run.isPending}
         onCancel={() => setDeleting(undefined)}
         onConfirm={confirmDelete}
+      />
+      <RestoreLockedDialog
+        key={`restore-${restoringKey}`}
+        user={restoringLocked}
+        pending={restore.isPending}
+        onCancel={() => setRestoringLocked(undefined)}
+        onConfirm={(unlock) => {
+          if (!restoringLocked) return
+          restore.mutate({ id: restoringLocked.id, unlock })
+        }}
       />
       <DeletedUserDrawer
         user={deletedOpened}

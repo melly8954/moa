@@ -69,6 +69,7 @@ export default function SignUpPage() {
                     nickname: verified.nickname,
                     nicknameTag: verified.nicknameTag,
                     providers: verified.providers,
+                    nicknameChangeableAt: verified.nicknameChangeableAt,
                   })
                   router.push("/sign-up/add-credentials")
                   return

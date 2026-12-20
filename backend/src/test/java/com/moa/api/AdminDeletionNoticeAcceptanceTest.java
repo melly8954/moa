@@ -361,6 +361,79 @@ class AdminDeletionNoticeAcceptanceTest extends AcceptanceTest {
 
 	// ---------- 도우미 ----------
 
+	// ---------- 2026-12-13 계정 안내 메일 문구 (US5-AC14·AC15, tasks T088) ----------
+
+	@Test
+	@DisplayName("US5-AC14 관리자가 지운 지 30일 안의 회원 이메일로 가입 코드를 받으면 응답은 새 이메일과 같고, 완전 삭제 예정일과 "
+		+ "문의하면 복구할 수 있다는 안내(사유 없음)가 가며, 30일이 지났으면 이미 가입된 이메일 안내다")
+	void signupCodeForDeletedMemberEmail() {
+		long socialId = socialMember("google-sub-0001", SOCIAL_EMAIL);
+		delete(MEMBER_ID, REASON);
+		delete(socialId, REASON);
+		delete(OTHER_ID, REASON);
+		jdbcTemplate.update("update tb_user set deleted_at = date_sub(now(6), interval 31 day) where id = ?", OTHER_ID);
+		// 지우기 알림 셋이 다 온 뒤에 비운다 (늦게 온 지우기 알림을 가입 안내로 잘못 읽지 않게)
+		waitForMail(EMAIL);
+		waitForMail(SOCIAL_EMAIL);
+		waitForMail(OTHER_EMAIL);
+		outbox().clear();
+		LocalDateTime deletedAt = deletedAt(MEMBER_ID);
+
+		MvcTestResult fresh = requestSignupCode("new@example.com");
+		MvcTestResult member = requestSignupCode(EMAIL);
+		MvcTestResult social = requestSignupCode(SOCIAL_EMAIL);
+		MvcTestResult expired = requestSignupCode(OTHER_EMAIL);
+
+		assertThat(List.of(member, social, expired)).allSatisfy(result -> {
+			assertThat(result).hasStatus(202);
+			assertThat(body(result)).isEqualTo(body(fresh));
+		});
+		OutboxMail mail = waitForMail(EMAIL);
+		assertThat(mail.mail()).isEqualTo(AuthMail.SIGNUP_BLOCKED_DELETED_BY_ADMIN);
+		assertThat(mail.code()).isNull();
+		assertThat(mail.body()).contains("관리자에 의해 삭제")
+			.contains("완전 삭제 예정일: " + seoul(deletedAt.plusDays(30)))
+			.contains("문의하면 계정을 복구할 수 있습니다")
+			.contains("문의: " + SUPPORT)
+			.doesNotContain(REASON);
+		assertThat(waitForMail(SOCIAL_EMAIL).mail()).isEqualTo(AuthMail.SIGNUP_BLOCKED_DELETED_BY_ADMIN);
+		assertThat(waitForMail(OTHER_EMAIL).mail()).isEqualTo(AuthMail.ALREADY_REGISTERED);
+		assertThat(jdbcTemplate.queryForList("select mail_kind from tb_email_verification", String.class))
+			.containsExactlyInAnyOrder("CODE", "DELETED_BY_ADMIN", "DELETED_BY_ADMIN", "ALREADY_REGISTERED");
+	}
+
+	@Test
+	@DisplayName("US5-AC15 잠긴 채 지운 회원은 삭제된 계정 목록에 잠김으로 보이고, unlock으로 복구하면 잠금도 풀려 로그인되며 "
+		+ "\"로그인할 수 있다\" 메일이, 본문 없이 복구하면 잠금이 남아 A007이고 \"아직 로그인이 제한돼 있다\" 메일이 간다")
+	void restoreLockedMember() {
+		jdbcTemplate.update("update tb_user set locked_at = now(6) where id in (?, ?)", MEMBER_ID, OTHER_ID);
+		delete(MEMBER_ID, REASON);
+		delete(OTHER_ID, REASON);
+		waitForMail(EMAIL);
+		waitForMail(OTHER_EMAIL);
+		outbox().clear();
+
+		MvcTestResult deleted = mvc.get().uri(USERS + "?deleted=true").header(HttpHeaders.AUTHORIZATION, admin)
+			.exchange();
+		MvcTestResult unlocked = mvc.post().uri(USERS + "/" + MEMBER_ID + "/restore")
+			.header(HttpHeaders.AUTHORIZATION, admin).contentType(MediaType.APPLICATION_JSON)
+			.content("{\"unlock\":true}").exchange();
+		MvcTestResult stillLocked = restore(OTHER_ID);
+
+		assertThat(deleted).bodyJson().extractingPath("$.content[*].locked").asArray().containsExactly(true, true);
+		assertThat(unlocked).hasStatus(200).bodyJson().extractingPath("$.locked").isEqualTo(false);
+		assertThat(login(LOGIN_ID, PASSWORD)).hasStatus(200);
+		OutboxMail unlockedMail = waitForMail(EMAIL);
+		assertThat(unlockedMail.mail()).isEqualTo(AuthMail.ACCOUNT_RESTORED_BY_ADMIN);
+		assertThat(unlockedMail.body()).contains("이제 전처럼 로그인할 수 있습니다");
+		assertThat(stillLocked).hasStatus(200).bodyJson().extractingPath("$.locked").isEqualTo(true);
+		assertThat(login("park_user", PASSWORD)).hasStatus(401).bodyJson().extractingPath("$.code").isEqualTo("A007");
+		OutboxMail lockedMail = waitForMail(OTHER_EMAIL);
+		assertThat(lockedMail.mail()).isEqualTo(AuthMail.ACCOUNT_RESTORED_STILL_LOCKED);
+		assertThat(lockedMail.body()).contains("계정은 복구됐지만 아직 로그인이 제한돼 있습니다")
+			.doesNotContain("로그인할 수 있습니다");
+	}
+
 	private FakeAuthMailSender outbox() {
 		return (FakeAuthMailSender)authMailSender;
 	}
@@ -388,6 +461,11 @@ class AdminDeletionNoticeAcceptanceTest extends AcceptanceTest {
 
 	private MvcTestResult restore(long id) {
 		return mvc.post().uri(USERS + "/" + id + "/restore").header(HttpHeaders.AUTHORIZATION, admin).exchange();
+	}
+
+	private MvcTestResult requestSignupCode(String email) {
+		return mvc.post().uri("/api/v1/auth/sign-up/email-codes").contentType(MediaType.APPLICATION_JSON)
+			.content("{\"email\":\"" + email + "\"}").exchange();
 	}
 
 	private MvcTestResult get(long id) {

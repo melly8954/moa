@@ -1,6 +1,7 @@
 "use client"
 
 import { usePathname } from "next/navigation"
+import { SuspensionBanner } from "@/components/suspension/suspension-banner"
 import { MoaShell } from "./moa/moa-shell"
 import { useUserMenu } from "./use-menu"
 
@@ -26,6 +27,8 @@ export function UserShell({ children }: { children: React.ReactNode }) {
   const wide = WIDE_PATHS.includes(pathname)
   return (
     <MoaShell menu={useUserMenu()} aside={[]} wide={wide}>
+      {/* moa 021: 읽기 전용 정지 띠. 본문 맨 위, 문서 흐름 안 (specs/021-member-suspension P9) */}
+      <SuspensionBanner />
       {children}
     </MoaShell>
   )

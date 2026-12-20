@@ -19,5 +19,7 @@ public enum PurgeTarget {
 	/** 쓰거나 만료된 지 1일 지난 이메일 인증 코드 (specs/019-basic-signup FR-021) */
 	EMAIL_VERIFICATION,
 	/** 마지막 실패 뒤 1일 지난 로그인 실패 기록 (specs/019-basic-signup FR-021) */
-	LOGIN_FAILURE
+	LOGIN_FAILURE,
+	/** 1년이 지난 관리자 작업 이력, 계정 파기 때 그 사람의 값 (specs/023-admin-action-history FR-012·FR-013) */
+	ADMIN_ACTION_HISTORY
 }

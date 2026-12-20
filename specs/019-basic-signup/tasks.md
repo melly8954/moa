@@ -232,6 +232,19 @@ description: "기본 회원가입·로그인 (basic-signup) 작업 목록"
 
 ---
 
+## Phase 12: 더하기 화면 닉네임 고르기 (2026-12-12 사용자 결정, US5-AC11·AC12)
+
+**Purpose**: `/sign-up/add-credentials`에서 닉네임을 "지금 닉네임 그대로"(기본)와 "새로 정하기" 중에 고른다. 새로 정하면 009 닉네임 바꾸기 규칙(규칙·태그·변경 간격 B202, 이번 변경도 한 번으로 셈)을 그대로 쓴다. 브랜치 `feat/019-link-nickname`
+
+- [X] T071 [US5] 스펙 제자리 수정: spec.md US5-AC11·AC12(기존 AC7~AC10이 있어 다음 번호), FR-025 흐름 ①·처리 줄, US5-AC7 머리 메모, contracts/auth-api.md "코드 확인"·"더하기", contracts/screens.md `/sign-up/add-credentials` 줄
+- [X] T072 [US5] 백엔드: B/api/controller/v1/auth/request/EmailCredentialsRequest.java에 선택 `nickname`(`@Size(max = 50)`, 비었거나 공백뿐이면 null = 그대로), B/api/application/v1/auth/command/EmailCredentialsCommand.java에 `nickname`. B/api/application/v1/auth/EmailSignupApplication.java `addCredentials`가 한 `TransactionTemplate` 안에서 `EmailSignupService.addCredentials` → (닉네임이 있으면) 009 `ProfileService.changeNickname`을 조합하고, 태그 충돌·프로필 행 동시 생성은 `signUp`·009와 같이 새 트랜잭션으로 다시 한다. `verifyCode`는 같은 트랜잭션에서 `ProfileService.getMyProfile(userId).nicknameChangeableAt()`를 읽어 응답 `SignUpEmailVerifiedResponse.nicknameChangeableAt`에 싣는다. Application에 `@Transactional`·예외를 두지 않고, 009 `ProfileService`·`NicknamePolicy`는 고치지 않는다 (US5-AC11·AC12)
+- [X] T073 [US5] 프론트: F/lib/schemas/email-sign-up.ts `emailCredentialsSchema`에 `nicknameMode`(KEEP·NEW)·`nickname`(NEW일 때만 009·010과 같은 규칙), F/lib/sign-up-email.ts `CredentialTarget.nicknameChangeableAt`, F/app/(public)/sign-up/page.tsx가 그 값을 저장, F/app/(public)/sign-up/add-credentials/page.tsx 라디오(기본 "그대로")·"새 닉네임" 칸·변경 간격 안내(그때는 "새로 정하기" 꺼짐)·B201·B202·닉네임 V001 칸 오류. F/types/schema.d.ts는 손으로 맞춘다(gen:api 안 돌림) (US5-AC11·AC12)
+- [X] T074 [US5] [공용] frontend/messages/ko.json `emailAuth.addCredentials.*`에 `descriptionNickname`, `nicknameChoice`, `nicknameMode.KEEP·NEW`, `newNickname`, `nicknameChangeableAt`, `nicknameTooSoon` 더하기만. 기존 `description` 값은 두고 화면이 새 키를 쓴다. diff는 `.review/019-link-nickname.patch`
+- [X] T075 [P] [US5] BT/api/EmailSignupAcceptanceTest.java: US5-AC11(공백 닉네임 → 그대로, 태그·변경 기록 그대로), US5-AC12(변경 간격이면 코드 확인 응답에 시각·B202, 예약어 V001 칸 `nickname`, 실패 뒤 아이디·회원 이메일 저장 안 됨, 성공하면 이름·태그·변경 시각, 마이페이지 바로 다시 바꾸기 B202), Edge 롤백(닉네임은 맞고 아이디가 쓰임 B508 → 닉네임·아이디·회원 이메일 그대로). 기존 단언은 바꾸지 않는다. dbTest는 PR CI
+- [X] T076 [P] [US5] tests/unit/sign-up-add-credentials-page.dom.test.tsx: US5-AC11(기본 "그대로", 입력칸 없음, 닉네임을 보내지 않음), US5-AC12(변경 간격이면 "새로 정하기" 꺼짐과 안내, 빈 닉네임 오류, B202 칸 오류, 앞뒤 공백을 지워 보냄). 기존 테스트는 그대로
+
+---
+
 ## Dependencies & Execution Order
 
 - Phase 1 → Phase 2 → (Phase 3 US1 → Phase 4 US2) ∥ Phase 5 US3 ∥ Phase 6 US4 → Phase 7 US5 → Phase 8 US6 → Phase 9 → Phase 10 → Phase 11

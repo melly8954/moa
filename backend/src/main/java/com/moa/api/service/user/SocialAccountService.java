@@ -12,13 +12,16 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import com.moa.api.dto.user.CodeLinkTarget;
 import com.moa.api.dto.user.SocialLoginUserDto;
 import com.moa.api.dto.user.SocialSignUpCheck;
 import com.moa.api.dto.user.TermsAgreementDto;
 import com.moa.api.dto.user.UserDto;
 import com.moa.api.entity.user.User;
+import com.moa.api.entity.user.UserProfile;
 import com.moa.api.entity.user.UserSocialAccount;
 import com.moa.api.repository.reader.user.UserEmailReader;
+import com.moa.api.repository.reader.user.UserProfileReader;
 import com.moa.api.repository.reader.user.UserReader;
 import com.moa.api.repository.reader.user.UserSocialAccountReader;
 import com.moa.api.repository.writer.user.UserSocialAccountWriter;
@@ -27,6 +30,7 @@ import com.moa.common.exception.ErrorCode;
 import com.moa.common.exception.ServiceException;
 import com.moa.common.security.LoginAttemptedEvent;
 import com.moa.common.security.Role;
+import com.moa.common.security.oauth.OAuthEmailPending;
 import com.moa.common.security.oauth.OAuthIdentity;
 import com.moa.common.security.oauth.OAuthLinkPending;
 import com.moa.common.security.oauth.OAuthSignup;
@@ -65,6 +69,8 @@ public class SocialAccountService {
 	private final MemberSignupSupport memberSignupSupport;
 	// moa 018 US5: 관리자가 지운 회원 안내의 유예 기간 (specs/018-member-withdrawal FR-027)
 	private final WithdrawalProperties withdrawalProperties;
+	// moa 022: 코드 연동 안내의 닉네임 태그 (specs/022-naver-login US3-AC2)
+	private final UserProfileReader userProfileReader;
 
 	/** 이 소셜 계정이 연결된 회원 (FR-003). moa 018: 탈퇴(유예 중·파기 대기)한 회원도 나온다 (관리자가 지운 회원은 아니다) */
 	public Optional<SocialLoginUserDto> findLinkedUser(OAuthIdentity identity) {
@@ -180,6 +186,117 @@ public class SocialAccountService {
 		}
 		saveSocialAccount(new UserSocialAccount(userId, provider, subject, email, name, LocalDateTime.now()));
 		return UserDto.from(user);
+	}
+
+	/**
+	 * moa 022: 연동 대기 쿠키가 있고 본인 확인 방법이 맞아야 한다. 비밀번호 연동은 코드 쿠키를, 코드 연동은 비밀번호 쿠키를 받지 않는다
+	 * (specs/022-naver-login plan P4)
+	 *
+	 * @throws ServiceException 쿠키가 없거나 만료·위조, 방법이 다르면 A009
+	 */
+	public OAuthLinkPending requireLinkPending(Optional<OAuthLinkPending> pending, OAuthLinkPending.Method method) {
+		return pending.filter(found -> found.method() == method)
+			.filter(found -> method != OAuthLinkPending.Method.CODE || found.verificationId() != null)
+			.orElseThrow(() -> new ServiceException(ErrorCode.OAUTH_FAILED));
+	}
+
+	/** moa 022: 제공자 이메일로 쓸 수 있는 값의 길이 (019 이메일 칸과 같다) */
+	private static final int EMAIL_MAX_LENGTH = 254;
+
+	/**
+	 * moa 022: 제공자가 준 이메일을 정규화한다. 없거나 이메일 모양이 아니면 빈 값 (네이버 이메일 미동의, specs/022-naver-login US4-AC1)
+	 */
+	public static Optional<String> usableEmail(String raw) {
+		String email = EmailNormalizer.normalize(raw);
+		if (email == null || email.length() > EMAIL_MAX_LENGTH || !email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) {
+			return Optional.empty();
+		}
+		return Optional.of(email);
+	}
+
+	/**
+	 * moa 022: 이메일 확인 대기 쿠키가 있어야 한다 (specs/022-naver-login contracts "email-code")
+	 *
+	 * @throws ServiceException 쿠키가 없거나 만료·위조면 A009
+	 */
+	public OAuthEmailPending requireEmailPending(Optional<OAuthEmailPending> pending) {
+		return pending.orElseThrow(() -> new ServiceException(ErrorCode.OAUTH_FAILED));
+	}
+
+	/**
+	 * moa 022: 이메일을 확인하지 않는 제공자(네이버)의 가입 대기는 moa 코드 확인 행이 있어야 한다 (specs/022-naver-login FR-005)
+	 *
+	 * @throws ServiceException 없으면 A009
+	 */
+	public void requireVerifiedEmail(OAuthSignup signup) {
+		if (!signup.provider().verifiesEmail() && signup.verificationId() == null) {
+			throw new ServiceException(ErrorCode.OAUTH_FAILED);
+		}
+	}
+
+	/**
+	 * moa 022: 네이버 이메일 코드를 맞힌 뒤 그 이메일의 주인을 본다 (specs/022-naver-login US1-AC3, US3-AC1·AC6, plan P3).
+	 * 점유가 없으면 빈 값(새 가입), 코드로 연동할 수 있는 주인이면 그 회원. 정지는 부르는 쪽이 021로 본다
+	 *
+	 * @param email 정규화한 이메일 (코드를 맞힌 것)
+	 * @throws ServiceException 주인이 있지만 연동할 수 없으면 A015 (사유를 가리지 않는다)
+	 */
+	public Optional<CodeLinkTarget> findCodeLinkOwner(SocialProvider provider, String email) {
+		Optional<EmailClaims.Owner> owner = emailClaims.ownerOf(email);
+		if (owner.isEmpty()) {
+			if (userSocialAccountReader.existsByEmail(email)) {
+				throw new ServiceException(ErrorCode.SOCIAL_EMAIL_IN_USE);
+			}
+			return Optional.empty();
+		}
+		return Optional.of(requireCodeLinkTarget(owner.get().userId(), provider, email));
+	}
+
+	/**
+	 * moa 022: 코드 연동 대상을 지금 상태로 다시 본다 (연동 화면을 열 때, 연동하기 전). 그 이메일의 점유 주인이 그 회원이고,
+	 * 코드로 연동할 수 있어야 한다
+	 *
+	 * @throws ServiceException 대상이 연동할 수 없게 되었으면 A015
+	 */
+	public CodeLinkTarget requireCodeLinkTarget(Long userId, SocialProvider provider, String email) {
+		boolean owned = emailClaims.ownerOf(email).map(owner -> owner.userId().equals(userId)).orElse(false);
+		return userReader.find(userId)
+			.filter(user -> owned)
+			.filter(user -> isCodeLinkable(user, provider))
+			.map(user -> new CodeLinkTarget(user.getId(), user.getLoginId(), user.getName(),
+				userProfileReader.find(user.getId()).map(UserProfile::getNicknameTag).orElse(null)))
+			.orElseThrow(() -> new ServiceException(ErrorCode.SOCIAL_EMAIL_IN_USE));
+	}
+
+	/**
+	 * moa 022: 코드로 확인한 소셜 계정을 점유 주인에 잇는다 (specs/022-naver-login US3-AC3·AC8). 부르는 쪽의 트랜잭션에서 부른다.
+	 * 회원 행을 잠그고 자격·점유·이 제공자 연결 없음·소셜 계정이 어디에도 없음을 다시 본다. 이메일은 확인된 것으로 저장한다
+	 *
+	 * @throws ServiceException 대상이 그사이 연동할 수 없게 됨 A015, 그 소셜 계정이 그사이 다른 회원에 연결됨 A012
+	 */
+	public UserDto linkVerified(Long userId, SocialProvider provider, String subject, String email, String name) {
+		User user = userReader.findForUpdateIncludingWithdrawn(userId)
+			.filter(found -> isCodeLinkable(found, provider))
+			.orElseThrow(() -> new ServiceException(ErrorCode.SOCIAL_EMAIL_IN_USE));
+		boolean claimedBySameUser = emailClaims.ownerOf(email).map(owner -> owner.userId().equals(userId))
+			.orElse(false);
+		if (!claimedBySameUser) {
+			throw new ServiceException(ErrorCode.SOCIAL_EMAIL_IN_USE);
+		}
+		if (userSocialAccountReader.findByProviderAndSubject(provider, subject).isPresent()) {
+			throw new ServiceException(ErrorCode.SOCIAL_ACCOUNT_IN_USE);
+		}
+		saveSocialAccount(new UserSocialAccount(userId, provider, subject, email, true, name, LocalDateTime.now()));
+		return UserDto.from(user);
+	}
+
+	/**
+	 * moa 022: 코드로 연동할 수 있는 회원: 활동 중(탈퇴·지움 아님), USER, 관리자 잠금 아님, 이 제공자 연결 없음.
+	 * 비밀번호·회원 이메일은 보지 않는다(소셜 회원도 대상, specs/022-naver-login plan P4)
+	 */
+	private boolean isCodeLinkable(User user, SocialProvider provider) {
+		return !user.isWithdrawn() && user.getRole() == Role.USER && !user.isLocked()
+			&& userSocialAccountReader.findByUserIdAndProvider(user.getId(), provider).isEmpty();
 	}
 
 	/** 연동할 수 있는 기본 회원: 활동 중(탈퇴·지움 아님), USER, 비밀번호 있음, 관리자 잠금 아님 (research R15) */

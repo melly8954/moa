@@ -132,4 +132,62 @@ describe("소셜 계정에 아이디·비밀번호 더하기", () => {
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/home"))
     expect(toast.success).toHaveBeenCalledWith("구글 계정과 연동됐어요. 이제 두 방법으로 로그인할 수 있어요")
   })
+
+  // moa 2026-12-12: 닉네임 고르기 (spec 019 US5-AC11·AC12, 사용자 결정). 서버의 규칙·B202·롤백은 EmailSignupAcceptanceTest가 본다
+  it('US5-AC11 닉네임은 기본으로 "지금 닉네임 그대로"이고 입력칸이 없으며, 그대로 저장하면 닉네임을 보내지 않는다', async () => {
+    emailSignup.addCredentials.mockResolvedValue({ accessToken: "new-token" })
+    landing.fetchLandingPath.mockResolvedValue("/home")
+    await fill()
+
+    expect(screen.getByRole("radio", { name: "지금 닉네임 그대로" })).toBeChecked()
+    expect(screen.getByRole("radio", { name: "새로 정하기" })).not.toBeChecked()
+    expect(screen.queryByLabelText("새 닉네임")).not.toBeInTheDocument()
+    await submit()
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/home"))
+    expect(emailSignup.addCredentials.mock.calls[0][0]).not.toHaveProperty("nickname")
+  })
+
+  it('US5-AC12 "새로 정하기"면 닉네임 칸이 나와 규칙대로 확인해 보내고, 변경 간격이 남은 계정은 고를 수 없고 언제부터 되는지 보이며 B202는 닉네임 칸에 보인다', async () => {
+    sessionStorage.setItem(
+      "moa.signUp.credentialTarget",
+      JSON.stringify({
+        nickname: "모아킴",
+        nicknameTag: "0421",
+        providers: ["GOOGLE"],
+        nicknameChangeableAt: "2026-12-20T10:00:00+09:00",
+      }),
+    )
+    const locked = renderWithIntl(<AddCredentialsPage />)
+    expect(screen.getByRole("radio", { name: "새로 정하기" })).toHaveAttribute("aria-disabled", "true")
+    expect(screen.getByText(/최근에 닉네임을 바꿔서 .*2026.*부터 새로 정할 수 있어요./)).toBeInTheDocument()
+    locked.unmount()
+
+    sessionStorage.setItem(
+      "moa.signUp.credentialTarget",
+      JSON.stringify({ nickname: "모아킴", nicknameTag: "0421", providers: ["GOOGLE"], nicknameChangeableAt: null }),
+    )
+    emailSignup.addCredentials.mockRejectedValueOnce(apiError(409, "B202"))
+    emailSignup.addCredentials.mockResolvedValueOnce({ accessToken: "new-token" })
+    landing.fetchLandingPath.mockResolvedValue("/home")
+    await fill()
+    await userEvent.click(screen.getByRole("radio", { name: "새로 정하기" }))
+    await submit()
+    expect(await screen.findByText("닉네임을 입력해 주세요.")).toBeInTheDocument()
+    expect(emailSignup.addCredentials).not.toHaveBeenCalled()
+
+    await userEvent.type(screen.getByLabelText("새 닉네임"), " 새닉네임 ")
+    await submit()
+    expect(
+      await screen.findByText("아직 닉네임을 바꿀 수 없어요. 지금 닉네임 그대로로 연동해 주세요."),
+    ).toBeInTheDocument()
+    await submit()
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/home"))
+    expect(emailSignup.addCredentials).toHaveBeenLastCalledWith({
+      loginId: "kim_user",
+      password: "moa12345",
+      nickname: "새닉네임",
+    })
+  })
 })

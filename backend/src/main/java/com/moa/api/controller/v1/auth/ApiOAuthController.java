@@ -14,13 +14,18 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.moa.api.application.v1.auth.SocialEmailApplication;
 import com.moa.api.application.v1.auth.SocialLinkApplication;
 import com.moa.api.application.v1.auth.SocialLinkApplication.PendingLink;
 import com.moa.api.application.v1.auth.SocialLoginApplication;
 import com.moa.api.controller.v1.auth.request.OAuthSignUpRequest;
+import com.moa.api.controller.v1.auth.request.SocialEmailCodeVerifyRequest;
 import com.moa.api.controller.v1.auth.request.SocialLinkRequest;
 import com.moa.api.controller.v1.auth.response.AuthRefreshResponse;
+import com.moa.api.controller.v1.auth.response.EmailCodeResponse;
 import com.moa.api.controller.v1.auth.response.OAuthProvidersResponse;
+import com.moa.api.controller.v1.auth.response.SocialEmailPendingResponse;
+import com.moa.api.controller.v1.auth.response.SocialEmailVerifiedResponse;
 import com.moa.api.controller.v1.auth.response.SocialLinkPendingResponse;
 import com.moa.common.response.ErrorResponse;
 import com.moa.common.security.oauth.OAuthCookies;
@@ -58,6 +63,8 @@ public class ApiOAuthController {
 	private final SocialLoginApplication socialLoginApplication;
 	// moa 010 FR-016: 로그인 연동 (research R15)
 	private final SocialLinkApplication socialLinkApplication;
+	// moa 022: 네이버 처음 로그인의 이메일 확인 (specs/022-naver-login contracts "email-code")
+	private final SocialEmailApplication socialEmailApplication;
 	private final OAuthCookies oauthCookies;
 	private final RefreshTokenTransport refreshTokenTransport;
 
@@ -78,8 +85,11 @@ public class ApiOAuthController {
 		@Parameter(description = "login(기본) 또는 link(계정 관리 탭의 연결 시작 POST 뒤, moa 010 US5)") @RequestParam(
 			required = false) String mode,
 		@Parameter(description = "로그인 뒤 돌아갈 같은 사이트 경로") @RequestParam(required = false) String next,
+		@Parameter(
+			description = "moa 022: true면 제공자에 이메일 제공 재동의를 요청한다(네이버 auth_type=reprompt). 다른 제공자는 무시") @RequestParam(
+				defaultValue = "false") boolean reprompt,
 		HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
-		return redirect(socialLoginApplication.authorize(provider, mode, next, httpRequest, httpResponse));
+		return redirect(socialLoginApplication.authorize(provider, mode, next, reprompt, httpRequest, httpResponse));
 	}
 
 	@Operation(summary = "콜백", description = "제공자가 돌려보내는 주소. 결과에 따라 /auth/oauth/done, /sign-up/nickname, "
@@ -123,7 +133,83 @@ public class ApiOAuthController {
 	@GetMapping("/link")
 	public ResponseEntity<SocialLinkPendingResponse> linkPending(HttpServletRequest httpRequest) {
 		PendingLink pending = socialLinkApplication.pending(oauthCookies.readLink(httpRequest));
-		return ResponseEntity.ok(new SocialLinkPendingResponse(pending.provider(), pending.loginId()));
+		return ResponseEntity.ok(new SocialLinkPendingResponse(pending.provider(), pending.loginId(),
+			pending.method(), pending.nickname(), pending.nicknameTag()));
+	}
+
+	@Operation(summary = "코드로 연동", description = "moa 022: oauth_link 쿠키(method CODE)의 계정에 이메일 코드로 확인한 소셜 계정을 잇고 "
+		+ "로그인시킨다. 응답은 로그인과 같다. 성공하면 oauth_link 쿠키를 지운다 (022 US3-AC3)",
+		responses = {
+			@ApiResponse(responseCode = "200", description = "연동·로그인 성공", useReturnTypeSchema = true),
+			@ApiResponse(responseCode = "400", description = "A009 연동 대기 쿠키 없음·만료·비밀번호 연동 쿠키·확인을 이미 씀",
+				content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+			@ApiResponse(responseCode = "401", description = "A405 접속 차단 정지, A406 읽기 전용 정지(details.until)",
+				content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+			@ApiResponse(responseCode = "409", description = "A015 그사이 연동할 수 없게 됨, A012 그사이 다른 회원에 연결됨",
+				content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+		})
+	@PostMapping("/link/verified")
+	public ResponseEntity<AuthRefreshResponse> linkVerified(HttpServletRequest httpRequest,
+		HttpServletResponse httpResponse) {
+		IssuedTokens tokens = socialLinkApplication.linkVerified(oauthCookies.readLink(httpRequest));
+		oauthCookies.clearLink(httpResponse);
+		String bodyRefreshToken = refreshTokenTransport.write(httpRequest, httpResponse, tokens);
+		return ResponseEntity.ok(AuthRefreshResponse.from(tokens, bodyRefreshToken));
+	}
+
+	@Operation(summary = "이메일 확인 대기", description = "moa 022: oauth_email 쿠키의 이메일과 제공자. 이메일 확인 화면이 보인다. "
+		+ "같은 소셜 계정으로 코드를 이미 맞힌 가입 대기가 있으면 next=SIGN_UP (022 US1-AC8)",
+		responses = {
+			@ApiResponse(responseCode = "200", description = "이메일 확인 대기", useReturnTypeSchema = true),
+			@ApiResponse(responseCode = "400", description = "A009 이메일 확인 대기 쿠키 없음·만료",
+				content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+		})
+	@GetMapping("/email-code")
+	public ResponseEntity<SocialEmailPendingResponse> emailPending(HttpServletRequest httpRequest) {
+		SocialEmailApplication.Pending pending = socialEmailApplication.pending(httpRequest);
+		return ResponseEntity.ok(new SocialEmailPendingResponse(pending.email(), pending.provider(), pending.next()));
+	}
+
+	@Operation(summary = "이메일 확인 코드 받기", description = "moa 022: oauth_email 쿠키의 이메일로 확인 코드를 보낸다(다시 받기도 같다). "
+		+ "그 이메일을 쓰는 회원이 있든 없든 응답이 같다 (022 FR-003·FR-005)",
+		responses = {
+			@ApiResponse(responseCode = "202", description = "요청 받음", useReturnTypeSchema = true),
+			@ApiResponse(responseCode = "400", description = "A009 이메일 확인 대기 쿠키 없음·만료",
+				content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+			@ApiResponse(responseCode = "404", description = "A504 메일이 꺼진 환경",
+				content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+			@ApiResponse(responseCode = "429", description = "B504 다시 받기 간격(details.retryAfterSeconds), B505 1시간 한도",
+				content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+		})
+	@PostMapping("/email-code")
+	public ResponseEntity<EmailCodeResponse> requestEmailCode(HttpServletRequest httpRequest) {
+		SocialEmailApplication.CodeRequested requested = socialEmailApplication.requestCode(httpRequest);
+		return ResponseEntity.accepted()
+			.body(new EmailCodeResponse(requested.expiresInSeconds(), requested.resendAfterSeconds()));
+	}
+
+	@Operation(summary = "이메일 확인 코드 확인", description = "moa 022: 맞으면 oauth_email 쿠키를 지우고, 그 이메일을 쓰는 회원이 없으면 "
+		+ "oauth_signup(30분)을, 코드로 연동할 수 있는 회원이면 oauth_link(method CODE, 10분)를 심는다 (022 US1-AC3, US3-AC1)",
+		responses = {
+			@ApiResponse(responseCode = "200", description = "다음 화면", useReturnTypeSchema = true),
+			@ApiResponse(responseCode = "400",
+				description = "V001 코드 모양, B501 코드 틀림(details.remainingAttempts), B502 만료, B503 시도를 다 씀, "
+					+ "A009 이메일 확인 대기 쿠키 없음·만료",
+				content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+			@ApiResponse(responseCode = "401", description = "A405 그 이메일의 회원이 접속 차단 정지, A406 읽기 전용 정지",
+				content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+			@ApiResponse(responseCode = "404", description = "A504 메일이 꺼진 환경",
+				content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+			@ApiResponse(responseCode = "409", description = "A015 그 이메일의 회원에 연동할 수 없음",
+				content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+		})
+	@PostMapping("/email-code/verify")
+	public ResponseEntity<SocialEmailVerifiedResponse> verifyEmailCode(
+		@Valid @RequestBody SocialEmailCodeVerifyRequest request, HttpServletRequest httpRequest,
+		HttpServletResponse httpResponse) {
+		SocialEmailApplication.Next next = socialEmailApplication.verifyCode(request.code(), httpRequest,
+			httpResponse);
+		return ResponseEntity.ok(new SocialEmailVerifiedResponse(next));
 	}
 
 	@Operation(summary = "연동", description = "oauth_link 쿠키의 계정 비밀번호를 한 번 맞히면 소셜 계정을 그 계정에 잇고 로그인시킨다. "
@@ -147,7 +233,8 @@ public class ApiOAuthController {
 	}
 
 	@Operation(summary = "연동 버리기",
-		description = "oauth_link 쿠키를 지운다. 연동 화면의 취소가 부른다. 연결도 회원도 만들지 않는다 (010 FR-016, US6-AC7)",
+		description = "oauth_link 쿠키를 지운다. 연동 화면의 취소가 부른다. 연결도 회원도 만들지 않는다 (010 FR-016, US6-AC7). "
+			+ "moa 022: 코드 연동의 \"내 계정이 아니에요\"도 이것이다 (022 US3-AC5)",
 		responses = @ApiResponse(responseCode = "204", description = "지움(쿠키가 없어도 같다)"))
 	@DeleteMapping("/link")
 	public ResponseEntity<Void> discardLink(HttpServletResponse httpResponse) {

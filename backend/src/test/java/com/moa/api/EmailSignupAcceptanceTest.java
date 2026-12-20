@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 import java.io.UnsupportedEncodingException;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
@@ -515,6 +516,73 @@ class EmailSignupAcceptanceTest extends AcceptanceTest {
 	}
 
 	@Test
+	@DisplayName("US5-AC11 닉네임을 \"지금 닉네임 그대로\"로 두면(닉네임 없음·공백뿐) 연동되고 닉네임·태그·닉네임 변경 기록은 그대로다")
+	void addCredentialsKeepsNickname() {
+		long userId = socialMember("google-sub-0001", EMAIL, "모아킴");
+		String tag = nicknameTag(userId);
+
+		MvcTestResult result = addCredentials(verifiedCookie(EMAIL), "kim_user", PASSWORD, "   ");
+
+		assertThat(result).hasStatus(200);
+		assertThat(me(accessToken(result))).bodyJson().extractingPath("$.name").isEqualTo("모아킴");
+		assertThat(nicknameTag(userId)).isEqualTo(tag);
+		assertThat(nicknameChangedAt(userId)).isNull();
+		assertThat(jdbcTemplate.queryForObject("select login_id from tb_user where id = ?", String.class, userId))
+			.isEqualTo("kim_user");
+	}
+
+	@Test
+	@DisplayName("US5-AC12 \"새로 정하기\"는 009 규칙(V001)·변경 간격(B202, 코드 확인 응답에 다시 바꿀 수 있는 시각)을 따르고 "
+		+ "실패하면 아이디·비밀번호도 저장되지 않는다. 바꾸면 닉네임 변경 한 번으로 센다")
+	void addCredentialsChangesNickname() {
+		long userId = socialMember("google-sub-0001", EMAIL, "모아킴");
+		jdbcTemplate.update("update tb_user_profile set nickname_changed_at = now(6) where user_id = ?", userId);
+		assertThat(requestCode(EMAIL)).hasStatus(202);
+		MvcTestResult verified = verify(EMAIL, waitForMail(EMAIL).code());
+		Cookie cookie = verified.getResponse().getCookie("email_signup");
+
+		MvcTestResult tooSoon = addCredentials(cookie, "kim_user", PASSWORD, "새닉네임");
+		jdbcTemplate.update("update tb_user_profile set nickname_changed_at = null where user_id = ?", userId);
+		MvcTestResult invalid = addCredentials(cookie, "kim_user", PASSWORD, "관리자");
+		assertThat(jdbcTemplate.queryForObject("select login_id from tb_user where id = ?", String.class, userId))
+			.startsWith("s_");
+		assertThat(userEmailCount()).isZero();
+		MvcTestResult changed = addCredentials(cookie, "kim_user", PASSWORD, " 새닉네임 ");
+
+		assertThat(verified).bodyJson().extractingPath("$.nicknameChangeableAt").asString().isNotBlank();
+		assertThat(tooSoon).hasStatus(409).bodyJson().extractingPath("$.code").isEqualTo("B202");
+		assertThat(invalid).hasStatus(400).bodyJson().extractingPath("$.errors[0].field").isEqualTo("nickname");
+		assertThat(changed).hasStatus(200);
+		String accessToken = accessToken(changed);
+		assertThat(me(accessToken)).bodyJson().extractingPath("$.name").isEqualTo("새닉네임");
+		assertThat(nicknameTag(userId)).matches("\\d{4}");
+		assertThat(nicknameChangedAt(userId)).isNotNull();
+		MvcTestResult again = mvc.put().uri("/api/v1/users/me/nickname")
+			.header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken).contentType(MediaType.APPLICATION_JSON)
+			.content("{\"nickname\":\"또다른닉\"}").exchange();
+		assertThat(again).hasStatus(409).bodyJson().extractingPath("$.code").isEqualTo("B202");
+	}
+
+	@Test
+	@DisplayName("Edge (US5-AC12 롤백) 닉네임은 맞는데 아이디가 이미 쓰이면 B508이고 닉네임·아이디·회원 이메일 모두 바뀌지 않는다")
+	void addCredentialsRollsBackNickname() {
+		long userId = socialMember("google-sub-0001", EMAIL, "모아킴");
+		String tag = nicknameTag(userId);
+		testUsers.create(3L, "kim_user", "other1234", Role.USER);
+
+		MvcTestResult taken = addCredentials(verifiedCookie(EMAIL), "kim_user", PASSWORD, "새닉네임");
+
+		assertThat(taken).hasStatus(409).bodyJson().extractingPath("$.code").isEqualTo("B508");
+		assertThat(jdbcTemplate.queryForObject("select name from tb_user where id = ?", String.class, userId))
+			.isEqualTo("모아킴");
+		assertThat(nicknameTag(userId)).isEqualTo(tag);
+		assertThat(nicknameChangedAt(userId)).isNull();
+		assertThat(jdbcTemplate.queryForObject("select login_id from tb_user where id = ?", String.class, userId))
+			.startsWith("s_");
+		assertThat(userEmailCount()).isZero();
+	}
+
+	@Test
 	@DisplayName("Edge 더하기 쿠키(대상 회원 있음)로 새 가입을 보내면 A502이고 회원이 생기지 않는다")
 	void addCookieCannotSignUp() {
 		socialMember("google-sub-0001", EMAIL, "모아킴");
@@ -648,6 +716,24 @@ class EmailSignupAcceptanceTest extends AcceptanceTest {
 			+ "values (?, ?, now(6), now(6), now(6))", id, email);
 		jdbcTemplate.update("insert into tb_email_claim (email_hash, user_id, created_at) values (?, ?, now(6))",
 			EmailNormalizer.sha256Hex(email), id);
+	}
+
+	/** moa 2026-12-12: 닉네임을 함께 보낸다 (US5-AC11·AC12) */
+	private MvcTestResult addCredentials(Cookie cookie, String loginId, String password, String nickname) {
+		return mvc.post().uri(BASE + "/credentials").cookie(cookie).contentType(MediaType.APPLICATION_JSON)
+			.content("{\"loginId\":\"" + loginId + "\",\"password\":\"" + password + "\",\"nickname\":\"" + nickname
+				+ "\"}")
+			.exchange();
+	}
+
+	private String nicknameTag(long userId) {
+		return jdbcTemplate.queryForObject("select nickname_tag from tb_user_profile where user_id = ?", String.class,
+			userId);
+	}
+
+	private LocalDateTime nicknameChangedAt(long userId) {
+		return jdbcTemplate.queryForObject("select nickname_changed_at from tb_user_profile where user_id = ?",
+			LocalDateTime.class, userId);
 	}
 
 	private MvcTestResult addCredentials(Cookie cookie, String loginId, String password) {

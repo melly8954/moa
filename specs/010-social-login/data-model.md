@@ -51,7 +51,7 @@
 - 유일: `(provider, subject)` — 같은 소셜 계정은 한 회원에만 이어진다 (FR-002, FR-006, 동시 가입은 이 제약으로 하나만 성공)
 - 유일: `(user_id, provider)` — 한 회원에 제공자마다 하나
 - 색인: `user_id`, `email` (이메일 중복 확인, FR-014). `email`은 유일이 아니다 — 한 회원의 구글·디스코드가 같은 이메일일 수 있다 (US5-AC8 본인 예외)
-- 인증되지 않은 이메일은 저장하지 않는다 (FR-014). 그래서 예전 `email_verified` 칸을 두지 않는다
+- 인증되지 않은 이메일은 저장하지 않는다 (FR-014). 그래서 예전 `email_verified` 칸을 두지 않는다 **→ 2026-12-13 `022-naver-login` V22**: 네이버(이메일을 확인하지 않는 제공자) 때문에 `email_verified BOOLEAN NOT NULL DEFAULT TRUE`를 더하고 `email`을 NULL 허용으로 바꾼다. 거짓·NULL인 행은 점유·이메일 중복·019 주인 판단·알림 주소에 쓰지 않는다 (`022` data-model)
 - 회원 삭제(soft delete) 때: 지금은 연결 행을 남긴다 → 같은 소셜 계정으로 다시 가입할 수 없고(유일 제약), 그 이메일도 중복으로 막힌다. 탈퇴 처리(연결 행 정리)는 회원 탈퇴 스펙이 정한다 (spec FR-015, research R13)
 
 ## 약관 동의 기록 — `tb_user_terms_agreement` (새 테이블)

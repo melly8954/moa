@@ -56,6 +56,8 @@ const PAIRS = [
   ["discord-foreground", "discord", 4.5],
   ["google-foreground", "google", 4.5],
   ["google-border", "google", 3],
+  ["naver-foreground", "naver", 4.5],
+  ["naver-border", "naver", 3],
 ]
 const TINTED = ["destructive", "success", "warning", "info"]
 

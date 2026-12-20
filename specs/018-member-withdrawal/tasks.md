@@ -269,6 +269,18 @@ description: "회원 탈퇴 (member-withdrawal) 작업 목록"
 - [ ] T083 문서: `docs/privacy.md` "관리자 삭제 사유" 줄(팀 문서, 고치기 직전에 diff), 002·005·010 spec 줄(spec "다른 스펙·문서에 줄 영향"), quickstart US5 수동 확인
   - **이번 구현** (2026-12-05): `docs/privacy.md` "관리자 삭제 사유" 줄(승인 패치), 010 contracts 콜백 표 `deletedByAdmin` 줄(본인). quickstart US5는 docs PR(#177)에서 이미 더함. 002·005 spec은 haily 담당이라 고치지 않고 PR 설명으로 알린다
 
+---
+
+## Phase 11: 계정 안내 메일 문구 (2026-12-13 브라우저 확인, US5-AC14~AC16)
+
+**Purpose**: 관리자 삭제 유예 계정 이메일의 가입 안내, 운영 이메일이 빌 때의 문의 줄, 잠긴 채 지운 계정 복구. 브랜치 `fix/018-account-mail-wording`. 기능 코드 먼저, 테스트는 맨 끝
+
+- [X] T084 스펙 제자리 수정: spec US5-AC14·AC15·AC16(기존 AC13 다음 번호), FR-025·FR-026 줄, 새 FR-030, contracts/withdrawal-api.md 복구 본문·메일 표, contracts/screens.md 삭제된 계정 드로어. 019 spec FR-005, research R2 "메일 종류와 연동", data-model `mail_kind`
+- [X] T085 [US5] 가입 안내 (US5-AC14): `MailKind.DELETED_BY_ADMIN`, `AuthMail.SIGNUP_BLOCKED_DELETED_BY_ADMIN`, 마이그레이션 `V21__signup_mail_deleted_by_admin.sql`(`mail_kind` COMMENT만). B/api/service/user/EmailSignupService.java `sendsCode` → `signupMail`(주인이 있으면 갈래와 상관없이 `UserReader.findInAnyState` 한 번, 로그인 A404와 같은 기준으로 유예 계정을 가르고 완전 삭제 예정일·운영 이메일을 `AccountNotice`로 싣는다). `EmailVerificationService.request` 오버로드, `AuthMailRequested.notice`(4인자 생성자 유지), `AuthMailListener`가 `sendNotice`로 보낸다. 날짜 모양은 새 `NoticeTimes`(`AdminDeletionNoticeService`와 함께 쓴다)
+- [X] T086 [US5] 문의 줄 (US5-AC16): B/common/mail/AuthMailTemplates.java `contact(address)` 하나로 모든 계정 알림(삭제·복구·가입 안내·021 정지·해제)의 끝을 "문의: {주소}"로 맞추고, 주소가 없으면 뺀다
+- [X] T087 [US5] 잠긴 계정 복구 (US5-AC15): [002 더하기] 새 `UserRestoreRequest(unlock)`, `ApiAdminUserController.restore`가 선택 본문을 받고, `UserAdminApplication.restore(actor, id, unlock)`가 같은 트랜잭션에서 기존 `UserAdminService.unlock`을 부른 뒤 `get`으로 다시 읽는다. `AdminDeletionNoticeService.requestRestored(..., stillLocked)`와 `AuthMail.ACCOUNT_RESTORED_STILL_LOCKED`. 프론트 F/app/(admin)/admin/users/user-delete.tsx `RestoreLockedDialog`(기본 켜짐)·드로어 "잠김", [002 더하기] page.tsx 잠긴 계정이면 새 창·삭제된 계정 목록 상태 칸, F/api/user-admin.ts `restore(id, unlock?)`, [공용] ko.json `userAdmin.deletion.restoreLockedDescription·restoreUnlock·restoreStillLocked`. 002·공용 diff는 `.review/018-account-mail-wording.patch`
+- [X] T088 [P] [US5] 테스트: BT/api/AdminDeletionNoticeAcceptanceTest.java US5-AC14·AC15, BT/common/mail/AuthMailTemplatesTest.java US5-AC16(단위), tests/unit/admin-user-delete.dom.test.tsx US5-AC15(창·드로어). 기존 단언은 바꾸지 않는다. dbTest는 PR CI
+
 ## Dependencies & Execution Order
 
 - T001 → T002 → T003 → Phase 2. T002에서 조인에 조건이 붙지 않으면 멈춘다

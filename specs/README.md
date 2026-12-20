@@ -24,12 +24,13 @@ psw-dev-kit admin 프리셋 전체(code, login-history, menu, rbac, user-admin)�
 | 시스템 | 공통코드 | 키트 code | `004-admin-codes` | 구현됨 |
 | 시스템 | 접속 이력 | 키트 login-history | `005-admin-login-history` | 구현됨 |
 | 시스템 | 개인정보 파기 이력 (정리기의 파기 이력 저장과 관리 화면 목록, `docs/privacy.md`) | moa | `013-purge-log` | 구현됨 |
+| 시스템 | 관리자 작업 이력 (정지·삭제·복구·잠금 같은 계정 제재 작업의 기록과 관리 화면 목록, 1년 보관) | moa | `023-admin-action-history` | 구현됨 (담당: jeonggi4007) |
 | 공지 | 공지사항 (관리 화면과 사용자 목록·상세) | moa | `006-notices` | 구현됨 |
 | 알림 | 알림 (실시간 전달, 개인 알림함, 브라우저 알림) | moa, 키트 websocket | `007-notifications` | 구현됨. 개인 알림을 보내는 기능은 각 기능이 `NotificationApplication.notify`로 붙는다. 알림을 보내는 기능은 FR-012 규칙을 따른다 |
 | 마케팅 | 배너·팝업 관리 (관리 화면과 사용자 쪽 노출) | moa | `016-banner-popup` | 구현됨 (담당: haily). 사용자 화면 노출은 자리가 정해진 뒤 |
 | 고객센터 | FAQ와 1:1 문의 (관리 화면과 사용자 목록·작성, 답변 알림) | moa | `017-customer-center` | 구현됨 (담당: haily). 사용자 셸의 메뉴 자리는 사용자 쪽 담당과 맞춘다 |
 | 회원 | 탈퇴 계정 복구 | moa | `018-member-withdrawal` | 구현됨: 018 US2(30일 안에 다시 로그인해 복구)에 들어갔다 |
-| 회원 | 회원 제재·해제 (정지: 읽기 전용·접속 차단, 1·3·7·30일·영구, 재가입 제한) | moa | `021-member-suspension` | 스펙 작성 중 (담당: jeonggi4007) |
+| 회원 | 회원 제재·해제 (정지: 읽기 전용·접속 차단, 1·3·7·30일·영구, 재가입 제한) | moa | `021-member-suspension` | 구현됨 (담당: jeonggi4007) |
 | 신고 | 신고 처리 | moa | - | 미정 |
 | 게임 | 게임·모드·티어 관리 | moa | - | 다른 담당, 추후 |
 
@@ -45,6 +46,7 @@ psw-dev-kit admin 프리셋 전체(code, login-history, menu, rbac, user-admin)�
 | 회원 | 이용약관·개인정보처리방침 공개 페이지 (전문, 버전·시행일, 예전 버전·시행 예정 안내, 로그인·가입 화면과 사용자 셸 맨 아래 푸터 줄) | moa (문안은 백엔드 리소스, 공개 API) | `012-terms-privacy` | 구현됨 (담당: haily). 처리방침 빈칸(운영 주체·보호책임자·호스팅 업체)과 이용약관 실제 문안은 실서비스 전에 채운다 |
 | 회원 | 회원 탈퇴 (계정 관리 탭, 30일 복구, 파기) | moa | `018-member-withdrawal` | 구현됨 (담당: jeonggi4007) |
 | 회원 | 기본 회원가입·로그인 (아이디·비밀번호, 이메일 인증, 비밀번호 재설정, 로그인 실패 잠금) | moa | `019-basic-signup` | 구현됨 (담당: jeonggi4007). 로그인 연동(010 US6·019 FR-025) 포함 |
+| 회원 | 네이버 로그인 (가입·로그인·연동, 처음 들어올 때 이메일 코드 확인) | moa | `022-naver-login` | 구현됨 (담당: jeonggi4007). 운영은 네이버 검수 통과 전 `NAVER_*`를 비워 단추를 숨긴다 |
 | 회원 | 회원 프로필 보기, 친구, 팔로우 | moa | `014-friends-follow` | 스펙 작성 중 (담당: hyeonchang) |
 | 모임 | 크루(반영구 모임), 크루원 모집 | moa | - | 008 다음 |
 | 모임 | 크루 내전, 크루 간 경기 매칭 | moa | - | 크루 다음 |

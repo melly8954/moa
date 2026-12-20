@@ -1,8 +1,6 @@
 package com.moa.api.service.user;
 
 import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.Optional;
 
 import org.jspecify.annotations.Nullable;
@@ -28,9 +26,6 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class AdminDeletionNoticeService {
-
-	private static final ZoneId NOTICE_ZONE = ZoneId.of("Asia/Seoul");
-	private static final DateTimeFormatter NOTICE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
 	private final UserEmailReader userEmailReader;
 	private final UserSocialAccountReader userSocialAccountReader;
@@ -58,10 +53,15 @@ public class AdminDeletionNoticeService {
 				format(withdrawalProperties.purgeAt(deletedAt)), supportContact()))));
 	}
 
-	/** 관리자가 복구했다는 메일을 요청한다. 보낼 주소가 없으면 아무것도 하지 않는다 */
-	public void requestRestored(Long userId, LocalDateTime restoredAt) {
-		addressOf(userId).ifPresent(to -> eventPublisher.publishEvent(new AccountNoticeRequested(to,
-			AuthMail.ACCOUNT_RESTORED_BY_ADMIN, new AccountNotice(null, format(restoredAt), null, supportContact()))));
+	/**
+	 * 관리자가 복구했다는 메일을 요청한다. 보낼 주소가 없으면 아무것도 하지 않는다
+	 *
+	 * @param stillLocked moa 2026-12-13: 관리자 잠금이 남아 아직 로그인할 수 없으면 true (018 US5-AC15)
+	 */
+	public void requestRestored(Long userId, LocalDateTime restoredAt, boolean stillLocked) {
+		AuthMail mail = stillLocked ? AuthMail.ACCOUNT_RESTORED_STILL_LOCKED : AuthMail.ACCOUNT_RESTORED_BY_ADMIN;
+		addressOf(userId).ifPresent(to -> eventPublisher.publishEvent(new AccountNoticeRequested(to, mail,
+			new AccountNotice(null, format(restoredAt), null, supportContact()))));
 	}
 
 	/** 안내에 보일 운영 이메일. 없으면 null (FR-025) */
@@ -76,6 +76,6 @@ public class AdminDeletionNoticeService {
 	}
 
 	private static String format(LocalDateTime time) {
-		return time.atZone(ZoneId.systemDefault()).withZoneSameInstant(NOTICE_ZONE).format(NOTICE_TIME);
+		return NoticeTimes.format(time);
 	}
 }

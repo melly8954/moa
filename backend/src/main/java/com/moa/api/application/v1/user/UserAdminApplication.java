@@ -5,23 +5,31 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiFunction;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.moa.api.dto.actionhistory.AdminActionRecord;
+import com.moa.api.dto.actionhistory.RestoreLock;
 import com.moa.api.dto.role.GrantBlock;
 import com.moa.api.dto.role.RoleUserDto;
+import com.moa.api.dto.user.AccountSnapshot;
 import com.moa.api.dto.user.CreatedUserDto;
 import com.moa.api.dto.user.NoticeChannel;
+import com.moa.api.dto.user.SuspensionDto;
 import com.moa.api.dto.user.UserAdminDto;
 import com.moa.api.dto.user.UserAdminRowDto;
+import com.moa.api.service.actionhistory.AdminActionHistoryService;
 import com.moa.api.service.role.AccessRoleService;
 import com.moa.api.service.role.RoleUserService;
+import com.moa.api.service.user.AccountSnapshotService;
 import com.moa.api.service.user.AdminDeletionNoticeService;
 import com.moa.api.service.user.SocialAccountService;
 import com.moa.api.service.user.UserAdminService;
+import com.moa.api.service.user.UserSuspensionService;
 import com.moa.common.security.AuthPrincipal;
 import com.moa.common.security.Role;
 import com.moa.common.security.oauth.SocialProvider;
@@ -53,12 +61,17 @@ public class UserAdminApplication {
 	private final SocialAccountService socialAccountService;
 	// moa 018 US5: 관리자 삭제·복구 알림 메일 (specs/018-member-withdrawal FR-024·FR-026)
 	private final AdminDeletionNoticeService adminDeletionNoticeService;
+	// moa 021: 목록의 정지 상태·"정지 중" 조건, 영구 정지 계정 지우기 막기 (specs/021-member-suspension R8, FR-013)
+	private final UserSuspensionService userSuspensionService;
+	// moa 023: 관리자 작업 이력 (specs/023-admin-action-history FR-001). 작업과 같은 트랜잭션에서 남긴다
+	private final AdminActionHistoryService adminActionHistoryService;
+	private final AccountSnapshotService accountSnapshotService;
 
 	@Transactional(readOnly = true)
 	public Page<UserAdminRowDto> search(AuthPrincipal actor, String keyword, Role role, Boolean locked,
-		boolean deleted, Pageable pageable) {
+		boolean deleted, boolean suspended, Pageable pageable) {
 		Page<UserAdminDto> users = deleted ? userAdminService.searchDeleted(keyword, role, pageable)
-			: userAdminService.search(keyword, role, locked, pageable);
+			: userAdminService.search(keyword, role, locked, suspended, LocalDateTime.now(), pageable);
 		List<RowFacts> facts = rowFacts(actor, users.getContent());
 		Map<Long, RowFacts> byId = new HashMap<>();
 		facts.forEach(fact -> byId.put(fact.user().id(), fact));
@@ -100,17 +113,29 @@ public class UserAdminApplication {
 
 	@Transactional
 	public void lock(AuthPrincipal actor, Long id) {
+		// moa 023: 행을 잠그고 작업 전 잠금 상태를 읽는다. 이미 잠긴 계정이면 작업 이력을 남기지 않는다 (FR-004)
+		userAdminService.lockRows(List.of(id));
 		requireManageable(actor, id);
 		requireNotSuperAdmin(id);
+		boolean wasLocked = userAdminService.get(id).locked();
 		userAdminService.lock(actor, id);
 		authTokenService.revokeAll(id);
+		if (!wasLocked) {
+			recordAction(actor, id, AdminActionRecord::lock);
+		}
 	}
 
 	@Transactional
 	public void unlock(AuthPrincipal actor, Long id) {
+		// moa 023: 행을 잠그고 작업 전 잠금 상태를 읽는다. 잠기지 않은 계정이면 작업 이력을 남기지 않는다 (FR-004)
+		userAdminService.lockRows(List.of(id));
 		requireManageable(actor, id);
 		requireNotSuperAdmin(id);
+		boolean wasLocked = userAdminService.get(id).locked();
 		userAdminService.unlock(actor, id);
+		if (wasLocked) {
+			recordAction(actor, id, AdminActionRecord::unlock);
+		}
 	}
 
 	@Transactional
@@ -125,12 +150,20 @@ public class UserAdminApplication {
 	/** moa: 지운 계정의 역할도 뺀다. moa 018: 사유를 남기고, 커밋된 뒤 알림 메일 (FR-023·FR-024) */
 	@Transactional
 	public void delete(AuthPrincipal actor, Long id, String reason) {
+		// moa 021: 회원 행을 먼저 잠그고 그 뒤에 영구 정지를 본다. 동시에 영구 정지가 걸리면 차례로 돈다 (spec D4)
+		userAdminService.lockForDelete(List.of(id));
 		requireManageable(actor, id);
 		requireNotSuperAdmin(id);
+		// moa 021: 영구 정지 계정은 먼저 정지를 풀어야 지울 수 있다 (A407, spec D4)
+		userSuspensionService.requireNoPermanent(List.of(id));
+		// moa 023: 지우면 일반 조회에서 빠지므로 값을 먼저 읽는다
+		Map<Long, AccountSnapshot> snapshots = accountSnapshotService.snapshotsOf(List.of(actor.userId(), id));
 		LocalDateTime deletedAt = userAdminService.delete(actor, id, reason);
 		accessRoleService.removeAllRolesOf(id);
 		authTokenService.revokeAll(id);
 		adminDeletionNoticeService.requestDeleted(id, reason, deletedAt);
+		adminActionHistoryService.record(
+			AdminActionRecord.adminDelete(snapshots.get(actor.userId()), snapshots.get(id), reason));
 	}
 
 	/**
@@ -139,30 +172,61 @@ public class UserAdminApplication {
 	 */
 	@Transactional
 	public void deleteAll(AuthPrincipal actor, List<Long> ids, String reason) {
-		List<Long> targets = ids.stream().distinct().toList();
+		// moa 021: 모두 ID 순으로 먼저 잠근다. 잠근 뒤에 보고, 영구 정지를 확인한다 (교착 없음, spec D4)
+		List<Long> targets = ids.stream().distinct().sorted().toList();
+		userAdminService.lockForDelete(targets);
 		List<UserAdminDto> users = targets.stream().map(userAdminService::get).toList();
 		for (RowFacts fact : rowFacts(actor, users)) {
 			userAdminService.requireNotProtected(fact.row().protection());
 			userAdminService.requireNotSuperAdmin(fact.row().superAdmin());
 			userAdminService.requireNotSelf(actor, fact.user().id());
 		}
+		// moa 021: 영구 정지 계정이 하나라도 있으면 아무것도 지우지 않고 그 계정들을 알린다 (A407 details.ids, spec D4)
+		userSuspensionService.requireNoPermanent(targets);
+		// moa 023: 모든 검사가 끝난 뒤 값을 먼저 읽고, 지운 계정마다 작업 이력 한 줄 (US1-AC5)
+		AccountSnapshot actorSnapshot = accountSnapshotService.snapshotOf(actor.userId());
+		Map<Long, AccountSnapshot> snapshots = accountSnapshotService.snapshotsOf(targets);
 		for (Long id : targets) {
 			LocalDateTime deletedAt = userAdminService.delete(actor, id, reason);
 			accessRoleService.removeAllRolesOf(id);
 			authTokenService.revokeAll(id);
 			adminDeletionNoticeService.requestDeleted(id, reason, deletedAt);
+			adminActionHistoryService.record(AdminActionRecord.adminDelete(actorSnapshot, snapshots.get(id), reason));
 		}
 	}
 
 	/**
 	 * moa 018 US5: 관리자가 지운 회원을 30일 안에 복구한다 (specs/018-member-withdrawal FR-026, research R17).
 	 * 지운 행을 잠가 다시 보고, 사유를 지우고, 커밋된 뒤 복구 메일. 역할과 로그인은 돌아오지 않는다
+	 * <p>
+	 * moa 2026-12-13 (US5-AC15): unlock이면 같은 트랜잭션·같은 행 잠금 안에서 기존 잠금 해제({@link UserAdminService#unlock})도 한다.
+	 * 복구 메일은 결과대로 고른다: 잠금이 없거나 풀었으면 "로그인할 수 있다", 남았으면 "아직 로그인이 제한돼 있다"
+	 *
+	 * @param unlock 관리자 잠금도 함께 풀지
 	 */
 	@Transactional
-	public UserAdminRowDto restore(AuthPrincipal actor, Long id) {
-		UserAdminDto restored = userAdminService.restore(actor, id, LocalDateTime.now());
-		adminDeletionNoticeService.requestRestored(id, LocalDateTime.now());
+	public UserAdminRowDto restore(AuthPrincipal actor, Long id, boolean unlock) {
+		LocalDateTime now = LocalDateTime.now();
+		UserAdminDto restored = userAdminService.restore(actor, id, now);
+		// moa 023: 복구 때 잠금 처리 (FR-005·FR-006). 잠금을 함께 풀어도 "잠금 해제" 기록은 따로 남기지 않는다
+		boolean wasLocked = restored.locked();
+		if (unlock && restored.locked()) {
+			userAdminService.unlock(actor, id);
+			restored = userAdminService.get(id);
+		}
+		adminDeletionNoticeService.requestRestored(id, now, restored.locked());
+		RestoreLock restoreLock = !wasLocked ? RestoreLock.NONE
+			: restored.locked() ? RestoreLock.KEPT : RestoreLock.UNLOCKED;
+		recordAction(actor, id,
+			(actorSnapshot, target) -> AdminActionRecord.restore(actorSnapshot, target, restoreLock));
 		return rowFacts(actor, List.of(restored)).getFirst().row();
+	}
+
+	/** moa 023: 작업자·대상 값을 읽어 작업 이력 한 줄을 남긴다 (specs/023-admin-action-history FR-001). 작업과 같은 트랜잭션 */
+	private void recordAction(AuthPrincipal actor, Long targetId,
+		BiFunction<AccountSnapshot, AccountSnapshot, AdminActionRecord> record) {
+		Map<Long, AccountSnapshot> snapshots = accountSnapshotService.snapshotsOf(List.of(actor.userId(), targetId));
+		adminActionHistoryService.record(record.apply(snapshots.get(actor.userId()), snapshots.get(targetId)));
 	}
 
 	/** moa: 최고 관리자 계정이면 B001 (FR-007, research R13) */
@@ -186,6 +250,7 @@ public class UserAdminApplication {
 		Map<Long, List<RoleUserDto.RoleRef>> roles = roleUserService.accessRolesOf(ids);
 		Set<Long> superAdmins = accessRoleService.findSuperAdminIds(ids);
 		Map<Long, List<SocialProvider>> providers = socialAccountService.providersOf(ids);
+		Map<Long, SuspensionDto> suspensions = userSuspensionService.findActiveAll(ids, LocalDateTime.now());
 		boolean actorHasAll = permissionGuard.hasAll(actor);
 		Set<String> mine = permissionGuard.permissions(actor);
 		Map<Long, Set<String>> permissions = actorHasAll ? Map.of() : accessRoleService.permissionsOf(ids);
@@ -202,13 +267,14 @@ public class UserAdminApplication {
 			}
 			return new RowFacts(user, new UserAdminRowDto(user, roles.getOrDefault(user.id(), List.of()),
 				superAdmins.contains(user.id()), protection, providers.getOrDefault(user.id(), List.of()),
-				userAdminService.purgeAtOf(user), userAdminService.isRestorable(user, LocalDateTime.now()), null));
+				userAdminService.purgeAtOf(user), userAdminService.isRestorable(user, LocalDateTime.now()), null,
+				suspensions.get(user.id())));
 		}).toList();
 	}
 
 	private static UserAdminRowDto withNoticeChannel(UserAdminRowDto row, NoticeChannel channel) {
 		return new UserAdminRowDto(row.user(), row.accessRoles(), row.superAdmin(), row.protection(),
-			row.socialProviders(), row.purgeAt(), row.restorable(), channel);
+			row.socialProviders(), row.purgeAt(), row.restorable(), channel, row.suspension());
 	}
 
 	private record RowFacts(UserAdminDto user, UserAdminRowDto row) {

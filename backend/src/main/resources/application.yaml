@@ -128,6 +128,11 @@ app:
       client-id: ${GOOGLE_CLIENT_ID:}
       client-secret: ${GOOGLE_CLIENT_SECRET:}
       redirect-uri: ${GOOGLE_REDIRECT_URI:}
+    # moa 022: 네이버. 셋 중 하나라도 비면 네이버를 끈다 (specs/022-naver-login quickstart 2)
+    naver:
+      client-id: ${NAVER_CLIENT_ID:}
+      client-secret: ${NAVER_CLIENT_SECRET:}
+      redirect-uri: ${NAVER_REDIRECT_URI:}
   terms:
     # 가입 때 동의받는 약관 버전. 비밀 값이 아니다 (잠정 draft, 배포 전 실제 버전으로)
     # 문안: 이용약관은 legal/terms/(아래 app.legal), 개인정보 수집·이용 동의는 frontend/src/content/terms/에 버전마다 둔다
@@ -180,3 +185,12 @@ management:
     # 메일 서버 연결을 상태 확인에 넣지 않는다. 메일이 꺼진 환경에서도 health가 DOWN이 되지 않게
     mail:
       enabled: false
+---
+# moa: 관리자 작업 이력 (specs/023-admin-action-history FR-012)
+app:
+  admin-action-history:
+    # 보관 일수. 지나면 정리기가 지우고 파기 이력을 남긴다
+    retention-days: ${ADMIN_ACTION_HISTORY_RETENTION_DAYS:365}
+    # 서버 시간대와 상관없이 cleanup-zone 기준 매일 04:55
+    cleanup-cron: ${ADMIN_ACTION_HISTORY_CLEANUP_CRON:0 55 4 * * *}
+    cleanup-zone: ${ADMIN_ACTION_HISTORY_CLEANUP_ZONE:Asia/Seoul}

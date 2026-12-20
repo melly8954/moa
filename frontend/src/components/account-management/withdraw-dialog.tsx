@@ -41,6 +41,7 @@ export function WithdrawDialog({
 }) {
   const t = useTranslations("accountManagement.withdraw")
   const { describeError } = useErrorMessages()
+  const tSuspension = useTranslations("suspension")
   const phrase = t("phrase")
   const [password, setPassword] = useState("")
   const [confirmation, setConfirmation] = useState("")
@@ -80,7 +81,9 @@ export function WithdrawDialog({
     } catch (error) {
       const apiError = toApiError(error)
       const fields = apiError.fieldErrors.map((fieldError) => fieldError.field)
-      if (fields.includes("password") || fields.includes("confirmation")) {
+      // moa 021: 창을 연 사이 영구 정지됐다 (specs/021-member-suspension P11)
+      if (apiError.code === "A407") setFormError(tSuspension("withdrawBlocked"))
+      else if (fields.includes("password") || fields.includes("confirmation")) {
         setPasswordError(fields.includes("password"))
         setConfirmationError(fields.includes("confirmation"))
       } else setFormError(describeError(apiError).message)
