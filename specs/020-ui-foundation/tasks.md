@@ -381,32 +381,32 @@ PR 1을 병합한 뒤 dev에서 딴다.
 
 토큰·글꼴
 
-- [ ] T093 `frontend/src/app/theme.css`: 사용자 화면 범위 값을 design-system.md 4.1절로 바꾼다. 밝게가 `:root:has([data-ui="moa"])`, 어둡게가 `:root.dark:has(...)`. `signal*`·`rail*`·`discord*` 토큰을 빼고 `primary-soft*`·`wood*`를 더한다. 사용자 화면 범위의 `--radius`는 `0.625rem`
-- [ ] T094 `frontend/src/app/globals.css` `@theme inline`: 뺀 토큰의 `--color-*`를 지우고 새 토큰을 더한다. `--font-display`를 빼고 `--font-heading`·`--font-google`을 둔다. 글자 크기 단계를 design-system.md 3절 값으로
-- [ ] T095 `frontend/src/app/layout.tsx`: IBM Plex Sans KR·Chakra Petch·IBM Plex Mono를 빼고 Pretendard 동적 조각을 내려 준다(design-system.md 2절. npm `pretendard`, 글꼴 파일이 우리 서버에서 나가는지 확인). Geist는 관리 셸용으로 둔다. Google Sans를 받을 수 있는 출처·라이선스를 확인하고 결과를 design-system.md 2절에 적는다
-- [ ] T096 `frontend/src/providers/theme-area.tsx`: 사용자 화면 `defaultTheme`를 `light`로. 설정 화면 화면 모드 고르기 단추 차례를 밝게·어둡게·기기 설정으로(문구 `messages/ko.json`)
-- [ ] T097 `frontend/src/components/ui/button.tsx`: `signal` 종류를 `soft`(`bg-primary-soft text-primary-soft-foreground`)로 바꾼다. 관리 셸 모양은 그대로
-- [ ] T098 `frontend/scripts/check-style.mjs`: `rounded-md`·`rounded-xl` 이상 금지를 없애고 `rounded-[...]`만 막는다. 글꼴 이름 목록에 `Chakra Petch`, `IBM Plex`를 더하고 `Pretendard`를 뺀다. `frontend/scripts/contrast.mjs`가 새 토큰 짝을 재게 한다
+- [x] T093 `frontend/src/app/theme.css`: 사용자 화면 범위 값을 design-system.md 4.1절로 바꾼다. 밝게가 `:root:has([data-ui="moa"])`, 어둡게가 `:root.dark:has(...)`. `signal*`·`rail*`·`discord*` 토큰을 빼고 `primary-soft*`·`wood*`를 더한다. 사용자 화면 범위의 `--radius`는 `0.625rem`
+- [x] T094 `frontend/src/app/globals.css` `@theme inline`: 뺀 토큰의 `--color-*`를 지우고 새 토큰을 더한다. `--font-display`를 빼고 `--font-heading`·`--font-google`을 둔다. 글자 크기 단계를 design-system.md 3절 값으로
+- [x] T095 `frontend/src/app/layout.tsx`: IBM Plex Sans KR·Chakra Petch·IBM Plex Mono를 빼고 Pretendard 동적 조각을 내려 준다(design-system.md 2절. npm `pretendard`, 글꼴 파일이 우리 서버에서 나가는지 확인). Geist는 관리 셸용으로 둔다. Google Sans를 받을 수 있는 출처·라이선스를 확인하고 결과를 design-system.md 2절에 적는다
+- [x] T096 `frontend/src/providers/theme-area.tsx`: 사용자 화면 `defaultTheme`를 `light`로. 설정 화면 화면 모드 고르기 단추 차례를 밝게·어둡게·기기 설정으로(문구 `messages/ko.json`)
+- [x] T097 `frontend/src/components/ui/button.tsx`: `signal` 종류를 `soft`(`bg-primary-soft text-primary-soft-foreground`)로 바꾼다. 관리 셸 모양은 그대로
+- [x] T098 `frontend/scripts/check-style.mjs`: `rounded-md`·`rounded-xl` 이상 금지를 없애고 `rounded-[...]`만 막는다. 글꼴 이름 목록에 `Chakra Petch`, `IBM Plex`를 더하고 `Pretendard`를 뺀다. `frontend/scripts/contrast.mjs`가 새 토큰 짝을 재게 한다
 
 화면
 
-- [ ] T099 사용자 화면 코드의 `bg-signal`·`text-signal-strong`·`bg-rail`·`font-display`와 라벨의 `font-mono`를 design-system.md 4·7장 값으로 바꾼다(`components/shell/moa/*`, `components/landing/landing.tsx`, `app/(account)/notifications/page.tsx`, `app/(sample)/dev/ui/ui-sample.tsx` 등. `grep -rn "signal\|bg-rail\|font-display" frontend/src`가 0줄). 모서리는 design-system.md 5장 표대로
-- [ ] T100 자리 표시 컴포넌트 `frontend/src/components/party/seats.tsx`(새): 찬 자리 아바타, 빈 자리 점선 원, "N자리 남음", 화면 읽기 문구 한 줄(design-system.md 7장). 008 모집 목록 줄과 랜딩 견본 카드가 쓴다
-- [ ] T101 `frontend/src/components/landing/landing.tsx`: 오른쪽 판에 큰 제목·견본 카드(자리 표시)·번호 없는 기능 줄·번호 있는 "이렇게 시작해요"(design-system.md 6.6). 로그인 판은 카드 없이 같은 바탕, 계정 만들기는 `soft`
-- [ ] T102 Discord 로그인 빼기(`010` Session 2026-12-10): `components/auth/social-buttons.tsx`, `components/account-management/social-accounts.tsx`(구글·네이버 두 줄), `types/social-accounts.ts`·`lib/sign-up-email.ts`의 `"DISCORD"`, `messages/ko.json`의 디스코드 로그인 문구. 마이페이지 디스코드 태그(`profile-form.tsx`, `schemas/profile.ts`, `types/profile.ts`)는 그대로 둔다
-- [ ] T103 소셜 단추: `components/auth/social-buttons.tsx`를 design-system.md 6.4 "소셜 단추 규칙"대로. 순서 Google, 네이버, 둘 다 알약. Google은 Light/Dark 테마 색과 여백 12/10/12. 네이버는 `022`의 `naver*` 토큰을 두 모드에 그대로 둔다. 시작 전에 사람이 네이버 로그인 버튼 사용 가이드에서 알약 모양이 되는지 확인한다
+- [x] T099 사용자 화면 코드의 `bg-signal`·`text-signal-strong`·`bg-rail`·`font-display`와 라벨의 `font-mono`를 design-system.md 4·7장 값으로 바꾼다(`components/shell/moa/*`, `components/landing/landing.tsx`, `app/(account)/notifications/page.tsx`, `app/(sample)/dev/ui/ui-sample.tsx` 등. `grep -rn "signal\|bg-rail\|font-display" frontend/src`가 0줄). 모서리는 design-system.md 5장 표대로
+- [x] T100 자리 표시 컴포넌트 `frontend/src/components/party/seats.tsx`(새): 찬 자리 아바타, 빈 자리 점선 원, "N자리 남음", 화면 읽기 문구 한 줄(design-system.md 7장). 008 모집 목록 줄과 랜딩 견본 카드가 쓴다
+- [x] T101 `frontend/src/components/landing/landing.tsx`: 오른쪽 판에 큰 제목·견본 카드(자리 표시)·번호 없는 기능 줄·번호 있는 "이렇게 시작해요"(design-system.md 6.6). 로그인 판은 카드 없이 같은 바탕, 계정 만들기는 `soft`
+- [x] T102 Discord 로그인 빼기(`010` Session 2026-12-10): `components/auth/social-buttons.tsx`, `components/account-management/social-accounts.tsx`(구글·네이버 두 줄), `types/social-accounts.ts`·`lib/sign-up-email.ts`의 `"DISCORD"`, `messages/ko.json`의 디스코드 로그인 문구. 마이페이지 디스코드 태그(`profile-form.tsx`, `schemas/profile.ts`, `types/profile.ts`)는 그대로 둔다
+- [x] T103 소셜 단추: `components/auth/social-buttons.tsx`를 design-system.md 6.4 "소셜 단추 규칙"대로. 순서 Google, 네이버, 둘 다 알약. Google은 Light/Dark 테마 색과 여백 12/10/12. 네이버는 `022`의 `naver*` 토큰을 두 모드에 그대로 둔다. 시작 전에 사람이 네이버 로그인 버튼 사용 가이드에서 알약 모양이 되는지 확인한다 (2026-12-20: 만들었고, 가이드 확인은 아직 사람이 해야 한다)
 
 검색 (FR-028)
 
-- [ ] T104 `frontend/src/app/layout.tsx` `metadataBase`(환경 변수 사이트 주소, 없으면 로컬)와 `verification`(Google·네이버 환경 변수, 없으면 넣지 않음). `frontend/.env.example`에 두 이름을 더한다
-- [ ] T105 [P] `frontend/src/app/robots.ts`, `frontend/src/app/sitemap.ts`: 검색에 올리는 여섯 화면만
-- [ ] T106 [P] 여섯 화면의 `generateMetadata`에 `description`·`alternates.canonical`·`openGraph`, 랜딩에 `WebSite` JSON-LD
-- [ ] T107 `frontend/src/app/(legal)/terms/page.tsx`, `privacy/page.tsx`, `components/legal/legal-page.tsx`: 서버 컴포넌트에서 본문을 받아 그린다(받은 HTML에 본문이 있다). 실패하면 지금 오류 화면
+- [ ] T104 `frontend/src/app/layout.tsx` `metadataBase`(환경 변수 사이트 주소, 없으면 로컬)와 `verification`(Google·네이버 환경 변수, 없으면 넣지 않음). `frontend/.env.example`에 두 이름을 더한다 (2026-12-20: 코드는 `SITE_URL`·`GOOGLE_SITE_VERIFICATION`·`NAVER_SITE_VERIFICATION`을 읽는다. `.env.example`에 이름을 더하는 것이 남았다)
+- [x] T105 [P] `frontend/src/app/robots.ts`, `frontend/src/app/sitemap.ts`: 검색에 올리는 여섯 화면만
+- [x] T106 [P] 여섯 화면의 `generateMetadata`에 `description`·`alternates.canonical`·`openGraph`, 랜딩에 `WebSite` JSON-LD
+- [x] T107 `frontend/src/app/(legal)/terms/page.tsx`, `privacy/page.tsx`, `components/legal/legal-page.tsx`: 서버 컴포넌트에서 본문을 받아 그린다(받은 HTML에 본문이 있다). 실패하면 지금 오류 화면
 
 테스트 (PR 직전)
 
-- [ ] T108 [P] e2e 기대를 고친다: `theme-mode.spec.ts`(처음 온 사람은 밝게), `landing.spec.ts` AC1·AC3(Google, 네이버 순), `sign-in-social.spec.ts`(두 단추와 아이디 로그인 단추의 높이·폭 같음, 하나만 설정된 경우), 소셜 계정 두 줄
-- [ ] T109 [P] `frontend/e2e/seo.spec.ts`(새): `/robots.txt`·`/sitemap.xml` 내용, `/terms`·`/privacy` 첫 응답 HTML에 본문 글, 여섯 화면 `canonical`·`og:*`, 로그인 화면 `noindex`
+- [x] T108 [P] e2e 기대를 고친다: `theme-mode.spec.ts`(처음 온 사람은 밝게), `landing.spec.ts` AC1·AC3(Google, 네이버 순), `sign-in-social.spec.ts`(두 단추와 아이디 로그인 단추의 높이·폭 같음, 하나만 설정된 경우), 소셜 계정 두 줄
+- [x] T109 [P] `frontend/e2e/seo.spec.ts`(새): `/robots.txt`·`/sitemap.xml` 내용, `/terms`·`/privacy` 첫 응답 HTML에 본문 글, 여섯 화면 `canonical`·`og:*`, 로그인 화면 `noindex` (2026-12-20: 화면 검사에는 백엔드가 없어 약관 본문을 거르는 것은 단위 테스트 `tests/unit/legal-server.test.ts`로 본다)
 - [ ] T110 frontend/에서 `npm run format`, `npm run check`. 사용자 화면 두 모드·두 폭(1440, 375) 화면 갈무리를 PR에 붙인다(사람이 본다)
 
 ---
