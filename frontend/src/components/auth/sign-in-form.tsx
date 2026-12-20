@@ -38,7 +38,7 @@ const ACCOUNT_SUSPENDED = "A405"
 
 // 로그인 폼 (moa 020: 랜딩 왼쪽 판에 둔다. design-system.md 6.4절, spec FR-025 2026-12-06)
 //   예전 로그인 화면(app/(public)/sign-in/page.tsx)의 폼을 옮겼다. 로그인 화면은 랜딩으로 합쳤다
-//   위에서부터 안내·실패 문구, 소셜 단추(Discord, Google), "또는", 아이디·비밀번호, 로그인, 찾기 링크
+//   위에서부터 안내·실패 문구, 소셜 단추(Google, 네이버), "또는", 아이디·비밀번호, 로그인, 찾기 링크
 //   회원가입 단추는 부르는 쪽(랜딩)이 둔다
 // 폼 만드는 모양의 예시이기도 하다: Zod 스키마 → react-hook-form → shadcn Field → api 호출 → 오류 표시
 export function SignInForm({ className }: { className?: string }) {

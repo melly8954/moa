@@ -25,7 +25,7 @@ type Result = (typeof RESULTS)[number]
 const QUERY_KEY = ["users", "me", "socialAccounts"]
 // 계정 칸에 늘 보이는 제공자 차례 (로그인 화면 단추와 같은 차례, specs/020-ui-foundation FR-009).
 //   서버에서 꺼진 제공자도 줄은 보이고 "지금은 연결할 수 없어요"라고 알린다 (2026-12-06 사용자 결정: 계정 칸에 소셜 계정이 늘 있어야 한다)
-const PROVIDERS = ["discord", "google", "naver"] as const
+const PROVIDERS = ["google", "naver"] as const
 
 function toProvider(pathValue: string): SocialAccountProvider {
   return pathValue.toUpperCase() as SocialAccountProvider
@@ -94,9 +94,17 @@ function SocialAccountsSection() {
         return (
           <SettingsRow
             key={pathValue}
-            title={t("rowTitle", { provider: name })}
+            title={
+              <span className="flex items-center gap-2">
+                {/* 로그인 단추와 같은 공식 로고 파일 (design-system.md 6.5). 이름이 옆에 있어 꾸밈 */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/brands/${pathValue}.svg`} alt="" className="size-5 shrink-0" />
+                {t("rowTitle", { provider: name })}
+              </span>
+            }
             description={
               <>
+                {account && <i aria-hidden className="mr-1.5 inline-block size-2 rounded-full bg-success" />}
                 {account
                   ? // moa 022: 이메일 제공에 동의하지 않은 네이버는 이메일 없이 연결된다 (specs/022-naver-login US5-AC5)
                     account.email
