@@ -24,15 +24,17 @@ export const LEGAL_TAGS = [
   "caption",
 ]
 
+export const LEGAL_ATTRIBUTES = ["href", "colspan", "rowspan", "scope"]
+
 const PURIFY_CONFIG = {
   ALLOWED_TAGS: LEGAL_TAGS,
-  ALLOWED_ATTR: ["href", "colspan", "rowspan", "scope"],
+  ALLOWED_ATTR: LEGAL_ATTRIBUTES,
   ALLOW_DATA_ATTR: false,
   ALLOW_ARIA_ATTR: false,
 }
 
 // 문안 안의 링크: 같은 사이트 주소(/…, #…)와 http·https·mailto만 남긴다
-function isAllowedHref(href: string | null): boolean {
+export function isAllowedHref(href: string | null | undefined): boolean {
   if (!href) return false
   if (href.startsWith("#") || (href.startsWith("/") && !href.startsWith("//"))) return true
   try {
@@ -42,7 +44,7 @@ function isAllowedHref(href: string | null): boolean {
   }
 }
 
-// 브라우저에서만 거를 수 있다 (DOM이 필요하다). 서버에서 부르면 빈 문자열
+// 브라우저에서만 거를 수 있다 (DOM이 필요하다). 서버에서 부르면 빈 문자열. 서버는 lib/legal-server.ts를 쓴다
 export function sanitizeLegalHtml(html: string | null | undefined): string {
   if (!html || typeof window === "undefined" || !DOMPurify.isSupported) return ""
   const fragment = DOMPurify.sanitize(html, { ...PURIFY_CONFIG, RETURN_DOM_FRAGMENT: true })

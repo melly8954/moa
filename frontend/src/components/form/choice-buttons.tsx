@@ -55,7 +55,7 @@ export function ChoiceButtons<V extends string>({
             disabled={disabled || item.disabled}
             onClick={() => onChange(item.value)}
             className={cn(
-              "h-9 rounded-lg border border-input px-3 text-sm whitespace-nowrap text-muted-foreground transition-colors outline-none",
+              "h-9 rounded-full border border-input bg-card px-4 text-sm whitespace-nowrap text-muted-foreground transition-colors outline-none",
               "hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50",
               ariaInvalid && !pressed && "border-destructive",
               pressed &&

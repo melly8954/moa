@@ -7,7 +7,7 @@ import { toApiError } from "@/api/error"
 import { LinkButton } from "@/components/kit/link-button"
 import { QueryState } from "@/components/kit/query-state"
 import { legalPath } from "@/lib/legal"
-import type { LegalDocumentKey } from "@/types/legal"
+import type { LegalDocumentKey, LegalDocumentResponse } from "@/types/legal"
 import { LegalDocument } from "./legal-document"
 import { LegalNotice } from "./legal-notice"
 import { LegalVersions } from "./legal-versions"
@@ -16,8 +16,19 @@ export const legalQueryKey = (document: LegalDocumentKey) => ["legal", document]
 
 // 문서 화면 /terms, /privacy (specs/012-terms-privacy US1, US3, contracts/screens.md)
 //   지금 시행 중인 버전. 예정 버전이 있으면 위에 안내 띠, 제목 아래에 버전 목록
-export function LegalPage({ document }: { document: LegalDocumentKey }) {
-  const query = useQuery({ queryKey: legalQueryKey(document), queryFn: () => api.v1.legal.get(document) })
+//   initialData: 서버가 받아 거른 본문 (moa 020 FR-028). 없으면 브라우저가 받는다
+export function LegalPage({
+  document,
+  initialData,
+}: {
+  document: LegalDocumentKey
+  initialData?: LegalDocumentResponse
+}) {
+  const query = useQuery({
+    queryKey: legalQueryKey(document),
+    queryFn: () => api.v1.legal.get(document),
+    initialData,
+  })
   return (
     <QueryState query={query}>
       {(data) => (
@@ -30,6 +41,7 @@ export function LegalPage({ document }: { document: LegalDocumentKey }) {
           )}
           <LegalDocument
             content={data.current}
+            serverSafe={data === initialData}
             afterMeta={<LegalVersions document={document} versions={data.versions} viewing={data.current.version} />}
           />
         </div>

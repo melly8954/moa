@@ -56,7 +56,7 @@ test("US2-AC3 1단계 메뉴를 고르면 굵게 aria-current가 붙고, 2단계
   await expect(page).toHaveURL(/\/notices$/)
   const item = band(page).getByRole("link", { name: "공지", exact: true })
   await expect(item).toHaveAttribute("aria-current", "page")
-  await expect(item).toHaveCSS("font-weight", "700")
+  await expect(item).toHaveCSS("font-weight", "600")
   const tabs = page.getByRole("navigation", { name: "공지 하위 메뉴" })
   await expect(tabs.getByRole("link")).toHaveText(["공지 목록", "고객 문의"])
   await expect(tabs.getByRole("link", { name: "공지 목록" })).toHaveAttribute("aria-current", "page")

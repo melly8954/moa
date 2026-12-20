@@ -4,6 +4,7 @@ import { RotateCw } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { PageHeader } from "@/components/kit/page-header"
 import { StatusText } from "@/components/kit/status-text"
+import { Seats } from "@/components/party/seats"
 import { CountBadge } from "@/components/shell/moa/nav-band"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -16,8 +17,8 @@ export function UiSample() {
       <PageHeader title={t("title")} description={t("description")} />
       <Section title={t("buttons")}>
         <div className="flex flex-wrap gap-2">
-          <Button variant="signal">{t("signal")}</Button>
           <Button>{t("primary")}</Button>
+          <Button variant="soft">{t("soft")}</Button>
           <Button variant="outline">{t("outline")}</Button>
           <Button variant="ghost">{t("ghost")}</Button>
           <Button variant="destructive">{t("destructive")}</Button>
@@ -27,7 +28,18 @@ export function UiSample() {
         <div className="flex items-center gap-3">
           <CountBadge count={3} />
           <CountBadge count={120} />
-          <span className="font-mono text-meta text-muted-foreground">#0421</span>
+          <span className="text-meta text-muted-foreground">#0421</span>
+        </div>
+      </Section>
+      <Section title={t("seats")}>
+        <Seats filled={[null, null, null]} open={[null, null]} />
+        <Seats filled={Array(10).fill(null)} open={[]} />
+      </Section>
+      <Section title={t("chips")}>
+        <div className="flex gap-1.5">
+          <span className="rounded-full bg-wood px-2.5 py-0.5 text-xs font-medium text-wood-foreground">
+            {t("chipText")}
+          </span>
         </div>
       </Section>
       <Section title={t("status")}>
@@ -39,7 +51,7 @@ export function UiSample() {
         </div>
       </Section>
       <Section title={t("loading")}>
-        <ul aria-busy="true" className="flex flex-col divide-y rounded-lg border">
+        <ul aria-busy="true" className="flex flex-col divide-y rounded-xl border bg-card">
           {[1, 2, 3].map((n) => (
             <li key={n} className="flex items-center gap-3 px-4 py-3">
               <Skeleton className="size-10 rounded-full" />
@@ -52,7 +64,7 @@ export function UiSample() {
         </ul>
       </Section>
       <Section title={t("empty")}>
-        <div className="flex flex-col items-center gap-3 rounded-lg border px-4 py-8 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-xl border bg-card px-4 py-8 text-center">
           <p className="text-sm text-muted-foreground">{t("emptyText")}</p>
           <Button variant="outline" size="sm">
             {t("emptyAction")}
@@ -60,7 +72,7 @@ export function UiSample() {
         </div>
       </Section>
       <Section title={t("error")}>
-        <div role="alert" className="flex flex-col items-center gap-3 rounded-lg border px-4 py-8 text-center">
+        <div role="alert" className="flex flex-col items-center gap-3 rounded-xl border bg-card px-4 py-8 text-center">
           <p className="text-sm">{t("errorText")}</p>
           <p className="font-mono text-xs text-muted-foreground">{t("traceId")}</p>
           <Button variant="outline" size="sm">

@@ -23,7 +23,11 @@ export function Aside({ modules }: { modules: AsideModule[] }) {
       className="sticky top-0 hidden h-fit w-(--aside-width) shrink-0 flex-col gap-4 py-(--page-padding) xl:flex"
     >
       {modules.map((module) => (
-        <section key={module.key} aria-labelledby={`aside-${module.key}`} className="rounded-lg border bg-card">
+        <section
+          key={module.key}
+          aria-labelledby={`aside-${module.key}`}
+          className="overflow-hidden rounded-xl border bg-card"
+        >
           <h2 id={`aside-${module.key}`} className="px-4 pt-3 pb-2 text-title-sm font-bold break-keep">
             {module.title}
           </h2>
@@ -37,7 +41,7 @@ export function Aside({ modules }: { modules: AsideModule[] }) {
               </li>
             ))}
           </ul>
-          <Link href={module.moreHref} className="block px-4 py-3 text-sm text-signal-strong hover:underline">
+          <Link href={module.moreHref} className="block px-4 py-3 text-sm text-primary hover:underline">
             {t("asideMore")}
           </Link>
         </section>

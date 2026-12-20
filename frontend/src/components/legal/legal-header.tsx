@@ -15,7 +15,7 @@ export function LegalHeader() {
   return (
     <header className="border-b print:hidden">
       <div className="mx-auto flex h-(--header-height) w-full max-w-3xl items-center gap-4 px-4">
-        <Link href="/" className="font-bold">
+        <Link href="/" className="text-xl font-extrabold tracking-tight">
           {SITE.name}
         </Link>
         <nav aria-label={t("documents")} className="ml-auto flex items-center gap-4 text-sm">

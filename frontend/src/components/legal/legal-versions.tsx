@@ -39,7 +39,7 @@ export function LegalVersions({
         />
       </button>
       {open && (
-        <ul id={listId} className="flex flex-col divide-y rounded-lg border text-sm">
+        <ul id={listId} className="flex flex-col divide-y overflow-hidden rounded-xl border bg-card text-sm">
           {versions.map((item) => (
             <li key={item.version}>
               <Link
@@ -50,7 +50,7 @@ export function LegalVersions({
                 <span>{t("effectiveOn", { date: item.effectiveDate })}</span>
                 <span className="text-muted-foreground">{t("versionName", { version: item.version })}</span>
                 {item.state !== "PAST" && (
-                  <span className="rounded-sm border px-1.5 text-xs">
+                  <span className="rounded-md border px-1.5 text-xs">
                     {item.state === "CURRENT" ? t("stateCurrent") : t("stateUpcoming")}
                   </span>
                 )}

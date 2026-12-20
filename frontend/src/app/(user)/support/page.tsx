@@ -99,7 +99,7 @@ export default function SupportPage() {
         }
       >
         {(data) => (
-          <Accordion className="rounded-lg border px-4">
+          <Accordion className="rounded-xl border bg-card px-4">
             {data.map((faq) => (
               <AccordionItem key={faq.id} value={faq.id}>
                 <AccordionTrigger>

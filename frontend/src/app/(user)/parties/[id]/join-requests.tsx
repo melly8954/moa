@@ -58,7 +58,7 @@ export function JoinRequests({ party }: { party: PartyDetail }) {
       </h2>
       <QueryState query={requests} isEmpty={(d) => d.length === 0} empty={t("requestsEmpty")}>
         {(data) => (
-          <ul className="flex flex-col divide-y rounded-lg border">
+          <ul className="flex flex-col divide-y overflow-hidden rounded-xl border bg-card">
             {data.map((r) => (
               <li key={r.joinRequestId} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
                 <span className="font-medium">{r.user.displayName}</span>

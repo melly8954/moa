@@ -1,0 +1,71 @@
+# 시연용 전체 실행 (DB + 백엔드 + 프론트). 개발용 backend/compose.yaml(프로젝트 moa)과 섞이지 않게 이름과 볼륨을 따로 둔다
+# 사용법은 demo/README.md
+name: moa-demo
+
+volumes:
+  mariadb-data:
+  rich-text-images:
+
+services:
+  mariadb:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: moa
+      MARIADB_USER: moa
+      MARIADB_PASSWORD: moa-demo
+      MARIADB_ROOT_PASSWORD: moa-demo
+    # 호스트 포트를 열지 않는다 (개발 DB의 3306과 겹치지 않게)
+    volumes:
+      - mariadb-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  backend:
+    build:
+      context: ../backend
+      dockerfile: ../demo/backend.Dockerfile
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    # JWT_SECRET 등은 개발 때 쓰는 backend/.env.local 에서 읽는다. 아래 environment 값이 이 파일보다 우선한다
+    env_file:
+      - path: ../backend/.env.local
+        required: false
+    environment:
+      # local 프로필: 시험 계정(db/localdata)을 넣는다. docker compose 자동 실행은 끈다
+      SPRING_PROFILES_ACTIVE: local
+      SPRING_DOCKER_COMPOSE_ENABLED: "false"
+      DB_URL: jdbc:mariadb://mariadb:3306/moa
+      DB_USERNAME: moa
+      DB_PASSWORD: moa-demo
+      CORS_ALLOWED_ORIGINS: http://localhost:${DEMO_WEB_PORT:-3100}
+      RICH_TEXT_IMAGE_DIR: /app/data/rich-text-images
+      LOGGING_LEVEL_ORG_HIBERNATE_SQL: info
+    # 브라우저가 웹소켓(/ws)에 직접 붙으므로 연다
+    ports:
+      - "${DEMO_API_PORT:-8180}:8080"
+    volumes:
+      - rich-text-images:/app/data/rich-text-images
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/8080 && printf \"GET /actuator/health HTTP/1.0\\r\\n\\r\\n\" >&3 && grep -q UP <&3'"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 20s
+
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: ../demo/frontend.Dockerfile
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      # /api/* 는 프론트 서버가 백엔드로 넘긴다 (src/proxy.ts). 웹소켓은 브라우저가 호스트 포트로 붙는다
+      API_BASE_URL: http://backend:8080
+      WS_URL: ws://localhost:${DEMO_API_PORT:-8180}/ws
+    ports:
+      - "${DEMO_WEB_PORT:-3100}:3000"

@@ -30,7 +30,7 @@ moa는 "햇빛 드는 방"이다. 흰 벽(바탕) 위에 원목 가구(칩·태�
 | `--font-google` (새) | Google Sans | 500 | Google 로그인 단추 글자만(6.4절, Google 지침) | `var(--font-sans)` |
 
 - 받는 방법: npm `pretendard` 꾸러미의 동적 조각(dynamic subset) CSS를 루트 레이아웃에서 불러와, 글꼴 파일을 우리 서버가 내려 준다(브라우저가 다른 곳에 요청하지 않는다). 화면에 쓰인 글자의 조각만 받는다. 구현할 때 Next가 꾸러미 CSS의 글꼴 파일을 함께 내려 주는지 확인한다
-- Google Sans는 Google 로그인 단추에만 쓴다. 구현할 때 받을 수 있는 출처와 라이선스를 확인하고, 받을 수 없으면 그 사실과 대신 쓴 글꼴을 이 절에 적는다
+- Google Sans는 Google 로그인 단추에만 쓴다. Google Fonts에 SIL Open Font License로 있어 `next/font/google`로 받아 우리 서버가 내려 준다(2026-12-20 확인). 한글이 없어 "Google" 글자에만 걸리고 나머지는 Pretendard다
 - 화면 코드에 글꼴 이름을 적지 않는다(MUST NOT). `font-sans`, `font-heading`, `font-mono`만 쓴다
 - 수는 `tabular-nums`로 자리를 맞춘다. 작은 수·시각·태그에 고정폭 글꼴을 쓰지 않는다(13장)
 - 관리 셸은 지금 Geist 두 벌을 그대로 쓴다(spec FR-022). Pretendard는 사용자 화면 범위(4.1절) 안에서만 `--font-sans`가 된다

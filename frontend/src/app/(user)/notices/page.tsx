@@ -78,7 +78,7 @@ export default function NoticesPage() {
                           <span className="sr-only">{t("pinnedMark")}</span>
                         </span>
                       ) : (
-                        <span className="font-mono text-muted-foreground">{n.number}</span>
+                        <span className="text-muted-foreground tabular-nums">{n.number}</span>
                       )}
                     </TableCell>
                     <TableCell className="truncate">
@@ -89,7 +89,7 @@ export default function NoticesPage() {
                         {n.title}
                       </Link>
                     </TableCell>
-                    <TableCell className="font-mono text-muted-foreground">
+                    <TableCell className="text-muted-foreground tabular-nums">
                       <time dateTime={n.publishedAt}>{formatDate(n.publishedAt)}</time>
                     </TableCell>
                   </TableRow>
@@ -101,7 +101,7 @@ export default function NoticesPage() {
                 <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(page - 1)}>
                   {tt("previous")}
                 </Button>
-                <span className="font-mono text-sm">
+                <span className="text-sm tabular-nums">
                   {page + 1} / {data.totalPages}
                 </span>
                 <Button
