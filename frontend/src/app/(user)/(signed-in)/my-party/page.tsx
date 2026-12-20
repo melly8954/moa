@@ -76,7 +76,7 @@ export default function MyPartyPage() {
                   <h2 id="my-party-requests" className="font-medium">
                     {t("pendingRequests")}
                   </h2>
-                  <ul className="flex flex-col divide-y rounded-lg border">
+                  <ul className="flex flex-col divide-y overflow-hidden rounded-xl border bg-card">
                     {joinRequests.map((request) => (
                       <JoinRequestRow key={request.joinRequestId} request={request} />
                     ))}

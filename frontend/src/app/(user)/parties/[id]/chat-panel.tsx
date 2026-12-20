@@ -42,7 +42,7 @@ export function ChatPanel({ partyId }: { partyId: number }) {
   const connected = useRealtimeConnected()
 
   return (
-    <section aria-labelledby="party-chat" className="flex min-h-0 flex-col gap-2 rounded-lg border p-3">
+    <section aria-labelledby="party-chat" className="flex min-h-0 flex-col gap-2 rounded-xl border bg-card p-3">
       <div className="flex items-center justify-between gap-2">
         <h2 id="party-chat" className="font-medium">
           {t("title")}

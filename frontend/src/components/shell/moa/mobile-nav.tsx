@@ -23,7 +23,7 @@ export function MobileHeader({ menu }: { menu: MenuItem[] }) {
   const title = screenTitle(menu, pathname)?.label
   return (
     <header className="sticky top-0 z-20 flex h-(--header-height) shrink-0 items-center gap-3 border-b bg-background px-(--page-padding) md:hidden">
-      <Link href="/" className="font-display text-lg font-bold">
+      <Link href="/" className="text-xl font-extrabold tracking-tight">
         {SITE.name}
       </Link>
       {title && <span className="min-w-0 flex-1 truncate text-sm font-medium text-muted-foreground">{title}</span>}
@@ -57,16 +57,16 @@ export function MobileTabBar({ menu }: { menu: MenuItem[] }) {
               href={menuHref(item)!}
               aria-current={current ? "page" : undefined}
               aria-label={extra ? `${item.label}, ${extra}` : item.label}
-              className={cn(tab, current ? "font-bold text-foreground" : "text-muted-foreground")}
+              className={cn(tab, current ? "font-semibold text-primary" : "text-muted-foreground")}
             >
-              {current && <i aria-hidden className="absolute inset-x-3 top-0 h-0.5 bg-signal-strong" />}
+              {current && <i aria-hidden className="absolute inset-x-3 top-0 h-0.5 bg-primary" />}
               <span className="relative">
                 {item.icon && <item.icon aria-hidden className="size-6" strokeWidth={current ? 2.5 : 2} />}
                 {item.count ? (
                   <CountBadge count={item.count} className="absolute -top-1.5 -right-2.5" />
                 ) : (
                   item.badge && (
-                    <i aria-hidden className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-signal-strong" />
+                    <i aria-hidden className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-primary" />
                   )
                 )}
               </span>

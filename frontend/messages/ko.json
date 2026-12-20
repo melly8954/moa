@@ -1407,9 +1407,9 @@
     "themeMode": {
       "legend": "화면 모드",
       "dark": "어둡게",
-      "darkHint": "기본이에요. 어두운 바탕에 밝은 글자예요.",
+      "darkHint": "어두운 바탕에 밝은 글자예요.",
       "light": "밝게",
-      "lightHint": "밝은 바탕에 어두운 글자예요.",
+      "lightHint": "기본이에요. 밝은 바탕에 어두운 글자예요.",
       "system": "기기 설정",
       "systemHint": "기기의 밝게·어둡게 설정을 따라요.",
       "description": "누르면 바로 바뀌어요. 이 브라우저에만 저장돼요."
@@ -1659,13 +1659,18 @@
     "live": {
       "dissolved": "파티가 해산됐어요.",
       "kicked": "방장이 파티에서 내보냈어요."
+    },
+    "seats": {
+      "left": "{left}자리 남음",
+      "full": "모집 끝",
+      "summary": "{total}자리 중 {left}자리 남음",
+      "summaryFull": "{total}자리가 모두 찼어요"
     }
   },
   "sample": {
     "title": "화면 견본",
     "description": "사용자 화면의 셸과 부품 모양을 한곳에서 봐요.",
     "buttons": "단추",
-    "signal": "시그널",
     "primary": "저장",
     "outline": "취소",
     "ghost": "더 보기",
@@ -1688,14 +1693,18 @@
     "status": "상태",
     "statusDone": "완료",
     "statusFailed": "실패",
-    "statusWaiting": "대기"
+    "statusWaiting": "대기",
+    "soft": "계정 만들기",
+    "seats": "자리 표시",
+    "chips": "칩",
+    "chipText": "골드 이상"
   },
   "landing": {
     "title": "같이 할 사람, 지금 모여요",
     "newHere": "처음이세요?",
     "signUp": "계정 만들기",
     "intro": "moa 소개",
-    "tagline": "게임 친구를 찾고, 같이 놀고, 그 순간을 남기는 곳",
+    "tagline": "게임과 모드, 티어를 고르면 지금 열린 파티가 보여요. 마음 맞는 사람과는 크루로 이어져요.",
     "features": {
       "party": {
         "title": "파티 모집",
@@ -1706,7 +1715,7 @@
         "body": "자주 함께하는 사람들과 크루를 만들어 일정과 이야기를 한곳에 모아요."
       },
       "feed": {
-        "title": "피드·숏폼",
+        "title": "피드와 숏폼",
         "body": "플레이한 순간을 짧게 올리고, 친구와 크루의 소식을 피드에서 봐요."
       },
       "message": {
@@ -1730,6 +1739,21 @@
       "play": {
         "title": "같이 놀기",
         "body": "파티원과 시간을 맞춰 같이 놀고, 마음 맞는 사람과는 다음 판도 이어가요."
+      }
+    },
+    "headline": "한 판 더 할 사람을 찾을 때",
+    "sample": {
+      "label": "파티 견본",
+      "title": "저녁에 랭크 두 판 하실 분",
+      "game": "리그 오브 레전드",
+      "mode": "솔로 랭크",
+      "tier": "골드 이상",
+      "seats": {
+        "top": "탑",
+        "jungle": "정",
+        "mid": "미",
+        "bottom": "원",
+        "support": "서"
       }
     }
   },
@@ -1785,7 +1809,7 @@
       "withdrawal_recovery": "탈퇴한 계정을 복구하는 동안만 써요. 10분 뒤 사라져요."
     },
     "storage": {
-      "moa-theme": "고른 화면 모드(어둡게·밝게·기기 설정)를 기억해요.",
+      "moa-theme": "고른 화면 모드(밝게·어둡게·기기 설정)를 기억해요.",
       "theme": "관리 화면의 화면 모드를 기억해요.",
       "moa:sidebar-open-menus": "관리 화면에서 펼쳐 둔 메뉴를 기억해요."
     },

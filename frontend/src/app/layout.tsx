@@ -1,32 +1,27 @@
 import type { Metadata } from "next"
-import { Chakra_Petch, Geist, Geist_Mono, IBM_Plex_Mono, IBM_Plex_Sans_KR } from "next/font/google"
+import { Geist, Geist_Mono, Google_Sans } from "next/font/google"
 import { NextIntlClientProvider } from "next-intl"
 import { getLocale } from "next-intl/server"
 import { SITE } from "@/lib/site"
 import { AppProviders } from "@/providers/app-providers"
+import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css"
 import "./globals.css"
 import "./layout-tokens.css"
 
 const sans = Geist({ variable: "--font-sans", subsets: ["latin"] })
 const mono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] })
-// moa 020: 사용자 화면 글꼴 세 벌 (specs/020-ui-foundation FR-003, research R4). 관리 셸은 위의 Geist 그대로 (FR-022)
-//   한글 글꼴은 한글 subset 값이 없어 preload하지 않고, 쓰이는 unicode-range 조각만 브라우저가 받는다
-//   사용자 화면 범위(theme.css의 :root:has([data-ui="moa"]))에서만 --font-sans·--font-mono가 이 변수를 가리킨다
-const plexKr = IBM_Plex_Sans_KR({
-  variable: "--font-plex-kr",
-  weight: ["400", "500", "700"],
-  display: "swap",
-  preload: false,
-})
-const display = Chakra_Petch({ variable: "--font-chakra", weight: ["600", "700"], subsets: ["latin"], display: "swap" })
-const plexMono = IBM_Plex_Mono({
-  variable: "--font-plex-mono",
-  weight: ["400", "500"],
+// moa 020: 사용자 화면 글꼴은 Pretendard 하나다 (specs/020-ui-foundation FR-003, design-system.md 2장). 관리 셸은 위의 Geist 그대로 (FR-022)
+//   npm 꾸러미의 동적 조각 CSS라 글꼴 파일을 우리 서버가 내려 주고, 브라우저는 화면에 쓰인 글자의 조각만 받는다
+//   사용자 화면 범위(theme.css의 :root:has([data-ui="moa"]))에서만 --font-sans가 이 글꼴을 가리킨다
+// Google Sans는 Google 로그인 단추 글자에만 쓴다 (6.4장, Google 브랜드 지침)
+const googleSans = Google_Sans({
+  variable: "--font-google-sans",
+  weight: "500",
   subsets: ["latin"],
   display: "swap",
   preload: false,
 })
-const FONT_VARIABLES = [sans, mono, plexKr, display, plexMono].map((font) => font.variable).join(" ")
+const FONT_VARIABLES = [sans, mono, googleSans].map((font) => font.variable).join(" ")
 
 export const metadata: Metadata = {
   title: { default: SITE.name, template: `%s | ${SITE.name}` },
