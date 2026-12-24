@@ -48,7 +48,7 @@
 | US1-AC4 | 순서 0·0·5인 배너(시작 다름) 중 하나를 `PUT`으로 순서 1 → 목록 | 순서 작은 것부터, 같으면 시작 늦은 것 먼저 |
 | US1-AC5 | `DELETE {id}` → 목록, 상세 | 204, 목록에 없음, 상세 404 `R001` |
 | US1-AC6 | 역할 없는 운영자 `POST`·`PUT` | 403 `A005` |
-| US1-AC7 | `endsAt` ≤ `startsAt`, `linkUrl` `javascript:alert(1)`·`//evil.example`·`ftp://x` | 400 `V001`, 칸 오류 `endsAt`·`linkUrl` |
+| US1-AC7 | `endsAt` ≤ `startsAt`, `linkUrl` `javascript:alert(1)`·`//evil.example`·`/\evil.example`·`ftp://x` | 400 `V001`, 칸 오류 `endsAt`·`linkUrl` |
 | US1-AC8 | GIF를 올려 그 주소로 `POST`, 상한을 넘는 파일 올리기 | 400 `V001` / 올리기 400 `V001` |
 | US1-AC9 | 넓은 화면 이미지를 새로 올려 `PUT` → 상세, 이전 이미지 기록 | 상세에 새 주소, 이전 이미지는 임시 |
 | US1-AC10 | e2e | 드로어 미리보기 두 틀, 좁은 화면용이 없으면 넓은 화면용 |

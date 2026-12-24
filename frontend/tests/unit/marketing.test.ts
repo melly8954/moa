@@ -12,6 +12,7 @@ describe("isAllowedLinkUrl", () => {
 
   it("다른 사이트로 가는 //, javascript:, ftp:, 빈칸, 500자를 넘는 주소는 막는다", () => {
     expect(isAllowedLinkUrl("//evil.example")).toBe(false)
+    expect(isAllowedLinkUrl("/\\evil.example")).toBe(false)
     expect(isAllowedLinkUrl("javascript:alert(1)")).toBe(false)
     expect(isAllowedLinkUrl("ftp://x")).toBe(false)
     expect(isAllowedLinkUrl("/a b")).toBe(false)

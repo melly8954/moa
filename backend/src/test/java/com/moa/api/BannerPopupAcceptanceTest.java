@@ -139,7 +139,7 @@ class BannerPopupAcceptanceTest extends AcceptanceTest {
 		assertThat(period).bodyJson().extractingPath("$.errors[*].field").asArray().containsExactly("endsAt");
 		assertThat(asAdmin(post(BANNERS, banner("배너", image, null, NOW, NOW, 0, true)))).hasStatus(400);
 
-		for (String link : List.of("javascript:alert(1)", "//evil.example", "ftp://x")) {
+		for (String link : List.of("javascript:alert(1)", "//evil.example", "/\\\\evil.example", "ftp://x")) {
 			MvcTestResult result = asAdmin(post(BANNERS, banner("배너", image, link, NOW, null, 0, true)));
 			assertThat(result).hasStatus(400);
 			assertThat(result).bodyJson().extractingPath("$.errors[*].field").asArray().containsExactly("linkUrl");
