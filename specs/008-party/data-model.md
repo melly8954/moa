@@ -109,6 +109,31 @@ PENDING ──승인──▶ APPROVED
    └──취소──▶ CANCELLED  (본인 취소, 다른 파티에 들어감, 승인 방식에서 바뀜)
 ```
 
+## tb_party_invitation (파티 초대, US11)
+
+엔터티 이름은 `PartyInvitation`이다. 하드 삭제. 끝난 초대는 상태로 남기고, 파티가 해산되면 지운다.
+
+| 컬럼 | 형 | 규칙 |
+|---|---|---|
+| id | BIGINT PK | |
+| party_id | BIGINT NOT NULL | |
+| inviter_user_id | BIGINT NOT NULL | 초대한 멤버 |
+| invitee_user_id | BIGINT NOT NULL | 초대받은 회원 |
+| status | VARCHAR(20) NOT NULL | `PENDING`, `ACCEPTED`, `DECLINED`, `CANCELLED` |
+| expires_at | DATETIME(6) NOT NULL | 보낸 시각 + 24시간. 지나면 PENDING이어도 쓸 수 없다 |
+| decided_at | DATETIME(6) NULL | 수락·거절·취소한 시각 |
+| pending_key | 가상 컬럼 | status가 PENDING이면 1 |
+
+- `uk_party_invitation_party_id_invitee_user_id_pending_key`: 파티와 회원 쌍마다 대기 초대 하나 (US11-AC4). 만료된 PENDING 행이 남아 있으면 새로 초대할 때 그 행을 CANCELLED로 바꾸고 넣는다
+- `idx_party_invitation_invitee_user_id (invitee_user_id)`: 받은 초대 목록
+- 보낸 시각은 `created_at`이다
+
+```text
+PENDING ──수락──▶ ACCEPTED
+   │ ──거절──▶ DECLINED
+   └──취소──▶ CANCELLED  (다른 길로 멤버가 됨, 탈퇴, 만료된 행을 새 초대가 덮음)
+```
+
 ## tb_party_ban (참가 제한)
 
 하드 삭제. 파티가 해산돼도 남긴다 (research.md R12).
