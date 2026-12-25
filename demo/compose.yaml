@@ -5,6 +5,7 @@ name: moa-demo
 volumes:
   mariadb-data:
   rich-text-images:
+  shortforms:
 
 services:
   mariadb:
@@ -43,12 +44,14 @@ services:
       DB_PASSWORD: moa-demo
       CORS_ALLOWED_ORIGINS: http://localhost:${DEMO_WEB_PORT:-3100}
       RICH_TEXT_IMAGE_DIR: /app/data/rich-text-images
+      SHORTFORM_DIR: /app/data/shortforms
       LOGGING_LEVEL_ORG_HIBERNATE_SQL: info
     # 브라우저가 웹소켓(/ws)에 직접 붙으므로 연다
     ports:
       - "${DEMO_API_PORT:-8180}:8080"
     volumes:
       - rich-text-images:/app/data/rich-text-images
+      - shortforms:/app/data/shortforms
     healthcheck:
       test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/8080 && printf \"GET /actuator/health HTTP/1.0\\r\\n\\r\\n\" >&3 && grep -q UP <&3'"]
       interval: 5s

@@ -84,11 +84,12 @@ app:
     temp-retention: ${RICH_TEXT_TEMP_RETENTION:24h}
     cleanup-cron: ${RICH_TEXT_CLEANUP_CRON:0 50 4 * * *}
 # 업로드 크기 상한. file 헬퍼와 같은 값을 쓴다 (둘 다 적용해도 같은 설정)
+# moa 015: 숏폼 영상(200MB)을 받으려고 올린다. 다른 올리기는 각자 크기를 따로 확인한다 (specs/015-game-shortform research R5)
 spring:
   servlet:
     multipart:
-      max-file-size: ${FILE_MAX_SIZE:20MB}
-      max-request-size: ${FILE_MAX_REQUEST_SIZE:50MB}
+      max-file-size: ${FILE_MAX_SIZE:210MB}
+      max-request-size: ${FILE_MAX_REQUEST_SIZE:220MB}
 ---
 # moa: 알림 (specs/007-notifications). 개인 알림 보관 기간과 브라우저 알림(웹 푸시) VAPID 키
 app:
@@ -194,3 +195,13 @@ app:
     # 서버 시간대와 상관없이 cleanup-zone 기준 매일 04:55
     cleanup-cron: ${ADMIN_ACTION_HISTORY_CLEANUP_CRON:0 55 4 * * *}
     cleanup-zone: ${ADMIN_ACTION_HISTORY_CLEANUP_ZONE:Asia/Seoul}
+---
+# moa: 게임 플레이 숏폼 (specs/015-game-shortform). 영상 압축은 서버의 ffmpeg·ffprobe를 부른다
+app:
+  shortform:
+    # 영상 파일 폴더. 운영은 백업되는 디스크로 준다
+    dir: ${SHORTFORM_DIR:./data/shortforms}
+    ffmpeg: ${SHORTFORM_FFMPEG:ffmpeg}
+    ffprobe: ${SHORTFORM_FFPROBE:ffprobe}
+    # 하루를 나누는 시간대 (하루 한도, 하루 1회 조회, 정리 시각)
+    zone: ${SHORTFORM_ZONE:Asia/Seoul}
