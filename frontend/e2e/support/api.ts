@@ -58,6 +58,8 @@ export async function signedIn(
     route.fulfill({ json: { ...E2E_ME, role, mypageAllowed: role !== "ADMIN", ...me } }),
   )
   await page.route("**/api/v1/users/me/permissions", (route) => route.fulfill({ json: { permissions } }))
+  // moa 015: 회원의 홈은 숏폼 세로 피드라 목록을 부른다. 처음엔 빈 목록이다 (숏폼 화면 검사는 shortform.spec.ts가 다시 가로챈다)
+  await page.route("**/api/v1/shortforms?*", (route) => route.fulfill({ json: { items: [], nextCursor: null } }))
   await sessionHint(page, role === "ADMIN" ? "admin" : "member")
 }
 
