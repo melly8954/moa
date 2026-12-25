@@ -47,10 +47,10 @@
 
 ## Phase 6: 테스트 (PR 직전)
 
-- [ ] T050 `BT/support/FakeVideoProcessor`: 테스트에서 ffmpeg 없이 처리 결과를 흉내 낸다
-- [ ] T051 `BT/api/shortform/ShortformUploadAcceptanceTest`: US1 AC
-- [ ] T052 `BT/api/shortform/ShortformBrowseAcceptanceTest`: US2(AC3 뺌), US3-AC7, US6-AC1·AC2(목록 순서·묶음)
-- [ ] T053 `BT/api/shortform/ShortformReactionAcceptanceTest`: US4 AC
-- [ ] T054 `BT/api/shortform/ShortformManageAcceptanceTest`: US5-AC1~AC3, AC5
-- [ ] T055 메뉴·연결 화면 테스트(`AdminMenusAcceptanceTest`)를 001 표에 맞춘다
-- [ ] T056 [P] `frontend/e2e/shortform.spec.ts`: 홈 세로 피드(US6, US3-AC1~AC4), 올리기 창(US1), 탐색에서 뷰어 열기(US2-AC1, US3-AC7)
+- [x] T050 `BT/support/FakeVideoProcessor`: 테스트에서 ffmpeg 없이 처리 결과를 흉내 낸다
+- [x] T051 `BT/api/shortform/ShortformUploadAcceptanceTest`: US1 AC
+- [x] T052 `BT/api/shortform/ShortformBrowseAcceptanceTest`: US2(AC3 뺌), US3-AC7, US6-AC1·AC2(목록 순서·묶음)
+- [x] T053 `BT/api/shortform/ShortformReactionAcceptanceTest`: US4 AC
+- [x] T054 `BT/api/shortform/ShortformManageAcceptanceTest`: US5-AC1~AC3, AC5
+- [x] T055 메뉴·연결 화면 테스트(`AdminMenusAcceptanceTest`)를 001 표에 맞춘다
+- [x] T056 [P] `frontend/e2e/shortform.spec.ts`: 홈 세로 피드(US6, US3-AC1~AC4), 올리기 창(US1), 탐색에서 뷰어 열기(US2-AC1, US3-AC7)
