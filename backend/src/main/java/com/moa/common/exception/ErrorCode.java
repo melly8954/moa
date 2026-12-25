@@ -82,6 +82,7 @@ public enum ErrorCode {
 	PARTY_GAME_LOCKED("B111", HttpStatus.CONFLICT, "멤버가 있는 포지션 파티는 게임을 바꿀 수 없습니다."),
 	PARTY_JOIN_POLICY_MISMATCH("B112", HttpStatus.CONFLICT, "이 참가 방식으로는 들어올 수 없습니다."),
 	PARTY_KICK_SELF("B113", HttpStatus.CONFLICT, "자기 자신을 내보낼 수 없습니다."),
+	PARTY_ALREADY_INVITED("B114", HttpStatus.CONFLICT, "이미 이 파티의 멤버이거나 초대를 받은 회원입니다."),
 	// 닉네임 (specs/009-mypage research R4). 010 가입·009 변경·관리자 이름 바꾸기가 함께 쓴다
 	NICKNAME_TAGS_EXHAUSTED("B201", HttpStatus.CONFLICT, "이 닉네임은 더 쓸 수 없습니다. 다른 닉네임을 골라 주세요."),
 	// 다시 바꿀 수 있는 시각은 오류에 싣지 않고 프로필 조회의 nicknameChangeableAt으로 준다 (specs/009-mypage research R5)

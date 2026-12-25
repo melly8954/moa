@@ -926,6 +926,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/parties/{id}/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 회원 초대
+         * @description 멤버만(A102). R001 해산·없는 회원·관리자 계정, B114 이미 멤버이거나 대기 초대가 있음, B104 참가 제한
+         */
+        post: operations["invite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/parties/{id}/close": {
         parameters: {
             query?: never;
@@ -960,6 +980,46 @@ export interface paths {
          * @description 참가 방식과 상관없이 바로 멤버가 된다. B107 유효하지 않은 초대, 그 밖의 오류는 참가와 같다
          */
         post: operations["joinByInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parties/invitations/{invitationId}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 받은 초대 거절
+         * @description 초대한 쪽에 알리지 않는다. R001 없거나 남의 초대, B107 끝났거나 만료·해산
+         */
+        post: operations["decline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parties/invitations/{invitationId}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 받은 초대 수락
+         * @description 참가 방식과 상관없이 바로 멤버가 된다. R001 없거나 남의 초대, B107 끝났거나 만료·해산, 그 밖의 오류는 초대 코드 입장과 같다
+         */
+        post: operations["accept"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1355,7 +1415,7 @@ export interface paths {
         };
         /**
          * 사용자 목록
-         * @description 최신순 페이징. 지운 사용자와 시스템 계정은 빠진다. moa: 역할, 최고 관리자, 요청한 사람이 다룰 수 없는 이유(protection). moa 018: deleted=true면 파기 예정 계정(스스로 탈퇴했거나 관리자가 지움, 파기 전)만, 요청 시각 최신순. pending으로 상태를 거른다(WITHDRAWAL·DELETION). moa 021: suspended=true면 지금 정지 중인 계정만. 행마다 지금 정지(suspension, 없으면 null)
+         * @description 최신순 페이징. 지운 사용자와 시스템 계정은 빠진다. moa: 역할, 최고 관리자, 요청한 사람이 다룰 수 없는 이유(protection). moa 018: deleted=true면 관리자가 지운 계정(파기 전)만, 지운 시각 최신순. moa 021: suspended=true면 지금 정지 중인 계정만. 행마다 지금 정지(suspension, 없으면 null)
          */
         get: operations["search"];
         put?: never;
@@ -2005,6 +2065,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/parties/invitations/{invitationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 받은 초대의 파티
+         * @description 수락 창에서 포지션·티어 조건을 보인다. R001 없거나 남의 초대, B107 끝났거나 만료·해산
+         */
+        get: operations["getParty"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications": {
         parameters: {
             query?: never;
@@ -2154,6 +2234,26 @@ export interface paths {
          * @description 사용 중인 관리 메뉴 트리 (2단계, moa: 대상 ADMIN만). moa: 관리자 계정은 권한과 상관없이 모두 받고 메뉴마다 accessible(연결 화면의 권한이 있는가)을 받는다. 회원은 빈 목록이다. 하위 메뉴가 없는 묶음 메뉴는 빠진다 (specs/001-admin-menus FR-002, 2026-11-22)
          */
         get: operations["me_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/members/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 닉네임으로 회원 찾기
+         * @description 닉네임이 그 글자로 시작하는 회원. 나, 관리자 계정, 탈퇴한 회원은 빠진다. 비었거나 20자를 넘으면 V001
+         */
+        get: operations["search_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2426,30 +2526,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/users/{id}/login-failure": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * 로그인 실패 잠금 상태
-         * @description moa 019 (specs/019-basic-signup FR-026): 로그인 실패로 잠겼으면 풀리는 시각, 아니면(기록 없음·안 잠김·시각 지남) lockedUntil null. 없으면 R001
-         */
-        get: operations["loginFailure"];
-        put?: never;
-        post?: never;
-        /**
-         * 로그인 실패 잠금 풀기
-         * @description moa 019 (specs/019-basic-signup FR-026): 그 계정 아이디의 로그인 실패 기록을 지우고 작업 이력을 남긴다. 잠기지 않음 B509, 다룰 수 없는 계정(최고 관리자 계정, 나보다 권한이 많은 관리자 계정) A005, 최고 관리자 계정 B001
-         */
-        delete: operations["releaseLoginFailure"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/screens": {
         parameters: {
             query?: never;
@@ -2561,7 +2637,7 @@ export interface paths {
          * 문의 목록
          * @description 쓴 최신순 페이징. 상태를 보내지 않으면 답변 대기만
          */
-        get: operations["search_5"];
+        get: operations["search_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3167,10 +3243,10 @@ export interface components {
             deletedReason?: string;
             /**
              * Format: date-time
-             * @description moa 018: 완전 삭제 예정 시각 (지운 때 + 30일, US6: 탈퇴 예정은 탈퇴한 때 + 30일). 지우지 않았거나 지운 관리자 계정이면 없다
+             * @description moa 018: 완전 삭제 예정 시각 (지운 때 + 30일). 지우지 않았으면 없다
              */
             purgeAt?: string;
-            /** @description moa 018: 관리자가 복구할 수 있는지 (회원, 지운 지 30일 안. US6: 탈퇴 예정은 탈퇴한 지 30일 안) */
+            /** @description moa 018: 관리자가 복구할 수 있는지 (회원, 지운 지 30일 안) */
             restorable: boolean;
             /**
              * @description moa 018: 알림 메일을 보낼 곳 (MEMBER_EMAIL·SOCIAL_EMAIL·NONE). 하나 조회에서만 채운다. 주소 원문은 없다
@@ -3179,21 +3255,6 @@ export interface components {
             noticeChannel?: "MEMBER_EMAIL" | "SOCIAL_EMAIL" | "NONE" | null;
             /** @description moa 021: 지금 걸린 정지 (종류·끝 시각). 정지 중이 아니면 null. 목록·하나 조회에서만 채운다 */
             suspension?: components["schemas"]["SuspensionRef"];
-            /**
-             * @description moa 018 US6: 파기 예정 계정의 상태 (WITHDRAWAL 탈퇴 예정, DELETION 삭제 예정, DELETED_NOT_PURGED 지운 관리자 계정·파기 안 함). 탈퇴도 삭제도 아니면 null
-             * @enum {string|null}
-             */
-            pendingStatus?: "WITHDRAWAL" | "DELETION" | "DELETED_NOT_PURGED" | null;
-            /**
-             * Format: date-time
-             * @description moa 018 US6: 요청 시각 (탈퇴한 때, 없으면 지운 때). 둘 다 없으면 없다
-             */
-            requestedAt?: string;
-            /**
-             * Format: date-time
-             * @description moa 018 US6: 스스로 탈퇴한 시각. 탈퇴하지 않았으면 없다
-             */
-            withdrawnAt?: string;
         };
         /** @description 시스템 역할 바꾸기 요청 */
         UserRoleChangeRequest: {
@@ -4049,6 +4110,22 @@ export interface components {
              */
             joinRequestId: number;
         };
+        /** @description 회원 초대 (specs/008-party US11) */
+        PartyInvitationCreateRequest: {
+            /**
+             * Format: int64
+             * @description 초대할 회원 ID (회원 찾기에서 고른다)
+             */
+            userId: number;
+        };
+        /** @description 보낸 초대 */
+        PartyInvitationCreatedResponse: {
+            /**
+             * Format: int64
+             * @description 초대 ID
+             */
+            invitationId: number;
+        };
         /** @description 구독 키 (base64url) */
         Keys: {
             p256dh: string;
@@ -4848,6 +4925,42 @@ export interface components {
              */
             myRole: "HOST" | "MEMBER";
         };
+        /** @description 초대한 파티 요약 */
+        MyPartyInvitationParty: {
+            /**
+             * Format: int64
+             * @description 파티 ID
+             */
+            id: number;
+            /** @description 제목 */
+            title: string;
+            /** @description 게임 코드 */
+            gameCode: string;
+            /** @description 포지션 조건이 있는지. 있으면 수락할 때 포지션을 고른다 */
+            positionEnabled: boolean;
+        };
+        /** @description 받은 초대 (specs/008-party US11) */
+        MyPartyInvitationResponse: {
+            /**
+             * Format: int64
+             * @description 초대 ID
+             */
+            invitationId: number;
+            /** @description 초대한 파티 */
+            party: components["schemas"]["MyPartyInvitationParty"];
+            /** @description 초대한 회원 */
+            inviter: components["schemas"]["PartyUserResponse"];
+            /**
+             * Format: date-time
+             * @description 받은 시각
+             */
+            invitedAt: string;
+            /**
+             * Format: date-time
+             * @description 만료 시각 (받은 뒤 24시간)
+             */
+            expiresAt: string;
+        };
         /** @description 신청한 파티 요약 */
         MyPartyJoinRequestPartyResponse: {
             /**
@@ -4883,6 +4996,8 @@ export interface components {
             party: components["schemas"]["MyPartyCardResponse"];
             /** @description 대기 중인 신청. 신청순 */
             joinRequests: components["schemas"]["MyPartyJoinRequestResponse"][];
+            /** @description 받은 초대. 대기 중이고 만료되지 않은 것만 받은 순 (US11) */
+            invitations: components["schemas"]["MyPartyInvitationResponse"][];
         };
         /** @description 초대 미리보기 */
         PartyInvitePreviewResponse: {
@@ -4929,7 +5044,7 @@ export interface components {
              * @description 종류
              * @enum {string}
              */
-            type: "SYSTEM" | "PARTY_APPLIED" | "PARTY_APPROVED" | "PARTY_REJECTED" | "PARTY_HOST_CHANGED" | "PARTY_KICKED" | "PARTY_DISSOLVED" | "INQUIRY_ANSWERED";
+            type: "SYSTEM" | "PARTY_APPLIED" | "PARTY_APPROVED" | "PARTY_REJECTED" | "PARTY_HOST_CHANGED" | "PARTY_KICKED" | "PARTY_DISSOLVED" | "PARTY_INVITED" | "INQUIRY_ANSWERED";
             /** @description 제목 */
             title: string;
             /**
@@ -5080,6 +5195,45 @@ export interface components {
             accessible: boolean;
             /** @description 하위 메뉴 */
             children: components["schemas"]["MyMenuResponse"][];
+        };
+        /** @description 회원 찾기 한 줄 */
+        MemberSearchResponse: {
+            /**
+             * Format: int64
+             * @description 회원 ID
+             */
+            userId: number;
+            /** @description 닉네임 */
+            nickname: string;
+            /** @description 닉네임 태그 (0001~9999). 프로필이 없으면 null */
+            tag: string;
+            /** @description 아바타 키 */
+            avatarKey: string;
+        };
+        /** @description 페이징 응답 */
+        PageResponseMemberSearchResponse: {
+            /** @description 항목 */
+            content: components["schemas"]["MemberSearchResponse"][];
+            /**
+             * Format: int32
+             * @description 페이지 번호 (0부터)
+             */
+            page: number;
+            /**
+             * Format: int32
+             * @description 페이지 크기
+             */
+            size: number;
+            /**
+             * Format: int64
+             * @description 전체 항목 수
+             */
+            totalElements: number;
+            /**
+             * Format: int32
+             * @description 전체 페이지 수
+             */
+            totalPages: number;
         };
         /** @description 지금 시행 중인 버전 */
         Current: {
@@ -5358,15 +5512,10 @@ export interface components {
             role?: "USER" | "ADMIN";
             /** @description 잠김 여부 */
             locked?: boolean;
-            /** @description moa 018: true면 파기 예정 계정(스스로 탈퇴했거나 관리자가 지움, 파기 전)만 본다 */
+            /** @description moa 018: true면 관리자가 지운 계정(파기 전)만 본다 */
             deleted?: boolean;
             /** @description moa 021: true면 지금 정지 중인 계정만 본다 */
             suspended?: boolean;
-            /**
-             * @description moa 018 US6: deleted=true일 때 상태 거르기. WITHDRAWAL 탈퇴 예정, DELETION 삭제 예정(지운 관리자 계정 포함). 없으면 모두
-             * @enum {string}
-             */
-            pending?: "WITHDRAWAL" | "DELETION";
         };
         /** @description 페이징 응답 */
         PageResponseUserAdminResponse: {
@@ -5476,13 +5625,6 @@ export interface components {
             suspendedBy: components["schemas"]["AdminRef"];
             /** @description 끝. 지금 걸린 정지면 null */
             end?: components["schemas"]["End"];
-        };
-        LoginFailureResponse: {
-            /**
-             * Format: date-time
-             * @description 로그인 실패 잠금이 풀리는 시각 (시간대 포함). 잠기지 않았으면 없다
-             */
-            lockedUntil?: string;
         };
         /** @description 권한 */
         ScreenPermission: {
@@ -6243,7 +6385,7 @@ export interface components {
              * @description 작업 종류. 없으면 전체
              * @enum {string}
              */
-            actionType?: "SUSPEND" | "SUSPENSION_CHANGE" | "SUSPENSION_RELEASE" | "ADMIN_DELETE" | "RESTORE" | "LOCK" | "UNLOCK" | "LOGIN_FAILURE_UNLOCK" | "WITHDRAWAL_REQUEST" | "WITHDRAWAL_CANCEL";
+            actionType?: "SUSPEND" | "SUSPENSION_CHANGE" | "SUSPENSION_RELEASE" | "ADMIN_DELETE" | "RESTORE" | "LOCK" | "UNLOCK";
             /** @description 작업 때 작업자 아이디 (정확히 같음) */
             actorLoginId?: string;
             /** @description 작업 때 대상 아이디 (정확히 같음) */
@@ -6280,7 +6422,7 @@ export interface components {
              * @description 작업 종류
              * @enum {string}
              */
-            actionType: "SUSPEND" | "SUSPENSION_CHANGE" | "SUSPENSION_RELEASE" | "ADMIN_DELETE" | "RESTORE" | "LOCK" | "UNLOCK" | "LOGIN_FAILURE_UNLOCK" | "WITHDRAWAL_REQUEST" | "WITHDRAWAL_CANCEL";
+            actionType: "SUSPEND" | "SUSPENSION_CHANGE" | "SUSPENSION_RELEASE" | "ADMIN_DELETE" | "RESTORE" | "LOCK" | "UNLOCK";
             /** @description 작업자 */
             actor: components["schemas"]["Actor"];
             /** @description 대상 계정 */
@@ -7887,6 +8029,32 @@ export interface operations {
             };
         };
     };
+    invite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartyInvitationCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PartyInvitationCreatedResponse"];
+                };
+            };
+        };
+    };
     close: {
         parameters: {
             query?: never;
@@ -7915,6 +8083,52 @@ export interface operations {
             header?: never;
             path: {
                 code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PartyMemberCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PartyDetailResponse"];
+                };
+            };
+        };
+    };
+    decline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitationId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    accept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitationId: number;
             };
             cookie?: never;
         };
@@ -9790,6 +10004,28 @@ export interface operations {
             };
         };
     };
+    getParty: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitationId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PartyDetailResponse"];
+                };
+            };
+        };
+    };
     getPage_2: {
         parameters: {
             query?: {
@@ -9954,6 +10190,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MyMenuResponse"][];
+                };
+            };
+        };
+    };
+    search_5: {
+        parameters: {
+            query: {
+                nickname: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseMemberSearchResponse"];
                 };
             };
         };
@@ -10305,48 +10565,6 @@ export interface operations {
             };
         };
     };
-    loginFailure: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["LoginFailureResponse"];
-                };
-            };
-        };
-    };
-    releaseLoginFailure: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     getScreens: {
         parameters: {
             query?: never;
@@ -10459,7 +10677,7 @@ export interface operations {
             };
         };
     };
-    search_5: {
+    search_6: {
         parameters: {
             query: {
                 request: components["schemas"]["InquirySearchRequest"];
