@@ -50,7 +50,7 @@ psw-dev-kit admin 프리셋 전체(code, login-history, menu, rbac, user-admin)�
 | 회원 | 회원 프로필 보기, 친구, 팔로우 | moa | `014-friends-follow` | 스펙 작성 중 (담당: hyeonchang) |
 | 모임 | 길드(반영구 모임: 역할, 가입 신청·초대, 글자 채널 채팅, 길드 찾기) | moa (게임 목록은 키트 code) | `024-guild` | 스펙 작성 중 (담당: hyeonchang) |
 | 모임 | 길드 내전, 길드 간 경기 매칭 | moa | - | 길드 다음 |
-| 피드 | 게임 플레이 숏폼 (올리기·압축, 탐색 격자, 세로 뷰어, 좋아요·조회수) | moa | `015-game-shortform` | 스펙 작성 중 (담당: hyeonchang) |
+| 피드 | 게임 플레이 숏폼 (올리기·압축, 탐색 격자, 세로 뷰어, 좋아요·조회수) | moa | `015-game-shortform` | 설계 중 (담당: hyeonchang). 014·009 게임 정보에 기대는 AC는 그 기능 구현 때 |
 
 ## 공통 화면
 
