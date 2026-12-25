@@ -111,7 +111,7 @@ PENDING ──승인──▶ APPROVED
 
 ## tb_party_invitation (파티 초대, US11)
 
-엔터티 이름은 `PartyInvitation`이다. 하드 삭제. 끝난 초대는 상태로 남기고, 파티가 해산되면 지운다.
+엔터티 이름은 `PartyInvitation`이다. 하드 삭제. 끝난 초대는 상태로 남긴다. 파티가 해산되면 대기 초대를 CANCELLED로 바꿔 남긴다(수락하면 B107로 알리려고, US11-AC8).
 
 | 컬럼 | 형 | 규칙 |
 |---|---|---|
@@ -131,7 +131,7 @@ PENDING ──승인──▶ APPROVED
 ```text
 PENDING ──수락──▶ ACCEPTED
    │ ──거절──▶ DECLINED
-   └──취소──▶ CANCELLED  (다른 길로 멤버가 됨, 탈퇴, 만료된 행을 새 초대가 덮음)
+   └──취소──▶ CANCELLED  (다른 길로 멤버가 됨, 탈퇴, 해산, 만료된 행을 새 초대가 덮음)
 ```
 
 ## tb_party_ban (참가 제한)
