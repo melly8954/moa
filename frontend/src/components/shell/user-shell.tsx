@@ -23,6 +23,9 @@ const WIDE_PATHS = [
   // moa 024: 길드 찾기·내 길드
   "/guilds",
   "/my-guilds",
+  // moa 015: 탐색 격자·내 숏폼
+  "/explore",
+  "/my-shorts",
 ]
 // moa 024: 길드 화면은 채널 목록·채팅·길드원 목록을 나란히 두어 넓은 폭을 쓴다 (specs/024-guild 화면 "길드 화면")
 const WIDE_PATTERNS = [/^\/guilds\/\d+$/]

@@ -20,6 +20,8 @@ export type NotificationType =
   | "GUILD_ROLE_CHANGED"
   | "GUILD_OWNER_CHANGED"
   | "GUILD_DISBANDED"
+  | "SHORTFORM_READY"
+  | "SHORTFORM_FAILED"
 
 export type NotificationItem = {
   id: number

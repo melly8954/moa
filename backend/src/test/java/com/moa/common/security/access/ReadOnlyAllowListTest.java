@@ -103,6 +103,11 @@ class ReadOnlyAllowListTest {
 		"PUT /api/v1/guilds/{id}/channels/{channelId}",
 		"DELETE /api/v1/guilds/{id}/channels/{channelId}",
 		"POST /api/v1/guilds/{id}/channels/{channelId}/messages",
+		// 015 숏폼: 올리기·고치기, 좋아요 누르기·취소
+		"POST /api/v1/shortforms",
+		"PUT /api/v1/shortforms/{id}",
+		"PUT /api/v1/shortforms/{id}/like",
+		"DELETE /api/v1/shortforms/{id}/like",
 		// 본문 이미지 올리기
 		"POST /api/v1/rich-text/images");
 

@@ -49,6 +49,9 @@ public enum ErrorCode {
 	GUILD_MEMBER_ONLY("A603", HttpStatus.FORBIDDEN, "길드원만 할 수 있습니다."),
 	GUILD_NOT_ALLOWED("A604", HttpStatus.FORBIDDEN, "관리자 계정은 길드를 쓸 수 없습니다."),
 	GUILD_TARGET_NOT_ALLOWED("A605", HttpStatus.FORBIDDEN, "그 길드원에게는 할 수 없습니다."),
+	// moa 015 숏폼 (specs/015-game-shortform contracts/shortform-api.md "오류 코드")
+	SHORTFORM_NOT_ALLOWED("A701", HttpStatus.FORBIDDEN, "관리자 계정은 숏폼을 올리거나 좋아요를 누를 수 없습니다."),
+	SHORTFORM_OWNER_ONLY("A702", HttpStatus.FORBIDDEN, "내 숏폼만 고치거나 지울 수 있습니다."),
 	// moa 009 마이페이지 (specs/009-mypage contracts/profile-api.md)
 	MYPAGE_NOT_ALLOWED("A201", HttpStatus.FORBIDDEN, "관리자 계정은 마이페이지를 쓸 수 없습니다."),
 	// moa 018 회원 탈퇴 (specs/018-member-withdrawal contracts/withdrawal-api.md). 본인 확인에 성공한 다음에만 쓴다
@@ -105,6 +108,11 @@ public enum ErrorCode {
 	GUILD_CHANNEL_NAME_IN_USE("B613", HttpStatus.CONFLICT, "이미 있는 채널 이름입니다."),
 	GUILD_LAST_CHANNEL("B614", HttpStatus.CONFLICT, "마지막 채널은 지울 수 없습니다."),
 	GUILD_SELF_TARGET("B616", HttpStatus.CONFLICT, "자기 자신에게는 할 수 없습니다."),
+	// moa 015 숏폼 (specs/015-game-shortform FR-002, FR-006)
+	SHORTFORM_FORMAT("B701", HttpStatus.BAD_REQUEST, "MP4·MOV·WebM 영상만 올릴 수 있습니다."),
+	SHORTFORM_DURATION("B702", HttpStatus.BAD_REQUEST, "영상 길이는 3~60초여야 합니다."),
+	SHORTFORM_TOO_LARGE("B703", HttpStatus.BAD_REQUEST, "영상은 200MB까지 올릴 수 있습니다."),
+	SHORTFORM_DAILY_LIMIT("B704", HttpStatus.CONFLICT, "하루에 10개까지 올릴 수 있습니다."),
 	// 닉네임 (specs/009-mypage research R4). 010 가입·009 변경·관리자 이름 바꾸기가 함께 쓴다
 	NICKNAME_TAGS_EXHAUSTED("B201", HttpStatus.CONFLICT, "이 닉네임은 더 쓸 수 없습니다. 다른 닉네임을 골라 주세요."),
 	// 다시 바꿀 수 있는 시각은 오류에 싣지 않고 프로필 조회의 nicknameChangeableAt으로 준다 (specs/009-mypage research R5)

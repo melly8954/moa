@@ -37,6 +37,10 @@ public enum NotificationType {
 	GUILD_OWNER_CHANGED,
 	/** 길드장이 해산함. 받는 사람: 길드장을 뺀 길드원과 대기 신청자 */
 	GUILD_DISBANDED,
+	/** 숏폼 처리가 끝나 공개됨 (specs/015-game-shortform FR-004). 받는 사람: 올린 회원 */
+	SHORTFORM_READY,
+	/** 숏폼 처리에 실패함. 받는 사람: 올린 회원 */
+	SHORTFORM_FAILED,
 	/** 1:1 문의에 처음 답변했다 (specs/017-customer-center FR-012) */
 	INQUIRY_ANSWERED
 }

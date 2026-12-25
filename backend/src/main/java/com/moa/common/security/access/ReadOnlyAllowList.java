@@ -57,7 +57,10 @@ public final class ReadOnlyAllowList {
 		new Entry(HttpMethod.DELETE, "/api/v1/parties/{id}/join-requests/me", "내 참가 신청 취소"),
 		// 길드 나가기·내 가입 신청 취소 (specs/024-guild FR-025)
 		new Entry(HttpMethod.DELETE, "/api/v1/guilds/{id}/members/me", "길드 나가기"),
-		new Entry(HttpMethod.DELETE, "/api/v1/guilds/{id}/join-requests/me", "내 길드 가입 신청 취소"));
+		new Entry(HttpMethod.DELETE, "/api/v1/guilds/{id}/join-requests/me", "내 길드 가입 신청 취소"),
+		// 내 숏폼 지우기·조회 남기기 (specs/015-game-shortform contracts "읽기 전용 정지")
+		new Entry(HttpMethod.DELETE, "/api/v1/shortforms/{id}", "내 숏폼 지우기"),
+		new Entry(HttpMethod.POST, "/api/v1/shortforms/{id}/views", "숏폼 조회 남기기"));
 
 	private ReadOnlyAllowList() {
 	}

@@ -63,6 +63,17 @@ public class MemberActivityPolicy {
 	}
 
 	/**
+	 * 숏폼 올리기·좋아요 앞에서 부른다 (specs/015-game-shortform FR-005).
+	 *
+	 * @throws ServiceException 관리자 계정이면 A701, 회원이 없으면 R001
+	 */
+	public void requireShortformAllowed(Long userId) {
+		if (isManagerAccount(userId)) {
+			throw new ServiceException(ErrorCode.SHORTFORM_NOT_ALLOWED);
+		}
+	}
+
+	/**
 	 * 파티·길드 초대를 받을 수 있는 회원인지 본다 (specs/008-party FR-032, US11-AC9). 관리자 계정은 회원 찾기에 나오지 않으므로
 	 * 없는 회원과 같게 알린다.
 	 *
