@@ -1,6 +1,6 @@
 # Data Model: 게임 플레이 숏폼
 
-마이그레이션 `V26__shortform.sql` 하나. 규칙은 `docs/db.md`를 따른다.
+마이그레이션 `V26__shortform.sql` 하나. 테이블 4개. 규칙은 `docs/db.md`를 따른다.
 
 ## tb_shortform (숏폼, 소프트 삭제)
 
@@ -31,6 +31,10 @@
 ## tb_shortform_view (조회 기록, 하드 삭제)
 
 `id`, `shortform_id`, `viewer_key VARCHAR(50)`(`u:<회원 ID>` 또는 `b:<브라우저 값>`), `view_date DATE`(한국 날짜), `created_at`. `UNIQUE (shortform_id, viewer_key, view_date)`, `KEY (view_date)`. 2일 지나면 지운다.
+
+## tb_shortform_daily_upload (하루 올린 수, 하드 삭제)
+
+`id`, `user_id`, `upload_date DATE`(한국 날짜), `upload_count`, 감사 열. `UNIQUE (user_id, upload_date)`. 숏폼 행은 지우면 사라지므로 지운 것도 하루 한도에 세려고 따로 둔다(FR-006). 그날 행을 잡아 한도를 동시에 넘지 않게 한다. 2일 지나면 지운다.
 
 ## 메뉴·알림
 

@@ -16,7 +16,7 @@
 
 **Primary Dependencies**: 더하는 라이브러리는 없다. 영상 처리는 서버에 깔린 `ffmpeg`·`ffprobe` 실행 파일을 부른다 (research R1). 실행 이미지(`demo/backend.Dockerfile`)에 `ffmpeg` 패키지를 더한다
 
-**Storage**: MariaDB 11.4. 새 테이블 3개(`tb_shortform`, `tb_shortform_like`, `tb_shortform_view`), 마이그레이션 `V26__shortform.sql` ([data-model.md](./data-model.md)). 영상 파일은 서버 폴더(`app.shortform.dir`, 기본 `./data/shortforms`)
+**Storage**: MariaDB 11.4. 새 테이블 4개(`tb_shortform`, `tb_shortform_like`, `tb_shortform_view`, `tb_shortform_daily_upload`), 마이그레이션 `V26__shortform.sql` ([data-model.md](./data-model.md)). 영상 파일은 서버 폴더(`app.shortform.dir`, 기본 `./data/shortforms`)
 
 **Testing**: 기능 코드를 모두 만든 뒤 PR 직전에 쓴다. AC마다 `@DisplayName("US<n>-AC<m> ...")` 인수 테스트(`@Tag("db")`). CI에 ffmpeg가 없어도 돌도록 테스트는 영상 처리기를 가짜(`FakeVideoProcessor`)로 바꾼다. 화면 동작(재생·넘기기)은 e2e로 본다
 
