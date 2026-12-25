@@ -101,6 +101,7 @@
 |---|---|---|---|---|
 | `GET /members/search?nickname&page=0&size=20` | 회원 | 200 `PageResponse<{userId, nickname, tag, avatarKey}>`. 닉네임이 그 글자로 시작하는 회원, 닉네임·태그순. 나, `ADMIN`, 탈퇴한 회원은 빠진다 | V001 (닉네임이 비었거나 20자 넘음) | US11-AC1, US11-AC9, FR-033 |
 | `POST /parties/{id}/invitations` `{userId}` | 멤버 | 201 `{invitationId}` PENDING. 받은 회원에게 `PARTY_INVITED` | A102, R001 (해산, 없는 회원, 탈퇴, `ADMIN`), B114 (이미 멤버이거나 대기 초대가 있음), B104 (참가 제한) | US11-AC1, US11-AC4, US11-AC5, US11-AC9 |
+| `GET /parties/invitations/{invitationId}` | 받은 회원 | 200 PartyDetail. 비멤버로 본 모양(invite 없음). 비공개 파티도 본다 | R001 (없거나 남의 초대), B107 | US11-AC7 |
 | `POST /parties/invitations/{invitationId}/accept` `{positionCode?, tierCode?}` | 받은 회원 | 200 PartyDetail. 방식과 상관없이 바로 멤버. 대기 신청과 다른 받은 초대는 CANCELLED | R001 (없거나 남의 초대), B107 (끝났거나 24시간 지났거나 해산), B101, B102, B103, B104, B105, B106, V001, A103 | US11-AC2, US11-AC6~AC8, US11-AC10 |
 | `POST /parties/invitations/{invitationId}/decline` | 받은 회원 | 204. DECLINED | R001, B107 | US11-AC3, US11-AC10 |
 
