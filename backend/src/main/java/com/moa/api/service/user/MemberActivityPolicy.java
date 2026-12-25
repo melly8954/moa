@@ -52,6 +52,17 @@ public class MemberActivityPolicy {
 	}
 
 	/**
+	 * 길드 만들기·가입·신청·초대 수락·내 길드 앞에서 부른다 (specs/024-guild FR-023).
+	 *
+	 * @throws ServiceException 관리자 계정이면 A604, 회원이 없으면 R001
+	 */
+	public void requireGuildAllowed(Long userId) {
+		if (isManagerAccount(userId)) {
+			throw new ServiceException(ErrorCode.GUILD_NOT_ALLOWED);
+		}
+	}
+
+	/**
 	 * 파티·길드 초대를 받을 수 있는 회원인지 본다 (specs/008-party FR-032, US11-AC9). 관리자 계정은 회원 찾기에 나오지 않으므로
 	 * 없는 회원과 같게 알린다.
 	 *

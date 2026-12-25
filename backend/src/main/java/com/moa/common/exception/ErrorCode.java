@@ -43,6 +43,12 @@ public enum ErrorCode {
 	PARTY_HOST_ONLY("A101", HttpStatus.FORBIDDEN, "방장만 할 수 있습니다."),
 	PARTY_MEMBER_ONLY("A102", HttpStatus.FORBIDDEN, "파티 멤버만 할 수 있습니다."),
 	PARTY_NOT_ALLOWED("A103", HttpStatus.FORBIDDEN, "관리자 계정은 파티를 쓸 수 없습니다."),
+	// moa 024 길드 (specs/024-guild contracts/guild-api.md "오류 코드")
+	GUILD_OWNER_ONLY("A601", HttpStatus.FORBIDDEN, "길드장만 할 수 있습니다."),
+	GUILD_MANAGER_ONLY("A602", HttpStatus.FORBIDDEN, "길드장과 운영진만 할 수 있습니다."),
+	GUILD_MEMBER_ONLY("A603", HttpStatus.FORBIDDEN, "길드원만 할 수 있습니다."),
+	GUILD_NOT_ALLOWED("A604", HttpStatus.FORBIDDEN, "관리자 계정은 길드를 쓸 수 없습니다."),
+	GUILD_TARGET_NOT_ALLOWED("A605", HttpStatus.FORBIDDEN, "그 길드원에게는 할 수 없습니다."),
 	// moa 009 마이페이지 (specs/009-mypage contracts/profile-api.md)
 	MYPAGE_NOT_ALLOWED("A201", HttpStatus.FORBIDDEN, "관리자 계정은 마이페이지를 쓸 수 없습니다."),
 	// moa 018 회원 탈퇴 (specs/018-member-withdrawal contracts/withdrawal-api.md). 본인 확인에 성공한 다음에만 쓴다
@@ -83,6 +89,22 @@ public enum ErrorCode {
 	PARTY_JOIN_POLICY_MISMATCH("B112", HttpStatus.CONFLICT, "이 참가 방식으로는 들어올 수 없습니다."),
 	PARTY_KICK_SELF("B113", HttpStatus.CONFLICT, "자기 자신을 내보낼 수 없습니다."),
 	PARTY_ALREADY_INVITED("B114", HttpStatus.CONFLICT, "이미 이 파티의 멤버이거나 초대를 받은 회원입니다."),
+	// 길드 (specs/024-guild contracts/guild-api.md "오류 코드")
+	GUILD_NAME_IN_USE("B601", HttpStatus.CONFLICT, "이미 쓰는 길드 이름입니다."),
+	GUILD_FULL("B602", HttpStatus.CONFLICT, "길드 정원이 찼습니다."),
+	GUILD_LIMIT_EXCEEDED("B603", HttpStatus.CONFLICT, "길드는 5개까지 들 수 있습니다."),
+	GUILD_ALREADY_JOINED("B604", HttpStatus.CONFLICT, "이미 이 길드의 길드원입니다."),
+	GUILD_BANNED("B605", HttpStatus.CONFLICT, "이 길드에는 들어올 수 없습니다."),
+	GUILD_JOIN_POLICY_MISMATCH("B606", HttpStatus.CONFLICT, "이 참가 방식으로는 들어올 수 없습니다."),
+	GUILD_JOIN_REQUEST_PENDING("B607", HttpStatus.CONFLICT, "이미 대기 중인 신청이 있습니다."),
+	GUILD_REAPPLY_TOO_SOON("B608", HttpStatus.CONFLICT, "거절된 날에는 다시 신청할 수 없습니다."),
+	GUILD_INVITATION_INVALID("B609", HttpStatus.NOT_FOUND, "유효하지 않은 초대입니다."),
+	GUILD_ALREADY_INVITED("B610", HttpStatus.CONFLICT, "이미 길드원이거나 초대를 받은 회원입니다."),
+	GUILD_OWNER_CANNOT_LEAVE("B611", HttpStatus.CONFLICT, "길드장을 넘긴 뒤 나갈 수 있습니다."),
+	GUILD_CHANNEL_LIMIT("B612", HttpStatus.CONFLICT, "채널은 20개까지 만들 수 있습니다."),
+	GUILD_CHANNEL_NAME_IN_USE("B613", HttpStatus.CONFLICT, "이미 있는 채널 이름입니다."),
+	GUILD_LAST_CHANNEL("B614", HttpStatus.CONFLICT, "마지막 채널은 지울 수 없습니다."),
+	GUILD_SELF_TARGET("B616", HttpStatus.CONFLICT, "자기 자신에게는 할 수 없습니다."),
 	// 닉네임 (specs/009-mypage research R4). 010 가입·009 변경·관리자 이름 바꾸기가 함께 쓴다
 	NICKNAME_TAGS_EXHAUSTED("B201", HttpStatus.CONFLICT, "이 닉네임은 더 쓸 수 없습니다. 다른 닉네임을 골라 주세요."),
 	// 다시 바꿀 수 있는 시각은 오류에 싣지 않고 프로필 조회의 nicknameChangeableAt으로 준다 (specs/009-mypage research R5)

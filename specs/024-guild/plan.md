@@ -22,7 +22,7 @@
 
 **Target Platform**: 웹 (넓은 화면, 좁은 화면)
 
-**Constraints**: 길드원 100명, 회원당 5개, 채널 20개, 메시지 1000자, 초대 7일. 값은 `GuildSettings`(설정 `moa.guild.*`) 하나에 둔다
+**Constraints**: 길드원 100명, 회원당 5개, 채널 20개, 메시지 1000자, 초대 7일. 값은 `GuildLimits`(설정 `app.guild.*`, 다른 설정과 같은 `app.` 아래) 하나에 둔다
 
 ## Constitution Check
 
@@ -43,10 +43,10 @@ backend/src/main/java/com/moa/api/
 │                               GuildInvitationApplication, GuildChannelApplication, GuildRealtimeEvent,
 │                               GuildRealtimeNotifier, GuildSubscriptionRegistry, GuildWithdrawalListener
 ├── service/guild/              GuildService, GuildMemberService, GuildJoinRequestService,
-│                               GuildInvitationService, GuildChannelService
+│                               GuildInvitationService, GuildChannelService, GuildMessageService, GuildLimits
 ├── repository/{jpa,reader,writer}/guild/
 ├── entity/guild/               Guild, GuildMember, GuildJoinRequest, GuildInvitation, GuildBan, GuildChannel,
-│                               GuildMessage, GuildSettings
+│                               GuildMessage
 ├── dto/guild/                  enum과 서비스 간 전달 객체
 └── screen/GuildScreens.java    연결 화면 GUILDS, MY_GUILDS
 backend/src/main/resources/db/migration/V25__guild.sql
