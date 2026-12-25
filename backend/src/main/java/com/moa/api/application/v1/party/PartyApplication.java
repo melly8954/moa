@@ -40,7 +40,10 @@ import com.moa.api.dto.party.PartySummarySnapshot;
 import com.moa.api.dto.party.PartySummaryView;
 import com.moa.api.dto.party.PartyView;
 import com.moa.api.dto.party.PendingRequestCount;
+import com.moa.api.dto.party.ReceivedInvitationDto;
+import com.moa.api.dto.party.ReceivedInvitationView;
 import com.moa.api.service.code.CodeService;
+import com.moa.api.service.party.PartyInvitationService;
 import com.moa.api.service.party.PartyJoinRequestService;
 import com.moa.api.service.party.PartyMemberService;
 import com.moa.api.service.party.PartyService;
@@ -63,6 +66,7 @@ public class PartyApplication {
 	private final PartyService partyService;
 	private final PartyMemberService partyMemberService;
 	private final PartyJoinRequestService partyJoinRequestService;
+	private final PartyInvitationService partyInvitationService;
 	private final CodeService codeService;
 	private final UserService userService;
 	private final MemberActivityPolicy memberActivityPolicy;
@@ -210,7 +214,7 @@ public class PartyApplication {
 			"「" + result.title() + "」 파티에서 내보내졌습니다", RECRUIT_LINK);
 	}
 
-	/** 내 파티 (US8) */
+	/** 내 파티 (US8). 받은 초대도 싣는다 (US11) */
 	@Transactional(readOnly = true)
 	public MyPartyView myParty(Long userId) {
 		requireAllowed(userId);
@@ -220,17 +224,25 @@ public class PartyApplication {
 			Long hostId = mine.party().party().hostUserId();
 			party = summaryView(mine.party(), userService.displayNames(List.of(hostId)));
 		}
-		return new MyPartyView(party, mine.myRole(), mine.joinRequests());
+		List<ReceivedInvitationDto> received = partyInvitationService.getReceived(userId);
+		Map<Long, String> inviterNames = userService.displayNames(
+			received.stream().map(item -> item.invitation().inviterUserId()).distinct().toList());
+		List<ReceivedInvitationView> invitations = received.stream()
+			.map(item -> new ReceivedInvitationView(item.invitation(), item.party(),
+				new MemberRef(item.invitation().inviterUserId(), inviterNames.get(item.invitation().inviterUserId()))))
+			.toList();
+		return new MyPartyView(party, mine.myRole(), mine.joinRequests(), invitations);
 	}
 
 	/**
-	 * 회원 탈퇴 처리 (FR-031, research R15). 속한 파티에서 나가고(나가기와 같은 처리) 대기 신청을 모두 취소한다.
+	 * 회원 탈퇴 처리 (FR-031, research R15). 속한 파티에서 나가고(나가기와 같은 처리) 대기 신청과 받은 초대를 모두 취소한다.
 	 * 신청 취소는 방장에게 개인 알림을 보내지 않는다. 탈퇴 트랜잭션이 커밋된 뒤 불리므로 새 트랜잭션에서 돈다.
 	 */
 	@Transactional(propagation = Propagation.REQUIRES_NEW)
 	public void leaveByWithdrawal(Long userId) {
 		partyMemberService.findPartyIdOf(userId).ifPresent(partyId -> leaveParty(partyId, userId));
 		publishJoinRequestsChanged(partyJoinRequestService.cancelAllOf(userId));
+		partyInvitationService.cancelAllOf(userId);
 	}
 
 	/** 탈퇴했는데 멤버 행이나 대기 신청이 남은 회원 (정리기가 부른다, research R15) */
