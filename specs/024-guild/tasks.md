@@ -29,7 +29,7 @@ description: "길드 (guild) 작업 목록"
 - [ ] T002 [P] `BE/api/entity/guild/`: 엔터티 7개와 `GuildSettings`(`moa.guild.capacity=100`, `max-per-user=5`, `max-channels=20`, `invitation-days=7`), `application.yaml`에 기본값
 - [ ] T003 [P] `BE/api/dto/guild/`: `GuildJoinPolicy`, `GuildRole`, `GuildRelation`, `GuildRequestStatus`, `GuildInvitationStatus`, `GuildMessageType`, `GuildSystemEvent`와 서비스 간 DTO
 - [ ] T004 [P] `BE/api/repository/{jpa,reader,writer}/guild/`: 저장소, 길드 찾기 QueryDSL(`GuildReader.search`), 락 조회(`findForUpdate`)
-- [ ] T005 [P] `ErrorCode`: A111~A115, B601~B616 (contracts/guild-api.md "오류 코드"), `NotificationType`: `GUILD_*` 8종
+- [ ] T005 [P] `ErrorCode`: A601~A605, B601~B616 (contracts/guild-api.md "오류 코드"), `NotificationType`: `GUILD_*` 8종
 - [ ] T006 [P] `BE/api/screen/GuildScreens.java`: `GUILDS`(`/guilds`, 로그인 필요 없음), `MY_GUILDS`(`/my-guilds`, 로그인 필요)
 
 ## Phase 2: 길드 만들기와 보기 (US1, US2 일부)
