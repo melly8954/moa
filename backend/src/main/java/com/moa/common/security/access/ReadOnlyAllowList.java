@@ -54,7 +54,10 @@ public final class ReadOnlyAllowList {
 		new Entry(HttpMethod.DELETE, "/api/v1/users/me/social-accounts/{provider}", "소셜 연결 해제"),
 		// 파티 나가기·내 참가 신청 취소 (008)
 		new Entry(HttpMethod.DELETE, "/api/v1/parties/{id}/members/me", "파티 나가기"),
-		new Entry(HttpMethod.DELETE, "/api/v1/parties/{id}/join-requests/me", "내 참가 신청 취소"));
+		new Entry(HttpMethod.DELETE, "/api/v1/parties/{id}/join-requests/me", "내 참가 신청 취소"),
+		// 길드 나가기·내 가입 신청 취소 (specs/024-guild FR-025)
+		new Entry(HttpMethod.DELETE, "/api/v1/guilds/{id}/members/me", "길드 나가기"),
+		new Entry(HttpMethod.DELETE, "/api/v1/guilds/{id}/join-requests/me", "내 길드 가입 신청 취소"));
 
 	private ReadOnlyAllowList() {
 	}

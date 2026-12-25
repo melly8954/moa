@@ -11,6 +11,15 @@ export type NotificationType =
   | "PARTY_KICKED"
   | "PARTY_DISSOLVED"
   | "PARTY_INVITED"
+  // moa 024: 길드 알림 (specs/024-guild FR-023)
+  | "GUILD_INVITED"
+  | "GUILD_APPLIED"
+  | "GUILD_APPROVED"
+  | "GUILD_REJECTED"
+  | "GUILD_KICKED"
+  | "GUILD_ROLE_CHANGED"
+  | "GUILD_OWNER_CHANGED"
+  | "GUILD_DISBANDED"
 
 export type NotificationItem = {
   id: number
