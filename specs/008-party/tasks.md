@@ -377,6 +377,25 @@ description: "파티 (party) 작업 목록"
 
 ---
 
+## Phase 12b: User Story 11 - 회원 직접 초대와 수락 (Priority: P2, 2026-12-26)
+
+**Goal**: 멤버가 회원을 닉네임으로 찾아 초대하고, 받은 회원이 내 파티에서 수락·거절한다
+
+**Independent Test**: quickstart.md "회원 초대". 자동 테스트는 T061
+
+- [ ] T062 [US11] 마이그레이션 `V<다음>__party_invitation.sql`: `tb_party_invitation`, `tb_notification.type` COMMENT에 `PARTY_INVITED` (data-model.md)
+- [ ] T063 [US11] `PartyInvitation` 엔터티·저장소, `PartyReader`·`PartyWriter`에 초대 읽기·쓰기를 더한다
+- [ ] T064 [US11] `ErrorCode.PARTY_ALREADY_INVITED`(B114), `NotificationType.PARTY_INVITED`를 더한다
+- [ ] T065 [US11] `PartyInvitationService`: 초대(멤버 확인, 대상 확인, 참가 제한, 중복), 수락 대상 읽기, 거절. 해산 때 초대 지우기(`PartyService.dissolve`), 멤버가 되면 초대 취소(`PartyMemberService.admit`), 탈퇴 때 취소(`leaveByWithdrawal`)
+- [ ] T066 [US11] `PartyInvitationApplication`과 `ApiPartyInvitationController` (contracts "회원 초대"). 초대하면 `PARTY_INVITED` 알림
+- [ ] T067 [US11] `GET /parties/me`에 `invitations`를 싣는다
+- [ ] T068 [US11] 회원 찾기 `ApiMemberSearchController` `GET /members/search` (FR-033)
+- [ ] T069 [US11] FE 회원 찾기 창(`components/member/member-search-dialog.tsx`)과 파티 화면 "회원 초대" 단추
+- [ ] T070 [US11] FE 내 파티 "받은 초대": 수락(포지션 파티면 참가 창), 거절, 알림이 오면 다시 읽기
+- [ ] T071 [US11] 문구(`messages/ko.json`), 오류 문구(B114), `npm run gen:api`로 API 타입
+
+---
+
 ## Phase 13: 테스트 (PR 직전)
 
 **Purpose**: 기능 코드를 모두 만든 뒤 AC마다 테스트를 쓴다 (원칙 II, `CLAUDE.md`)
@@ -529,6 +548,7 @@ description: "파티 (party) 작업 목록"
   - ArchitectureTest가 실패하면 research.md R10의 배치를 다시 본다
   - 인수 테스트(`dbTest`)와 e2e는 PR CI 결과로 보고, 실패하면 그때 고친다. 테스트를 고쳐서 통과시키지 않는다 (원칙 V)
 - [x] T059 specs/README.md 사용자 쪽 표에서 `008-party` 상태를 `스펙 작성 중`에서 `구현됨`으로 바꾼다
+- [ ] T061 [US11] `PartyInvitationAcceptanceTest`: US11-AC1~AC10 (AC마다 하나, 원칙 II)
 - [ ] T060 quickstart.md "화면 확인"을 사람이 직접 한다. 시험 계정 비밀번호가 필요하므로 에이전트는 하지 않는다 (원칙 VI). 회원 계정이 둘 필요해 "준비"의 `user2`도 사람이 더한다
 
 ---
