@@ -15,5 +15,7 @@ public enum AdminActionType {
 	/** 잠기지 않은 계정을 잠금 */
 	LOCK,
 	/** 잠긴 계정의 잠금을 풂 */
-	UNLOCK
+	UNLOCK,
+	/** 로그인 실패로 잠긴 계정의 잠금을 관리자가 풂 (specs/019-basic-signup FR-026, 2026-12-27) */
+	LOGIN_FAILURE_UNLOCK
 }

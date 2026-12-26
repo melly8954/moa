@@ -22,6 +22,7 @@ import com.moa.api.controller.v1.admin.user.request.UserRenameRequest;
 import com.moa.api.controller.v1.admin.user.request.UserRestoreRequest;
 import com.moa.api.controller.v1.admin.user.request.UserRoleChangeRequest;
 import com.moa.api.controller.v1.admin.user.request.UserSearchRequest;
+import com.moa.api.controller.v1.admin.user.response.LoginFailureResponse;
 import com.moa.api.controller.v1.admin.user.response.TemporaryPasswordResponse;
 import com.moa.api.controller.v1.admin.user.response.UserAdminResponse;
 import com.moa.api.controller.v1.admin.user.response.UserCreateResponse;
@@ -111,6 +112,23 @@ public class ApiAdminUserController {
 	@DeleteMapping("/{id}/lock")
 	public ResponseEntity<Void> unlock(@CurrentUser AuthPrincipal actor, @PathVariable Long id) {
 		userAdminApplication.unlock(actor, id);
+		return ResponseEntity.noContent().build();
+	}
+
+	@Operation(summary = "로그인 실패 잠금 상태",
+		description = "moa 019 (specs/019-basic-signup FR-026): 로그인 실패로 잠겼으면 풀리는 시각, 아니면(기록 없음·안 잠김·시각 지남) "
+			+ "lockedUntil null. 없으면 R001")
+	@GetMapping("/{id}/login-failure")
+	public ResponseEntity<LoginFailureResponse> loginFailure(@PathVariable Long id) {
+		return ResponseEntity.ok(LoginFailureResponse.of(userAdminApplication.loginFailureLockedUntil(id)));
+	}
+
+	@Operation(summary = "로그인 실패 잠금 풀기",
+		description = "moa 019 (specs/019-basic-signup FR-026): 그 계정 아이디의 로그인 실패 기록을 지우고 작업 이력을 남긴다. "
+			+ "잠기지 않음 B509, 다룰 수 없는 계정(최고 관리자 계정, 나보다 권한이 많은 관리자 계정) A005, 최고 관리자 계정 B001")
+	@DeleteMapping("/{id}/login-failure")
+	public ResponseEntity<Void> releaseLoginFailure(@CurrentUser AuthPrincipal actor, @PathVariable Long id) {
+		userAdminApplication.releaseLoginFailure(actor, id);
 		return ResponseEntity.noContent().build();
 	}
 
