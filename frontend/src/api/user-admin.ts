@@ -1,4 +1,5 @@
 import type { PageRequest, PageResponse } from "@/types/api"
+import type { LoginFailureStatus } from "@/types/login-failure"
 import type { Role } from "@/types/user"
 import type {
   AdminUser,
@@ -35,4 +36,7 @@ export const userAdminApi = {
     http
       .post<AdminUser>(`${base}/${id}/restore`, unlock === undefined ? undefined : { unlock })
       .then((res) => res.data),
+  // moa 019 US7: 로그인 실패 잠금 상태와 풀기 (specs/019-basic-signup FR-026). 풀기: 잠기지 않음 B509, 최고 관리자 계정 B001
+  loginFailure: (id: number) => http.get<LoginFailureStatus>(`${base}/${id}/login-failure`).then((res) => res.data),
+  releaseLoginFailure: (id: number) => http.delete<void>(`${base}/${id}/login-failure`).then(() => undefined),
 }

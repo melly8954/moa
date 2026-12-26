@@ -66,6 +66,7 @@
     "B506": "이미 가입된 이메일이에요.",
     "B507": "다른 방식으로 가입된 이메일이에요.",
     "B508": "이미 쓰는 아이디예요.",
+    "B509": "로그인 실패로 잠긴 계정이 아니에요.",
     "B401": "복구할 수 없는 계정이에요.",
     "NETWORK": "서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
     "fallback": "요청을 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요."
@@ -643,7 +644,8 @@
       "ADMIN_DELETE": "관리자 삭제",
       "RESTORE": "복구",
       "LOCK": "잠금",
-      "UNLOCK": "잠금 해제"
+      "UNLOCK": "잠금 해제",
+      "LOGIN_FAILURE_UNLOCK": "로그인 실패 잠금 풀기"
     },
     "suspensionTypes": {
       "READ_ONLY": "읽기 전용",
@@ -949,6 +951,15 @@
     "changeRoleTitle": "{loginId}의 계정 종류를 {role}(으)로 바꿀까요?",
     "saved": "저장했어요.",
     "statusSection": "계정 상태",
+    "loginFailure": {
+      "label": "로그인 실패 잠금",
+      "lockedUntil": "로그인 실패로 잠김 · {time}까지",
+      "release": "잠금 풀기",
+      "releaseTitle": "{loginId} 계정의 로그인 실패 잠금을 풀까요?",
+      "releaseDescription": "바로 다시 로그인할 수 있어요.",
+      "released": "로그인 실패 잠금을 풀었어요.",
+      "alreadyReleased": "이미 풀렸어요."
+    },
     "loginBlock": "로그인 막기",
     "loginBlockHint": "켜면 로그인과 토큰 연장이 막히고, 모든 기기에서 로그아웃돼요.",
     "password": "비밀번호",

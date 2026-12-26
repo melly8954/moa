@@ -2426,6 +2426,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/users/{id}/login-failure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 로그인 실패 잠금 상태
+         * @description moa 019 (specs/019-basic-signup FR-026): 로그인 실패로 잠겼으면 풀리는 시각, 아니면(기록 없음·안 잠김·시각 지남) lockedUntil null. 없으면 R001
+         */
+        get: operations["loginFailure"];
+        put?: never;
+        post?: never;
+        /**
+         * 로그인 실패 잠금 풀기
+         * @description moa 019 (specs/019-basic-signup FR-026): 그 계정 아이디의 로그인 실패 기록을 지우고 작업 이력을 남긴다. 잠기지 않음 B509, 다룰 수 없는 계정(최고 관리자 계정, 나보다 권한이 많은 관리자 계정) A005, 최고 관리자 계정 B001
+         */
+        delete: operations["releaseLoginFailure"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/screens": {
         parameters: {
             query?: never;
@@ -5433,6 +5457,13 @@ export interface components {
             /** @description 끝. 지금 걸린 정지면 null */
             end?: components["schemas"]["End"];
         };
+        LoginFailureResponse: {
+            /**
+             * Format: date-time
+             * @description 로그인 실패 잠금이 풀리는 시각 (시간대 포함). 잠기지 않았으면 없다
+             */
+            lockedUntil?: string;
+        };
         /** @description 권한 */
         ScreenPermission: {
             /**
@@ -6192,7 +6223,7 @@ export interface components {
              * @description 작업 종류. 없으면 전체
              * @enum {string}
              */
-            actionType?: "SUSPEND" | "SUSPENSION_CHANGE" | "SUSPENSION_RELEASE" | "ADMIN_DELETE" | "RESTORE" | "LOCK" | "UNLOCK";
+            actionType?: "SUSPEND" | "SUSPENSION_CHANGE" | "SUSPENSION_RELEASE" | "ADMIN_DELETE" | "RESTORE" | "LOCK" | "UNLOCK" | "LOGIN_FAILURE_UNLOCK";
             /** @description 작업 때 작업자 아이디 (정확히 같음) */
             actorLoginId?: string;
             /** @description 작업 때 대상 아이디 (정확히 같음) */
@@ -6229,7 +6260,7 @@ export interface components {
              * @description 작업 종류
              * @enum {string}
              */
-            actionType: "SUSPEND" | "SUSPENSION_CHANGE" | "SUSPENSION_RELEASE" | "ADMIN_DELETE" | "RESTORE" | "LOCK" | "UNLOCK";
+            actionType: "SUSPEND" | "SUSPENSION_CHANGE" | "SUSPENSION_RELEASE" | "ADMIN_DELETE" | "RESTORE" | "LOCK" | "UNLOCK" | "LOGIN_FAILURE_UNLOCK";
             /** @description 작업자 */
             actor: components["schemas"]["Actor"];
             /** @description 대상 계정 */
@@ -10251,6 +10282,48 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["PageResponseUserSuspensionHistoryResponse"];
                 };
+            };
+        };
+    };
+    loginFailure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LoginFailureResponse"];
+                };
+            };
+        };
+    };
+    releaseLoginFailure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

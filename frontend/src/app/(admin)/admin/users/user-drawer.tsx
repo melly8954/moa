@@ -30,6 +30,7 @@ import { type UserCreateInput, type UserEditInput, userCreateSchema, userEditSch
 import type { AdminUser } from "@/types/user-admin"
 import { ROLES, TemporaryPasswordPanel, useInvalidateUsers, useUserErrorText } from "./user-dialogs"
 import type { UserAction } from "./user-extras"
+import { UserLoginFailure } from "./user-login-failure"
 import { UserRoles, useGivenRoles } from "./user-roles"
 import { loginMethodText, passwordHint } from "./user-social"
 
@@ -255,6 +256,13 @@ export function UserDrawer({
                 onCheckedChange={() => onToggleLock()}
               />
             </SettingRow>
+            {/* moa 019 US7: 로그인 실패 잠금 (잠겼을 때만, specs/019-basic-signup FR-026) */}
+            <UserLoginFailure
+              userId={user.id}
+              loginId={user.loginId}
+              superAdmin={user.superAdmin}
+              disabled={protectedRow}
+            />
             <SettingRow label={t("password")} hint={passwordHint(user, t)}>
               <Button
                 size="sm"

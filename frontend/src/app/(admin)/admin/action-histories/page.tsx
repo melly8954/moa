@@ -45,6 +45,8 @@ const ACTION_TYPES: AdminActionType[] = [
   "RESTORE",
   "LOCK",
   "UNLOCK",
+  // moa 019 US7 (2026-12-27): 로그인 실패 잠금 풀기
+  "LOGIN_FAILURE_UNLOCK",
 ]
 const NONE = "-"
 
