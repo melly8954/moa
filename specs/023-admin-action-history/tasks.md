@@ -188,7 +188,7 @@ Phase 9: T047, T048, T049, T050
 
 ## 2026-12-27 더함: 탈퇴 신청·탈퇴 취소 (`018` US6·FR-032·FR-033)
 
-- [ ] T054 FR-001에 "탈퇴 신청"(`WITHDRAWAL_REQUEST`)·"탈퇴 취소"(`WITHDRAWAL_CANCEL`), 작업자가 본인인 기록, 머리 설명(FR-015)을 더한다. 작업은 `018` tasks Phase 12(T089~T097)가 한다
+- [X] T054 FR-001에 "탈퇴 신청"(`WITHDRAWAL_REQUEST`)·"탈퇴 취소"(`WITHDRAWAL_CANCEL`), 작업자가 본인인 기록, 머리 설명(FR-015)을 더한다. 작업은 `018` tasks Phase 12(T089~T097)가 한다
 
 ## Implementation Strategy
 
