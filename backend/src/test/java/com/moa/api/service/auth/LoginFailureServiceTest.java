@@ -12,12 +12,15 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationEventPublisher;
 
 import com.moa.api.entity.auth.LoginFailure;
+import com.moa.api.repository.reader.auth.LoginFailureReader;
 import com.moa.api.repository.writer.auth.LoginFailureWriter;
 import com.moa.api.service.auth.LoginFailureService.Attempt;
 import com.moa.common.exception.ErrorCode;
@@ -32,7 +35,9 @@ class LoginFailureServiceTest {
 	private static final String KEY = "kim_user";
 
 	private final LoginFailureWriter writer = mock(LoginFailureWriter.class);
-	private final LoginFailureService service = new LoginFailureService(writer, mock(ApplicationEventPublisher.class));
+	private final LoginFailureReader reader = mock(LoginFailureReader.class);
+	private final LoginFailureService service = new LoginFailureService(writer, mock(ApplicationEventPublisher.class),
+		reader);
 
 	@Test
 	@DisplayName("R6 실패 키는 앞뒤 공백을 지우고 소문자로, 50자까지다")
@@ -92,6 +97,57 @@ class LoginFailureServiceTest {
 		assertThat(lockedUntil).isNull();
 		verify(writer).delete(KEY);
 		verify(writer, never()).write(any(), anyInt(), any(), any());
+	}
+
+	@Test
+	@DisplayName("FR-026 잠금 상태: 잠겼으면 풀리는 시각, 기록 없음·안 잠김·시각 지남은 null이다 (US7-AC1·AC4·AC5)")
+	void lockedUntilOnlyWhileLocked() {
+		LocalDateTime now = LocalDateTime.now();
+		LoginFailure locked = row(now.plusMinutes(10));
+		LoginFailure notLocked = row(null);
+		LoginFailure expired = row(now.minusSeconds(1));
+
+		when(reader.findByLoginKey(KEY)).thenReturn(Optional.of(locked));
+		assertThat(service.lockedUntil(" Kim_User ", now)).isEqualTo(now.plusMinutes(10));
+		when(reader.findByLoginKey(KEY)).thenReturn(Optional.empty());
+		assertThat(service.lockedUntil(KEY, now)).isNull();
+		when(reader.findByLoginKey(KEY)).thenReturn(Optional.of(notLocked));
+		assertThat(service.lockedUntil(KEY, now)).isNull();
+		when(reader.findByLoginKey(KEY)).thenReturn(Optional.of(expired));
+		assertThat(service.lockedUntil(KEY, now)).isNull();
+	}
+
+	@Test
+	@DisplayName("FR-026 잠금 풀기: 잠겼으면 그 아이디의 기록을 지운다 (US7-AC2)")
+	void releaseDeletesLockedRow() {
+		LocalDateTime now = LocalDateTime.now();
+		LoginFailure locked = row(now.plusMinutes(10));
+		when(writer.lockExisting(KEY)).thenReturn(Optional.of(locked));
+
+		service.release("KIM_USER", now);
+
+		verify(writer).delete(KEY);
+	}
+
+	@Test
+	@DisplayName("FR-026 잠금 풀기: 기록 없음·안 잠김·시각 지남은 B509이고 지우지 않는다 (US7-AC4·AC5·AC6)")
+	void releaseRejectsWhenNotLocked() {
+		LocalDateTime now = LocalDateTime.now();
+		List<Optional<LoginFailure>> notLocked = List.of(Optional.empty(), Optional.of(row(null)),
+			Optional.of(row(now.minusSeconds(1))));
+		for (Optional<LoginFailure> found : notLocked) {
+			when(writer.lockExisting(KEY)).thenReturn(found);
+
+			assertThatThrownBy(() -> service.release(KEY, now)).isInstanceOfSatisfying(ServiceException.class,
+				ex -> assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.LOGIN_FAILURE_NOT_LOCKED));
+		}
+		verify(writer, never()).delete(any());
+	}
+
+	private static LoginFailure row(LocalDateTime lockedUntil) {
+		LoginFailure row = mock(LoginFailure.class);
+		when(row.getLockedUntil()).thenReturn(lockedUntil);
+		return row;
 	}
 
 	private void givenRow(int failedCount, LocalDateTime lockedUntil) {

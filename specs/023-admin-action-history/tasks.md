@@ -182,6 +182,10 @@ Phase 8: T037, T038, T039
 Phase 9: T047, T048, T049, T050
 ```
 
+## 2026-12-27 더함: 로그인 실패 잠금 풀기 (`019` US7·FR-026)
+
+- [ ] T053 FR-001에 "로그인 실패 잠금 풀기"(`LOGIN_FAILURE_UNLOCK`)를 더한다. 작업은 `019` tasks Phase 13(T077~T085)이 한다: enum·생성 메서드·`V24` COMMENT, 작업 이력 화면 선택지와 이름 문구
+
 ## Implementation Strategy
 
 1. Phase 1~2와 US1·US2로 기록이 정확히 남게 한다 (MVP: 제재 책임 추적)

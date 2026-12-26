@@ -100,6 +100,8 @@ VERIFIED도 새 코드 요청이면 REVOKED. 맞힌 뒤 30분이 지나면 쓸 �
 - 유니크 `uk_login_failure_login_key (login_key)`
 - 인덱스 `idx_login_failure_last_failed_at (last_failed_at)`: 정리기
 - 테이블 COMMENT `'로그인 실패 기록 (감사 열 없음: 성공하면 삭제, 1일 뒤 삭제)'`
+- 관리자 잠금 풀기(2026-12-27, FR-026)는 그 계정 아이디(`keyOf(loginId)`)의 행을 지운다. 구조·COMMENT는 바꾸지 않는다. 잠김 = `locked_until > now`
+- 작업 이력 종류 `LOGIN_FAILURE_UNLOCK`이 더해져 `tb_admin_action_history.action_type`의 COMMENT만 고친다(`V24__login_failure_unlock_action.sql`, 타입·NULL 그대로, 023 data-model)
 
 ## 파기 이력 대상 — `tb_purge_log.target` (COMMENT만)
 

@@ -25,6 +25,9 @@ public interface LoginFailureRepository extends JpaRepository<LoginFailure, Long
 		+ "values (:loginKey, 0, :now, null) on duplicate key update login_key = login_key", nativeQuery = true)
 	int ensure(@Param("loginKey") String loginKey, @Param("now") LocalDateTime now);
 
+	/** 관리자 화면의 잠금 상태 (FR-026). 잠그지 않는다 */
+	Optional<LoginFailure> findByLoginKey(String loginKey);
+
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select f from LoginFailure f where f.loginKey = :loginKey")
 	Optional<LoginFailure> findForUpdate(@Param("loginKey") String loginKey);

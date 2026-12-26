@@ -137,6 +137,7 @@ frontend/
 | haily (002 사용자 관리) | 코드 변경 없음. 관리자 잠금과 임시 잠금이 따로이고(FR-016) 관리자 계정에도 임시 잠금이 걸린다는 것만 알린다 | — | 알림만 |
 | jeonggi4007 (010, 본인) | `checkSignUp`이 점유 표를 본다, `signUp`이 소셜 연결 전에 점유를 넣는다, 가입 공용 부분을 `MemberSignupSupport`로 옮긴다. 010 US5(연결·해제)는 구현할 때 점유를 넣고 지운다 | `SocialAccountService.java` | 본인. 010 spec FR-014·배경 문구도 고친다 |
 | jeonggi4007 (018, 본인) | 파기 때 회원 이메일·이메일 점유·인증 코드 삭제 | `MemberPurgeRepository`·`MemberPurgeWriter`·`MemberPurgeService` | 본인 |
+| haily 공동 (002 사용자 관리, 2026-12-27 US7) | 로그인 실패 잠금 상태·풀기: 컨트롤러 메서드 2개, Application 필드 1개·메서드 2개, 드로어에 새 컴포넌트 한 줄, `ErrorCode` 한 줄(B509), `ko.json` 키, API 클라이언트 메서드 2개 | `ApiAdminUserController`, `UserAdminApplication`, `user-drawer.tsx`, `ErrorCode.java`, `ko.json`, `api/v1/user-admin` | 더하기만 (2026-12-27 사용자 승인). PR 설명에 파일별로 적는다 |
 
 ## 정한 것 (2026-11-28 사용자 결정)
 
@@ -146,6 +147,7 @@ frontend/
 | D2 | 임시 잠금과 관리자 잠금이 함께일 때 (research R7) | 임시 잠금 안내가 먼저. 비밀번호를 맞힌 뒤에 관리자 잠금 안내 | spec Edge Cases |
 | D3 | 재설정의 다른 기기 로그인 끊기 | 끊는다. FR-013의 "지금 비밀번호 변경과 같다"만 지웠다 | spec FR-013 |
 | D4 | 키트 비밀번호 변경 규칙을 019 규칙에 맞추는가 | 이번에는 맞추지 않는다 | 아래 "후속" |
+| D6 | 관리자 로그인 실패 잠금 풀기 (2026-12-27, 2026-12-20 팀 회의) | `UserAdminApplication`(user)이 auth의 `LoginFailureService`를 부른다(Application은 여러 도메인 Service를 조합한다, ArchitectureTest). `LoginFailureService`는 새 `LoginFailureReader`·기존 `LoginFailureWriter`만 쓰고 B509를 던진다. 최고 관리자 B001(화면은 단추 숨김), 자기 자신 허용, 잠기지 않음 B509·기록 없음 | spec US7·FR-015·FR-016·FR-026, contracts, data-model, 023 FR-001 |
 | D5 | 회원 이메일·소셜 이메일 동시 가입 (research R2) | 막는다. `GET_LOCK` 대신 이메일 점유 표 `tb_email_claim`(B, 2026-11-28 확정, 비교는 research R2). 백필 해시는 010 정규화 그대로, NFC 없음 | spec FR-021·Key Entities, `docs/privacy.md` 점유 줄, data-model, research R2·R9·R13 |
 
 ## 한계와 후속

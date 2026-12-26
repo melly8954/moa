@@ -46,6 +46,12 @@ public record AdminActionRecord(AdminActionType type, AccountSnapshot actor, Acc
 		return new AdminActionRecord(AdminActionType.UNLOCK, actor, target, null, AdminActionDetails.NONE);
 	}
 
+	/** 로그인 실패 잠금 풀기 (specs/019-basic-signup FR-026). 사유·세부 없음 */
+	public static AdminActionRecord loginFailureUnlock(AccountSnapshot actor, AccountSnapshot target) {
+		return new AdminActionRecord(AdminActionType.LOGIN_FAILURE_UNLOCK, actor, target, null,
+			AdminActionDetails.NONE);
+	}
+
 	@Override
 	public String toString() {
 		return "AdminActionRecord[type=" + type + ", actorId=" + actor.userId() + ", targetId=" + target.userId()

@@ -11,6 +11,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import com.moa.api.entity.auth.LoginFailure;
+import com.moa.api.repository.reader.auth.LoginFailureReader;
 import com.moa.api.repository.writer.auth.LoginFailureWriter;
 import com.moa.common.exception.ErrorCode;
 import com.moa.common.exception.ServiceException;
@@ -49,6 +50,8 @@ public class LoginFailureService {
 
 	private final LoginFailureWriter loginFailureWriter;
 	private final ApplicationEventPublisher eventPublisher;
+	// 2026-12-27: 관리자 화면의 잠금 상태 (FR-026)
+	private final LoginFailureReader loginFailureReader;
 
 	/**
 	 * 이 시도를 센 결과.
@@ -134,6 +137,35 @@ public class LoginFailureService {
 	/** 비밀번호를 맞혔거나 재설정으로 비밀번호를 바꿨다. 실패 횟수와 임시 잠금을 푼다 (R7 순서 3, FR-016) */
 	public void clear(String loginId) {
 		loginFailureWriter.delete(keyOf(loginId));
+	}
+
+	/**
+	 * 관리자 화면의 잠금 상태 (FR-026, 2026-12-27). 그 아이디가 지금 잠겼으면 풀리는 시각, 아니면 null이다.
+	 * 기록이 없거나, 몇 번 틀렸지만 잠기지 않았거나, 풀리는 시각이 지났으면 잠기지 않은 것이다 (US7-AC4·AC5)
+	 */
+	public @Nullable LocalDateTime lockedUntil(String loginId, LocalDateTime now) {
+		return loginFailureReader.findByLoginKey(keyOf(loginId))
+			.map(LoginFailure::getLockedUntil)
+			.filter(until -> until.isAfter(now))
+			.orElse(null);
+	}
+
+	/**
+	 * 관리자가 로그인 실패 잠금을 푼다 (FR-026, 2026-12-27). 행을 잠가 읽고, 잠겼으면 지운다(실패 횟수 0).
+	 * 잠기지 않았으면 아무것도 바꾸지 않는다. 동시에 두 번 풀면 뒤의 것은 행이 없어 B509다
+	 *
+	 * @throws ServiceException 잠기지 않았으면 B509
+	 */
+	public void release(String loginId, LocalDateTime now) {
+		String key = keyOf(loginId);
+		boolean locked = loginFailureWriter.lockExisting(key)
+			.map(LoginFailure::getLockedUntil)
+			.filter(until -> until.isAfter(now))
+			.isPresent();
+		if (!locked) {
+			throw new ServiceException(ErrorCode.LOGIN_FAILURE_NOT_LOCKED);
+		}
+		loginFailureWriter.delete(key);
 	}
 
 	/** 정리기 (FR-021, research R11): 마지막 시도 뒤 1일 지난 실패 기록을 지운다. 지운 건수 */

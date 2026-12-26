@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.BiFunction;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
@@ -23,6 +24,7 @@ import com.moa.api.dto.user.SuspensionDto;
 import com.moa.api.dto.user.UserAdminDto;
 import com.moa.api.dto.user.UserAdminRowDto;
 import com.moa.api.service.actionhistory.AdminActionHistoryService;
+import com.moa.api.service.auth.LoginFailureService;
 import com.moa.api.service.role.AccessRoleService;
 import com.moa.api.service.role.RoleUserService;
 import com.moa.api.service.user.AccountSnapshotService;
@@ -66,6 +68,8 @@ public class UserAdminApplication {
 	// moa 023: 관리자 작업 이력 (specs/023-admin-action-history FR-001). 작업과 같은 트랜잭션에서 남긴다
 	private final AdminActionHistoryService adminActionHistoryService;
 	private final AccountSnapshotService accountSnapshotService;
+	// moa 019 US7: 로그인 실패 잠금 상태·풀기 (specs/019-basic-signup FR-026, 2026-12-27)
+	private final LoginFailureService loginFailureService;
 
 	@Transactional(readOnly = true)
 	public Page<UserAdminRowDto> search(AuthPrincipal actor, String keyword, Role role, Boolean locked,
@@ -136,6 +140,25 @@ public class UserAdminApplication {
 		if (wasLocked) {
 			recordAction(actor, id, AdminActionRecord::unlock);
 		}
+	}
+
+	/** moa 019 US7: 로그인 실패로 잠겼으면 풀리는 시각, 아니면 null (FR-026). 없는 계정 R001. 읽기만이라 다루기 범위는 보지 않는다 */
+	@Transactional(readOnly = true)
+	public @Nullable LocalDateTime loginFailureLockedUntil(Long id) {
+		return loginFailureService.lockedUntil(userAdminService.get(id).loginId(), LocalDateTime.now());
+	}
+
+	/**
+	 * moa 019 US7: 로그인 실패 잠금을 푼다 (FR-026, 2026-12-27). 권한·막는 계정은 {@link #unlock}과 같다(자기 자신은 막지 않는다).
+	 * 잠기지 않았으면 B509로 아무것도 바꾸지 않고, 풀었으면 같은 트랜잭션에서 작업 이력을 남긴다 (023 FR-001·FR-004)
+	 */
+	@Transactional
+	public void releaseLoginFailure(AuthPrincipal actor, Long id) {
+		userAdminService.lockRows(List.of(id));
+		requireManageable(actor, id);
+		requireNotSuperAdmin(id);
+		loginFailureService.release(userAdminService.get(id).loginId(), LocalDateTime.now());
+		recordAction(actor, id, AdminActionRecord::loginFailureUnlock);
 	}
 
 	@Transactional

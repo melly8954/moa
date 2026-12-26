@@ -245,6 +245,20 @@ description: "기본 회원가입·로그인 (basic-signup) 작업 목록"
 
 ---
 
+## Phase 13: 관리자 로그인 실패 잠금 풀기 (2026-12-27, 2026-12-20 팀 회의, US7·FR-026)
+
+**Purpose**: 사용자 관리 드로어에서 로그인 실패 잠금을 보고 바로 푼다. 023 작업 이력에 새 종류로 남긴다. 브랜치 `feat/019-login-unlock`. haily 공동 파일은 더하기만 한다 (plan "다른 담당 코드")
+
+- [X] T077 [US7] 스펙 제자리 수정: spec.md(Clarifications 2026-12-27, US4-AC9, US7, FR-015·FR-016·FR-017·FR-026, Edge Cases, 영향 목록), contracts/auth-api.md(관리자 API, B509), contracts/screens.md(드로어), data-model.md, plan.md(D6, 다른 담당 코드), 023 spec FR-001·FR-004·SC-001·data-model·contracts, specs/README.md 019 줄
+- [X] T078 [US7] 백엔드 auth: `LoginFailureRepository.findByLoginKey`, 새 `repository/reader/auth/LoginFailureReader`, `LoginFailureService.lockedUntil(loginId, now)`(잠김이면 시각, 아니면 null)·`release(loginId, now)`(행을 잠가 읽고 잠기지 않았으면 B509, 잠겼으면 지움). `ErrorCode.LOGIN_FAILURE_NOT_LOCKED`(B509, 409) 한 줄
+- [X] T079 [US7] 백엔드 023: `AdminActionType.LOGIN_FAILURE_UNLOCK`, `AdminActionRecord.loginFailureUnlock`, `V24__login_failure_unlock_action.sql`(action_type COMMENT만)
+- [X] T080 [US7] 백엔드 user(더하기만): `UserAdminApplication.loginFailureOf`(readOnly, 없으면 R001)·`releaseLoginFailure`(`lockRows` → `requireManageable` → `requireNotSuperAdmin` → `release` → 작업 이력), `ApiAdminUserController` `GET`·`DELETE /{id}/login-failure`, 응답 `LoginFailureResponse(lockedUntil)`
+- [X] T081 [US7] 프론트: `npm run gen:api`, `api/v1/user-admin` 메서드 2개, 새 `admin/users/user-login-failure.tsx`(상태 줄·단추·확인 창·B509), `user-drawer.tsx`에 한 줄, `ko.json` `userAdmin.loginFailure.*`·`adminActionHistory.actionTypes.LOGIN_FAILURE_UNLOCK`·`errors.B509`, 작업 이력 화면 `ACTION_TYPES`에 한 값
+- [X] T082 [P] [US7] BT/api/LoginFailureUnlockAcceptanceTest.java(`@Tag("db")`): US7-AC1~AC9 하나씩(AC1·AC4·AC5는 GET, AC6은 두 번 풀기). dbTest는 PR CI
+- [X] T083 [P] [US7] BT/service/auth/LoginFailureServiceTest.java에 `lockedUntil`·`release` 단위 테스트를 더한다(기존 단언은 그대로)
+- [X] T084 [P] [US7] 프론트 단위 테스트 tests/unit/user-login-failure.dom.test.tsx: US7-AC1(줄·시각), AC2(확인 창 문구·호출), AC4(줄 없음), AC6(B509 안내·다시 읽기), AC7(단추 없음), AC8(단추 꺼짐)
+- [X] T085 `.\gradlew.bat build`(ArchitectureTest 포함), frontend `npm run check`
+
 ## Dependencies & Execution Order
 
 - Phase 1 → Phase 2 → (Phase 3 US1 → Phase 4 US2) ∥ Phase 5 US3 ∥ Phase 6 US4 → Phase 7 US5 → Phase 8 US6 → Phase 9 → Phase 10 → Phase 11

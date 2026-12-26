@@ -1,6 +1,7 @@
 package com.moa.api.repository.writer.auth;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 
 import org.springframework.stereotype.Component;
 
@@ -22,6 +23,11 @@ public class LoginFailureWriter {
 	public LoginFailure lock(String loginKey, LocalDateTime now) {
 		repository.ensure(loginKey, now);
 		return repository.findForUpdate(loginKey).orElseThrow();
+	}
+
+	/** 있는 행만 잠가 읽는다(만들지 않는다). 관리자 잠금 풀기(FR-026)가 동시에 두 번 풀리지 않게 한다 */
+	public Optional<LoginFailure> lockExisting(String loginKey) {
+		return repository.findForUpdate(loginKey);
 	}
 
 	public void write(String loginKey, int count, LocalDateTime now, LocalDateTime lockedUntil) {
