@@ -53,7 +53,8 @@ function PartyView({ party }: { party: PartyDetail }) {
           )
         }
       />
-      <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
+      {/* 본문 열(600px) 안이라 멤버와 채팅을 한 열로 쌓는다. 두 열로 나누면 멤버 칸이 100px도 안 남는다 */}
+      <div className="grid min-w-0 gap-6">
         <div className="flex min-w-0 flex-col gap-6">
           <MemberList party={party} action={host ? (m) => <KickButton party={party} member={m} /> : undefined} />
           {host && party.joinPolicy === "APPROVAL" && <JoinRequests party={party} />}

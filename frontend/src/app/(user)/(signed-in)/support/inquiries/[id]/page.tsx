@@ -82,10 +82,7 @@ export default function InquiryPage() {
               <p className="text-sm break-words whitespace-pre-wrap">{data.content}</p>
               <ImageThumbnails urls={data.imageUrls} />
               {data.answer ? (
-                <section
-                  className="flex flex-col gap-2 rounded-lg border bg-muted/40 p-4"
-                  aria-labelledby="answer-title"
-                >
+                <section className="flex flex-col gap-2 rounded-xl border bg-card p-5" aria-labelledby="answer-title">
                   <h2 id="answer-title" className="flex flex-wrap items-baseline gap-2 text-sm font-bold">
                     {t("answerFrom")}
                     {data.answeredAt && (

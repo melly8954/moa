@@ -25,14 +25,14 @@ export function MemberList({
       {party.positionEnabled && party.positions.length > 0 && (
         <div className="flex flex-col gap-1">
           <h3 className="text-sm text-muted-foreground">{t("vacancies")}</h3>
-          <ul className="flex flex-wrap gap-2 text-sm">
+          <ul className="flex flex-wrap gap-2 text-xs font-medium">
             {party.positions.map((p) => (
               <li
                 key={p.positionCode}
                 className={
                   p.filled < p.slots
-                    ? "rounded-sm border px-2 py-1"
-                    : "rounded-sm border px-2 py-1 text-muted-foreground"
+                    ? "rounded-full bg-wood px-2.5 py-0.5 text-wood-foreground"
+                    : "rounded-full bg-muted px-2.5 py-0.5 text-muted-foreground"
                 }
               >
                 <CodeName groupCode={positionGroup} code={p.positionCode} />{" "}
@@ -42,7 +42,7 @@ export function MemberList({
           </ul>
         </div>
       )}
-      <ul className="flex flex-col divide-y rounded-lg border">
+      <ul className="flex flex-col divide-y overflow-hidden rounded-xl border bg-card">
         {party.members.map((m) => (
           <li key={m.userId} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
             <span className="flex min-w-0 items-center gap-1 font-medium">

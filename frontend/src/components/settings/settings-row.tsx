@@ -31,7 +31,8 @@ export function SettingsSection({
       </div>
       <ul
         className={cn(
-          "flex flex-col divide-y rounded-lg border",
+          "flex flex-col divide-y rounded-lg border in-data-[ui=moa]:overflow-hidden in-data-[ui=moa]:rounded-xl",
+          !danger && "in-data-[ui=moa]:bg-card",
           danger && "divide-destructive/30 border-destructive/50 bg-destructive/5",
         )}
       >

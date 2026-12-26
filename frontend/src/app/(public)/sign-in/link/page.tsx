@@ -181,7 +181,7 @@ export default function SocialLinkPage() {
                   </AlertDescription>
                 </Alert>
               )}
-              <section aria-labelledby="code-link-notice" className="rounded-lg border p-4 text-sm">
+              <section aria-labelledby="code-link-notice" className="rounded-xl border bg-card p-5 text-sm">
                 <p id="code-link-notice" className="[overflow-wrap:anywhere] break-keep">
                   {pending.data.tag
                     ? t("code.notice", { nickname: pending.data.nickname ?? "", tag: pending.data.tag, provider })

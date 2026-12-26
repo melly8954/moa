@@ -6,6 +6,7 @@ import { HomePage } from "@/components/home/home-page"
 import { Landing } from "@/components/landing/landing"
 import { ADMIN_HOME } from "@/components/shell/landing"
 import { UserFrame } from "@/components/shell/user-frame"
+import { publicMetadata, siteUrl } from "@/lib/seo"
 import { SITE } from "@/lib/site"
 import { readSessionHint } from "@/lib/session-hint"
 import { ThemeArea } from "@/providers/theme-area"
@@ -20,11 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
     return { title: t("title"), robots: { index: false, follow: false } }
   }
   const t = await getTranslations("landing.meta")
-  return {
-    title: { absolute: SITE.name },
-    description: t("description"),
-    openGraph: { title: SITE.name, description: t("description") },
-  }
+  return publicMetadata("/", { description: t("description") })
 }
 
 export default async function RootPage() {
@@ -41,6 +38,18 @@ export default async function RootPage() {
   }
   return (
     <ThemeArea area="moa">
+      {/* 구조화 데이터 (FR-028). 값은 우리 설정에서만 오고 사용자 입력이 없다 */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            name: SITE.name,
+            url: siteUrl().href,
+          }),
+        }}
+      />
       <Landing />
     </ThemeArea>
   )

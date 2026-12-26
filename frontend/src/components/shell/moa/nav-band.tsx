@@ -56,14 +56,14 @@ export function NavContent({
   )
 }
 
-// 표지 moa. 영문 표시 글꼴, 첫 화면으로 간다
+// 표지 moa. 첫 화면으로 간다
 export function NavBrand({ compact = false, onNavigate }: { compact?: boolean; onNavigate?: () => void }) {
   return (
     <Link
       href="/"
       onClick={onNavigate}
       className={cn(
-        "flex h-12 shrink-0 items-center rounded-lg px-3 font-display text-xl font-bold",
+        "flex h-12 shrink-0 items-center rounded-lg px-3 text-xl font-extrabold tracking-tight",
         compact && "justify-center px-0 lg:justify-start lg:px-3",
       )}
     >
@@ -72,7 +72,7 @@ export function NavBrand({ compact = false, onNavigate }: { compact?: boolean; o
   )
 }
 
-// 메뉴 한 줄. 지금 화면이면 굵은 글자와 굵은 선 아이콘, aria-current. 바탕색으로 고름을 나타내지 않는다
+// 메뉴 한 줄. 지금 화면이면 옅은 바탕·굵은 글자·초록 아이콘과 aria-current (design-system.md 4.3절)
 //   잠긴 메뉴(권한 없음)는 흐리게 자물쇠와 함께, 누르면 토스트만 (001 FR-002, SidebarShell과 같다)
 function NavLink({ item, compact, onNavigate }: { item: MenuItem; compact: boolean; onNavigate?: () => void }) {
   const t = useTranslations("shell")
@@ -88,18 +88,18 @@ function NavLink({ item, compact, onNavigate }: { item: MenuItem; compact: boole
   const name = extra ? `${item.label}, ${extra}` : item.label
   const className = cn(
     "relative flex h-12 w-full items-center gap-4 rounded-lg px-3 text-base hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-    current && "font-bold",
+    current && "bg-sidebar-accent font-semibold",
     item.locked && "text-muted-foreground",
-    compact && "justify-center px-0 lg:justify-start lg:px-3",
+    compact && "justify-center rounded-xl px-0 lg:justify-start lg:rounded-lg lg:px-3",
   )
   const body = (
     <>
-      <span className="relative shrink-0">
+      <span className={cn("relative shrink-0", current && "text-primary")}>
         {item.icon && <item.icon aria-hidden className="size-6" strokeWidth={current ? 2.5 : 2} />}
         {item.count ? (
           <CountBadge count={item.count} className="absolute -top-1.5 -right-2.5" />
         ) : (
-          item.badge && <i aria-hidden className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-signal-strong" />
+          item.badge && <i aria-hidden className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-primary" />
         )}
       </span>
       <span className={cn("min-w-0 flex-1 truncate text-left", compact && "sr-only lg:not-sr-only")}>{item.label}</span>
@@ -139,7 +139,7 @@ export function CountBadge({ count, className }: { count: number; className?: st
     <span
       aria-hidden
       className={cn(
-        "min-w-4 rounded-sm bg-signal px-1 text-center font-mono text-xs leading-4 font-medium text-signal-foreground",
+        "h-5 min-w-5 rounded-full bg-primary px-1.5 text-center text-xs leading-5 font-semibold text-primary-foreground tabular-nums",
         className,
       )}
     >

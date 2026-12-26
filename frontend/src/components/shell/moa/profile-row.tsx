@@ -44,7 +44,7 @@ export function ProfileRow({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         className={cn(
-          "flex w-full items-center gap-3 rounded-lg px-3 text-left hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+          "flex w-full items-center gap-3 rounded-xl px-3 text-left hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
           !avatarOnly && "h-16",
           compact && "justify-center px-0 lg:justify-start lg:px-3",
           avatarOnly && "size-10 justify-center px-0",
@@ -54,7 +54,7 @@ export function ProfileRow({
         <AvatarImage avatar={me?.avatar} className={avatarOnly ? "size-8" : "size-10"} />
         <span className={cn("flex min-w-0 flex-1 flex-col", label)}>
           <span className="truncate text-sm font-bold">{name}</span>
-          {tag && <span className="truncate font-mono text-meta text-muted-foreground">{tag}</span>}
+          {tag && <span className="truncate text-meta text-muted-foreground">{tag}</span>}
         </span>
       </PopoverTrigger>
       <PopoverContent
@@ -67,7 +67,7 @@ export function ProfileRow({
           <AvatarImage avatar={me?.avatar} className="size-14" />
           <div className="flex min-w-0 flex-col">
             <span className="truncate text-base font-bold">{name}</span>
-            {tag && <span className="truncate font-mono text-meta text-muted-foreground">{tag}</span>}
+            {tag && <span className="truncate text-meta text-muted-foreground">{tag}</span>}
           </div>
         </div>
         {me?.mypageAllowed && (

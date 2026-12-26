@@ -12,9 +12,10 @@ import org.jspecify.annotations.Nullable;
 public final class MarketingRequests {
 
 	/**
-	 * 연결 주소: 내부 주소(/로 시작하되 //로 시작하지 않음)나 http·https 주소. 빈칸은 받지 않는다(비우려면 보내지 않는다)
+	 * 연결 주소: 내부 주소(/로 시작하되 //나 /\로 시작하지 않음)나 http·https 주소.
+	 * 브라우저가 \를 /로 읽어 둘 다 다른 사이트로 간다. 빈칸은 받지 않는다(비우려면 보내지 않는다)
 	 */
-	public static final String LINK_URL_PATTERN = "^(/(?!/)\\S*|https?://\\S+)$";
+	public static final String LINK_URL_PATTERN = "^(/(?![/\\\\])\\S*|https?://\\S+)$";
 
 	public static final String LINK_URL_MESSAGE = "연결 주소는 /로 시작하는 내부 주소나 http·https 주소여야 합니다.";
 

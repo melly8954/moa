@@ -52,7 +52,7 @@ export function SuspensionBanner() {
   return (
     <div
       role="status"
-      className="mb-4 flex flex-col gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm"
+      className="mb-4 flex flex-col gap-2 rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <Ban aria-hidden className="size-4 shrink-0 text-destructive-strong" />

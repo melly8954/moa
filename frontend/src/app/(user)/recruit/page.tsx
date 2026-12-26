@@ -84,7 +84,7 @@ export default function RecruitPage() {
     <div className="flex flex-col gap-(--page-gap)">
       <PageHeader title={t("title")} description={t("description")} actions={createButton} />
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start">
         <form onSubmit={submitInvite} className="flex items-end gap-2">
           <Field>
             <FieldLabel htmlFor="recruit-invite-code">{t("inviteCode")}</FieldLabel>
@@ -97,10 +97,10 @@ export default function RecruitPage() {
               autoCapitalize="characters"
               spellCheck={false}
               maxLength={20}
-              className="font-mono"
+              className="font-mono placeholder:font-sans"
             />
           </Field>
-          <Button type="submit" variant="outline" disabled={!inviteCode.trim()}>
+          <Button type="submit" variant="outline" className="h-10" disabled={!inviteCode.trim()}>
             {t("enterInvite")}
           </Button>
         </form>
@@ -161,7 +161,7 @@ export default function RecruitPage() {
             )
           return (
             <>
-              <div className="rounded-lg border">
+              <div className="overflow-hidden rounded-xl border bg-card">
                 <PartyRowHeader />
                 <ul className="divide-y">
                   {items.map((party) => (

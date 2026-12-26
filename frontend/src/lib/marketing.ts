@@ -5,9 +5,9 @@ import type { ExposureStatusFilter } from "@/types/marketing"
 
 export const LINK_URL_MAX = 500
 
-// 연결 주소: 비우거나, /로 시작하되 //로 시작하지 않거나(다른 사이트로 가는 주소), http://·https://로 시작. 빈칸 없이
+// 연결 주소: 비우거나, /로 시작하되 //나 /\로 시작하지 않거나(브라우저가 \를 /로 읽어 다른 사이트로 간다), http://·https://로 시작. 빈칸 없이
 //   서버 MarketingRequests.LINK_URL_PATTERN과 같다
-const LINK_URL = /^(\/(?!\/)\S*|https?:\/\/\S+)$/
+const LINK_URL = /^(\/(?![/\\])\S*|https?:\/\/\S+)$/
 
 export function isAllowedLinkUrl(value: string): boolean {
   if (value === "") return true

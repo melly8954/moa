@@ -1,10 +1,13 @@
 "use client"
 
-import { Crown, Users } from "lucide-react"
+import { Crown } from "lucide-react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { CodeName } from "@/components/code/code-select"
+import { Seats, type SeatLabel } from "@/components/party/seats"
 import { Badge } from "@/components/ui/badge"
+import { useCodes } from "@/lib/codes"
+import { cn } from "@/lib/utils"
 import { modeGroupOf, positionGroupOf, tierGroupOf } from "@/lib/schemas/party"
 import type { JoinPolicy, OpenPosition, PartySummary } from "@/types/party"
 
@@ -12,7 +15,11 @@ import type { JoinPolicy, OpenPosition, PartySummary } from "@/types/party"
 
 export function JoinPolicyBadge({ policy }: { policy: JoinPolicy }) {
   const t = useTranslations("party.policy")
-  return <Badge variant={policy === "OPEN" ? "default" : "secondary"}>{t(policy)}</Badge>
+  return (
+    <Badge variant="secondary" className={cn(policy === "OPEN" && "bg-primary-soft text-primary-soft-foreground")}>
+      {t(policy)}
+    </Badge>
+  )
 }
 
 // 게임 · 모드
@@ -81,10 +88,10 @@ export function OpenPositionsText({ gameCode, positions }: { gameCode: string; p
 
 // 모집 페이지 목록 줄. 누르면 파티 화면이 열린다 (spec.md 화면 "모집 페이지". moa 020: 표처럼 칸을 맞춘 한 줄)
 //   xl(1280px) 이상: 게임·모드 | 제목 | 조건(빈 포지션·티어) | 방식 | 인원 | 방장 칸을 PartyRowHeader와 같은 틀로 맞춘다
-//   그보다 좁으면 세 줄(게임·방식·인원 / 제목 / 조건·방장). 긴 글은 말줄임으로 자른다
+//   그보다 좁으면 네 줄(게임·방식 / 제목 / 자리 / 조건·방장). 긴 글은 말줄임으로 자른다
 //   같은 요소를 xl에서 contents로 풀고 order로 칸 순서를 정한다(마크업 한 벌)
 export const PARTY_ROW_GRID =
-  "xl:grid xl:grid-cols-[10rem_minmax(0,1fr)_minmax(0,13rem)_3.5rem_3rem_7rem] xl:items-center xl:gap-4"
+  "xl:grid xl:grid-cols-[9rem_minmax(0,1fr)_minmax(0,10rem)_3.5rem_13.5rem_6rem] xl:items-center xl:gap-4"
 
 export function PartyRowHeader() {
   const t = useTranslations("party.recruit.columns")
@@ -103,6 +110,21 @@ export function PartyRowHeader() {
   )
 }
 
+// 목록 응답에는 누가 어느 포지션인지가 없다. 찬 자리는 사람 아이콘, 빈 자리는 빈 포지션의 첫 글자로 그린다
+//   포지션을 쓰지 않는 파티(또는 빈 포지션 합이 남은 자리보다 적을 때)의 나머지 빈 자리는 글자 없이 둔다
+function PartySeats({ party, className }: { party: PartySummary; className?: string }) {
+  const codes = useCodes(positionGroupOf(party.gameCode), { includeDisabled: true }).data
+  const left = Math.max(party.capacity - party.memberCount, 0)
+  const open: SeatLabel[] = party.openPositions
+    .flatMap((p) => {
+      const name = codes?.find((c) => c.code === p.positionCode)?.name
+      return Array<SeatLabel>(p.remaining).fill(name ? ([...name][0] ?? null) : null)
+    })
+    .slice(0, left)
+  while (open.length < left) open.push(null)
+  return <Seats filled={Array<SeatLabel>(party.memberCount).fill(null)} open={open} className={className} />
+}
+
 export function PartyRow({ party }: { party: PartySummary }) {
   const t = useTranslations("party.card")
   const hasPositions = party.openPositions.some((p) => p.remaining > 0)
@@ -110,7 +132,7 @@ export function PartyRow({ party }: { party: PartySummary }) {
   return (
     <Link
       href={`/parties/${party.id}`}
-      className={`flex flex-col gap-1 px-4 py-3 outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset ${PARTY_ROW_GRID}`}
+      className={`flex flex-col gap-1.5 px-4 py-3.5 outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset ${PARTY_ROW_GRID}`}
     >
       <div className="flex min-w-0 items-center gap-2 xl:contents">
         <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground xl:order-1 xl:text-sm">
@@ -119,13 +141,9 @@ export function PartyRow({ party }: { party: PartySummary }) {
         <span className="shrink-0 xl:order-4">
           <JoinPolicyBadge policy={party.joinPolicy} />
         </span>
-        <span className="flex shrink-0 items-center gap-1 font-mono text-sm xl:order-5">
-          <Users className="size-4 xl:hidden" aria-hidden />
-          <span className="sr-only">{t("members")}</span>
-          {party.memberCount}/{party.capacity}
-        </span>
       </div>
       <span className="truncate font-medium xl:order-2">{party.title}</span>
+      <PartySeats party={party} className="xl:order-5" />
       <div className="flex min-w-0 items-center gap-3 text-xs text-muted-foreground xl:contents xl:text-sm">
         <span className="min-w-0 flex-1 truncate xl:order-3">
           {hasPositions && <OpenPositionsText gameCode={party.gameCode} positions={party.openPositions} />}
