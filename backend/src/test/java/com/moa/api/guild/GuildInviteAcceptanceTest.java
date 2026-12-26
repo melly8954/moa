@@ -133,7 +133,7 @@ class GuildInviteAcceptanceTest extends AcceptanceTest {
 	}
 
 	@Test
-	@DisplayName("US4-AC7 7일이 지났거나 해산한 길드의 초대는 받은 초대에 없고 수락하면 409 B609다")
+	@DisplayName("US4-AC7 7일이 지났거나 해산한 길드의 초대는 받은 초대에 없고 수락하면 404 B609다")
 	void expiredOrDisbanded() {
 		long expiredGuild = steps.guild(OWNER, "오래된 초대", "INVITE_ONLY");
 		long expired = steps.invitationId(expiredGuild, OWNER, INVITEE);
@@ -144,8 +144,8 @@ class GuildInviteAcceptanceTest extends AcceptanceTest {
 		assertThat(steps.delete(OTHER, GUILDS + "/" + disbandedGuild)).hasStatus(204);
 
 		assertThat(steps.get(INVITEE, GUILDS + "/me")).bodyJson().extractingPath("$.invitations").asArray().isEmpty();
-		assertCode(accept(INVITEE, expired), 409, "B609");
-		assertCode(accept(INVITEE, disbanded), 409, "B609");
+		assertCode(accept(INVITEE, expired), 404, "B609");
+		assertCode(accept(INVITEE, disbanded), 404, "B609");
 		assertThat(steps.role(expiredGuild, INVITEE)).isNull();
 	}
 

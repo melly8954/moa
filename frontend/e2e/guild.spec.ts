@@ -406,6 +406,9 @@ test("US4-AC1·US4-AC2 길드장이 초대 전용 길드에 회원을 초대하�
   await invite.getByRole("button", { name: "초대", exact: true }).click()
   await expect(page.getByText("회원모아님을 초대했어요.")).toBeVisible()
   expect(backend.sent.get("POST /1/invitations")).toEqual({ userId: GUEST.id })
+  // 초대 창은 여러 명을 이어서 초대하도록 열린 채 남는다. 닫아야 뒤 화면(길드원 목록)을 읽을 수 있다
+  await page.keyboard.press("Escape")
+  await expect(invite).toBeHidden()
 
   // 2. 초대받은 회원은 길드 찾기에서 그 길드를 볼 수 없고, 내 길드의 받은 초대에서 수락한다 (US4-AC2)
   const guest = await openAs(browser, baseURL, backend, GUEST)

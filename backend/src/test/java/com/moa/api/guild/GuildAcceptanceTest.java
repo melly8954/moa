@@ -326,7 +326,7 @@ class GuildAcceptanceTest extends AcceptanceTest {
 		assertThat(steps.notifications(OTHER, "GUILD_DISBANDED")).isOne();
 		assertThat(steps.notifications(OWNER, "GUILD_DISBANDED")).isZero();
 		assertThat(steps.get(FOURTH, GUILDS + "/me")).bodyJson().extractingPath("$.invitations").asArray().isEmpty();
-		assertCode(steps.post(FOURTH, GUILDS + "/invitations/" + invitation + "/accept", "{}"), 409, "B609");
+		assertCode(steps.post(FOURTH, GUILDS + "/invitations/" + invitation + "/accept", "{}"), 404, "B609");
 	}
 
 	@Test
