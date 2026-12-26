@@ -68,7 +68,34 @@
     "B508": "이미 쓰는 아이디예요.",
     "B401": "복구할 수 없는 계정이에요.",
     "NETWORK": "서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
-    "fallback": "요청을 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요."
+    "fallback": "요청을 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
+    "B114": "이미 이 파티의 멤버이거나 초대를 받은 회원이에요.",
+    "A601": "길드장만 할 수 있어요.",
+    "A602": "길드장이나 운영진만 할 수 있어요.",
+    "A603": "길드원만 할 수 있어요.",
+    "A604": "관리자 계정은 길드를 쓸 수 없어요.",
+    "A605": "그 길드원에게는 할 수 없어요.",
+    "A701": "관리자 계정은 숏폼을 올리거나 좋아요를 누를 수 없어요.",
+    "A702": "내 숏폼만 고치거나 지울 수 있어요.",
+    "B601": "이미 쓰고 있는 길드 이름이에요.",
+    "B602": "길드원이 가득 찼어요.",
+    "B603": "더 이상 길드에 들어가거나 만들 수 없어요. 속한 길드 수를 줄여 주세요.",
+    "B604": "이미 이 길드의 길드원이에요.",
+    "B605": "이 길드에서 내보내져 들어갈 수 없어요.",
+    "B606": "이 참가 방식으로는 들어갈 수 없어요.",
+    "B607": "이미 대기 중인 신청이 있어요.",
+    "B608": "거절된 길드에는 내일 다시 신청할 수 있어요.",
+    "B609": "유효하지 않은 초대예요.",
+    "B610": "이미 이 길드의 길드원이거나 초대를 받은 회원이에요.",
+    "B611": "다른 길드원이 있으면 길드장은 나갈 수 없어요. 길드장을 넘기거나 해산해 주세요.",
+    "B612": "채널을 더 만들 수 없어요.",
+    "B613": "이미 있는 채널 이름이에요.",
+    "B614": "마지막 채널은 지울 수 없어요.",
+    "B616": "자기 자신에게는 할 수 없어요.",
+    "B701": "MP4·MOV·WebM 영상만 올릴 수 있어요.",
+    "B702": "영상 길이는 3~60초여야 해요.",
+    "B703": "영상은 200MB까지 올릴 수 있어요.",
+    "B704": "오늘은 더 올릴 수 없어요. 하루에 10개까지 올릴 수 있어요."
   },
   "errorPage": {
     "title": "화면을 보여 주지 못했어요",
@@ -458,8 +485,11 @@
   },
   "home": {
     "title": "홈",
-    "description": "화면은 src/app/(user)/<경로>/page.tsx에 만들고, 메뉴는 src/components/shell/menu.ts에 더한다. 관리 화면은 src/app/(admin)/admin/에 두고 메뉴 관리로 더한다.",
-    "body": "로그인했다."
+    "feed": "숏폼 피드",
+    "explore": "탐색",
+    "myShorts": "내 숏폼",
+    "upload": "올리기",
+    "empty": "아직 올라온 숏폼이 없어요."
   },
   "datePicker": {
     "open": "날짜 고르기",
@@ -696,7 +726,9 @@
       "package": "상자",
       "cart": "장바구니",
       "megaphone": "공지",
-      "briefcase": "업무"
+      "briefcase": "업무",
+      "castle": "성",
+      "compass": "나침반"
     },
     "iconKeywords": {
       "home": "집 처음 메인",
@@ -715,7 +747,9 @@
       "package": "패키지 상품 게임",
       "cart": "쇼핑 주문 구매",
       "megaphone": "확성기 알림 소식",
-      "briefcase": "가방 운영 일"
+      "briefcase": "가방 운영 일",
+      "castle": "길드 모임 클랜 커뮤니티",
+      "compass": "탐색 둘러보기 숏폼 영상"
     },
     "enabled": "사용",
     "inUse": "사용",
@@ -1632,8 +1666,8 @@
     },
     "myParty": {
       "title": "내 파티",
-      "description": "지금 속한 파티와 대기 중인 신청을 봐요.",
-      "empty": "속한 파티도 대기 중인 신청도 없어요.",
+      "description": "지금 속한 파티와 대기 중인 신청, 받은 초대를 봐요.",
+      "empty": "속한 파티도 대기 중인 신청도 받은 초대도 없어요.",
       "toRecruit": "모집 페이지로",
       "current": "속한 파티",
       "role": {
@@ -1645,7 +1679,13 @@
       "pendingRequests": "대기 중인 신청",
       "cancel": "신청 취소",
       "cancelTitle": "「{title}」 신청을 취소할까요?",
-      "cancelled": "신청을 취소했어요."
+      "cancelled": "신청을 취소했어요.",
+      "invitations": "받은 초대",
+      "invitedBy": "{name}님이 초대",
+      "accept": "수락",
+      "decline": "거절",
+      "accepted": "초대를 수락했어요.",
+      "declined": "초대를 거절했어요."
     },
     "confirm": {
       "leave": "파티에서 나갈까요?",
@@ -1669,6 +1709,299 @@
       "full": "모집 끝",
       "summary": "{total}자리 중 {left}자리 남음",
       "summaryFull": "{total}자리가 모두 찼어요"
+    },
+    "memberInvite": {
+      "open": "회원 초대",
+      "title": "회원 초대",
+      "description": "닉네임으로 회원을 찾아 「{title}」 파티에 초대해요.",
+      "sent": "{name}님에게 초대를 보냈어요."
+    }
+  },
+  "guild": {
+    "policy": {
+      "OPEN": "공개",
+      "APPROVAL": "승인",
+      "INVITE_ONLY": "초대 전용",
+      "OPEN_HINT": "누구나 바로 들어와요.",
+      "APPROVAL_HINT": "길드장이나 운영진이 받아야 들어와요.",
+      "INVITE_ONLY_HINT": "초대로만 들어오고 길드 찾기에 보이지 않아요."
+    },
+    "role": {
+      "OWNER": "길드장",
+      "MANAGER": "운영진",
+      "MEMBER": "길드원"
+    },
+    "card": {
+      "noGame": "게임 정하지 않음",
+      "noDescription": "소개가 없어요.",
+      "members": "길드원 {count}/{capacity}명"
+    },
+    "list": {
+      "title": "길드",
+      "description": "주기적으로 함께 게임할 사람들을 찾아요.",
+      "create": "길드 만들기",
+      "searchLabel": "길드 이름",
+      "searchPlaceholder": "길드 이름으로 찾기",
+      "search": "찾기",
+      "game": "게임",
+      "allGames": "모든 게임",
+      "empty": "아직 길드가 없어요. 첫 길드를 만들어 보세요.",
+      "emptyFiltered": "맞는 길드가 없어요.",
+      "clearFilters": "조건 지우기"
+    },
+    "form": {
+      "createTitle": "길드 만들기",
+      "createDescription": "만든 사람이 길드장이 되고 \"일반\" 채널이 생겨요.",
+      "editTitle": "길드 정보 고치기",
+      "editDescription": "이름, 소개, 주 게임, 참가 방식을 바꿔요.",
+      "name": "이름",
+      "remaining": "{count}자 남음",
+      "nameRange": "이름은 2~20자로 적어 주세요.",
+      "description": "소개",
+      "descriptionPlaceholder": "어떤 길드인지, 언제 주로 모이는지 적어 주세요.",
+      "descriptionCount": "{count}/{max}자",
+      "descriptionMax": "소개는 500자까지 적을 수 있어요.",
+      "game": "주 게임",
+      "noGame": "정하지 않음",
+      "joinPolicy": "참가 방식",
+      "cancel": "취소",
+      "create": "만들기",
+      "save": "저장"
+    },
+    "detail": {
+      "noGame": "게임 정하지 않음",
+      "memberCount": "길드원 {count}/{capacity}명",
+      "owner": "길드장 {name}",
+      "membersOnlyChat": "채널과 채팅은 길드원에게만 보여요."
+    },
+    "join": {
+      "signInToJoin": "로그인하고 들어가기",
+      "banned": "이 길드에서 내보내져 들어갈 수 없어요.",
+      "join": "가입하기",
+      "joined": "길드에 들어왔어요.",
+      "apply": "가입 신청",
+      "applied": "가입을 신청했어요. 받아지면 알림이 와요.",
+      "cancelApplication": "신청 취소",
+      "cancelled": "신청을 취소했어요.",
+      "applyTitle": "{name}에 가입 신청할까요?",
+      "applyDescription": "길드장이나 운영진이 받으면 들어가요.",
+      "message": "한마디 (선택)",
+      "messagePlaceholder": "자주 하는 게임이나 시간대를 적어 주세요.",
+      "messageCount": "{count}/{max}자",
+      "cancel": "취소",
+      "submitApply": "신청하기"
+    },
+    "actions": {
+      "menu": "길드 관리",
+      "edit": "정보 고치기",
+      "saved": "길드 정보를 저장했어요.",
+      "leave": "나가기",
+      "leaveTitle": "{name}에서 나갈까요?",
+      "leaveDescription": "다시 들어오려면 가입하거나 초대를 받아야 해요.",
+      "leaveLastDescription": "마지막 길드원이라 나가면 길드가 사라져요.",
+      "left": "길드에서 나왔어요.",
+      "ownerCannotLeave": "다른 길드원이 있으면 길드장은 나갈 수 없어요. 길드장을 넘기거나 해산해 주세요.",
+      "disband": "해산",
+      "disbandTitle": "{name}을(를) 해산할까요?",
+      "disbandDescription": "모든 길드원이 나가고 채팅도 볼 수 없게 돼요. 되돌릴 수 없어요.",
+      "disbanded": "길드를 해산했어요.",
+      "policyTitle": "참가 방식을 바꿀까요?",
+      "policyDescription": "승인에서 다른 방식으로 바꾸면 대기 중인 신청이 모두 사라져요.",
+      "policyConfirm": "바꾸기"
+    },
+    "invite": {
+      "open": "회원 초대",
+      "title": "길드에 초대",
+      "description": "{name}에 초대할 회원을 찾아요. 초대는 7일 동안 유효해요.",
+      "sent": "{name}님을 초대했어요."
+    },
+    "channels": {
+      "title": "채널",
+      "add": "채널 더하기",
+      "unread": "새 메시지",
+      "menuOf": "{name} 채널 관리",
+      "rename": "이름 바꾸기",
+      "delete": "지우기",
+      "deleteTitle": "{name} 채널을 지울까요?",
+      "deleteDescription": "이 채널의 대화도 함께 볼 수 없게 돼요.",
+      "deleted": "{name} 채널을 지웠어요.",
+      "addTitle": "채널 더하기",
+      "renameTitle": "채널 이름 바꾸기",
+      "nameHint": "채널 이름은 1~{max}자예요.",
+      "name": "채널 이름",
+      "cancel": "취소",
+      "save": "저장",
+      "created": "{name} 채널을 만들었어요.",
+      "renamed": "채널 이름을 바꿨어요."
+    },
+    "chat": {
+      "system": {
+        "JOINED": "{name}님이 들어왔어요.",
+        "LEFT": "{name}님이 나갔어요.",
+        "KICKED": "{name}님이 내보내졌어요.",
+        "ROLE_CHANGED": "{name}님의 역할이 바뀌었어요.",
+        "OWNER_CHANGED": "{name}님이 길드장이 됐어요."
+      },
+      "disconnected": "연결이 끊겼어요. 다시 잇는 중이에요.",
+      "messageList": "채팅 메시지",
+      "loadOlder": "이전 대화 더 보기",
+      "loadOlderFailed": "이전 대화를 불러오지 못했어요.",
+      "empty": "아직 대화가 없어요. 먼저 인사해 보세요.",
+      "me": "나",
+      "inputLabel": "{channel} 채널에 보낼 메시지",
+      "placeholder": "#{channel}에 메시지 보내기. Shift+Enter로 줄을 바꿔요.",
+      "send": "보내기",
+      "remaining": "{count}자 남음",
+      "tooLong": "{max}자를 넘어 보낼 수 없어요.",
+      "invalid": "메시지는 1~1000자로 보내 주세요."
+    },
+    "members": {
+      "title": "길드원 {count}/{capacity}",
+      "menuOf": "{name}님 관리",
+      "promote": "운영진으로 올리기",
+      "demote": "운영진에서 내리기",
+      "promoted": "{name}님을 운영진으로 올렸어요.",
+      "demoted": "{name}님을 길드원으로 바꿨어요.",
+      "transfer": "길드장 넘기기",
+      "transferTitle": "{name}님에게 길드장을 넘길까요?",
+      "transferDescription": "넘기면 나는 운영진이 되고 길드장 권한이 없어져요.",
+      "transferred": "{name}님이 길드장이 됐어요.",
+      "kick": "내보내기",
+      "kickTitle": "{name}님을 내보낼까요?",
+      "kickDescription": "내보낸 회원은 다시 초대받기 전까지 들어올 수 없어요.",
+      "kicked": "{name}님을 내보냈어요."
+    },
+    "requests": {
+      "title": "가입 신청 {count}",
+      "empty": "대기 중인 신청이 없어요.",
+      "approve": "받기",
+      "reject": "거절",
+      "approved": "{name}님을 받았어요.",
+      "rejected": "{name}님의 신청을 거절했어요."
+    },
+    "live": {
+      "disbanded": "길드가 해산됐어요.",
+      "kicked": "길드에서 내보내졌어요."
+    },
+    "mine": {
+      "title": "내 길드",
+      "description": "속한 길드, 받은 초대, 대기 중인 신청",
+      "empty": "아직 속한 길드가 없어요.",
+      "toGuilds": "길드 찾기",
+      "invitations": "받은 초대",
+      "guilds": "속한 길드 {count}",
+      "pendingRequests": "대기 중인 신청",
+      "noGame": "게임 정하지 않음",
+      "members": "길드원 {count}/{capacity}명",
+      "invitedBy": "{name}님이 초대",
+      "accept": "수락",
+      "decline": "거절",
+      "accepted": "{name}에 들어왔어요.",
+      "declined": "초대를 거절했어요.",
+      "cancel": "신청 취소",
+      "cancelTitle": "{name} 가입 신청을 취소할까요?",
+      "cancelled": "신청을 취소했어요."
+    }
+  },
+  "shortform": {
+    "viewer": {
+      "title": "숏폼",
+      "close": "닫기",
+      "slide": "{name}의 숏폼, {index}번째",
+      "video": "{name}의 숏폼 영상",
+      "play": "재생",
+      "pause": "멈추기",
+      "like": "좋아요",
+      "unlike": "좋아요 취소",
+      "views": "조회수",
+      "soundOn": "소리 켜기",
+      "soundOff": "소리 끄기",
+      "noAudio": "소리가 없는 영상이에요"
+    },
+    "explore": {
+      "title": "탐색",
+      "description": "다른 회원의 게임 플레이 숏폼을 둘러봐요.",
+      "tab": {
+        "LATEST": "최신",
+        "POPULAR": "인기"
+      },
+      "game": "게임",
+      "allGames": "모든 게임",
+      "position": "포지션",
+      "allPositions": "모든 포지션",
+      "upload": "올리기",
+      "myShorts": "내 숏폼",
+      "empty": "아직 올라온 숏폼이 없어요.",
+      "emptyFiltered": "조건에 맞는 숏폼이 없어요. 거르기를 풀거나 다른 탭을 봐요.",
+      "clearFilters": "거르기 풀기",
+      "tile": "{name}의 숏폼, 조회수 {views}"
+    },
+    "form": {
+      "game": "게임",
+      "position": "포지션",
+      "noPosition": "고르지 않음",
+      "description": "설명",
+      "descriptionPlaceholder": "어떤 장면인지 짧게 적어요.",
+      "remaining": "{count}자 남음",
+      "gameRequired": "게임을 골라 주세요.",
+      "descriptionTooLong": "설명은 150자까지 쓸 수 있어요."
+    },
+    "upload": {
+      "title": "숏폼 올리기",
+      "description": "3~60초, 200MB 이하의 게임 플레이 영상을 올려요.",
+      "file": "영상 파일",
+      "fileHint": "MP4·MOV·WebM, 3~60초, 200MB까지",
+      "fileRequired": "올릴 영상을 골라 주세요.",
+      "badFormat": "MP4·MOV·WebM 영상만 올릴 수 있어요.",
+      "tooLarge": "영상은 200MB까지 올릴 수 있어요.",
+      "badDuration": "영상 길이는 3~60초여야 해요.",
+      "preview": "고른 영상 미리보기",
+      "duration": "길이 {seconds}초",
+      "progress": "올리는 중",
+      "uploading": "올리는 중 {percent}%",
+      "processing": "처리 중이에요. 끝나면 알려 드릴게요.",
+      "cancel": "취소",
+      "submit": "올리기"
+    },
+    "edit": {
+      "title": "숏폼 고치기",
+      "description": "설명·게임·포지션만 고칠 수 있어요. 영상은 바꿀 수 없어요.",
+      "saved": "고쳤어요.",
+      "cancel": "취소",
+      "save": "저장"
+    },
+    "mine": {
+      "title": "내 숏폼",
+      "description": "올린 숏폼을 처리 상태와 함께 봐요.",
+      "upload": "올리기",
+      "empty": "아직 올린 숏폼이 없어요.",
+      "open": "숏폼 보기",
+      "noDescription": "설명 없음",
+      "likes": "좋아요",
+      "views": "조회수",
+      "edit": "고치기",
+      "delete": "지우기",
+      "deleteTitle": "이 숏폼을 지울까요?",
+      "deleteDescription": "지우면 되돌릴 수 없어요. 좋아요와 조회수도 함께 사라져요.",
+      "deleted": "지웠어요."
+    },
+    "status": {
+      "PROCESSING": "처리 중",
+      "READY": "공개",
+      "FAILED": "실패"
+    }
+  },
+  "member": {
+    "search": {
+      "label": "닉네임",
+      "placeholder": "닉네임으로 찾기",
+      "hint": "찾을 회원의 닉네임을 적어 주세요.",
+      "empty": "맞는 회원이 없어요.",
+      "failed": "회원을 불러오지 못했어요. 다시 적어 주세요.",
+      "invite": "초대",
+      "sent": "보냄",
+      "prev": "이전",
+      "next": "다음"
     }
   },
   "sample": {
@@ -1708,19 +2041,19 @@
     "newHere": "처음이세요?",
     "signUp": "계정 만들기",
     "intro": "moa 소개",
-    "tagline": "게임과 모드, 티어를 고르면 지금 열린 파티가 보여요. 마음 맞는 사람과는 크루로 이어져요.",
+    "tagline": "게임과 모드, 티어를 고르면 지금 열린 파티가 보여요. 마음 맞는 사람과는 길드로 이어져요.",
     "features": {
       "party": {
         "title": "파티 모집",
         "body": "게임, 모드, 티어를 골라 지금 같이 할 사람을 찾아요. 바로 들어가거나 방장 승인을 받아 참가해요."
       },
       "crew": {
-        "title": "크루",
-        "body": "자주 함께하는 사람들과 크루를 만들어 일정과 이야기를 한곳에 모아요."
+        "title": "길드",
+        "body": "자주 함께하는 사람들과 길드를 만들어 일정과 이야기를 한곳에 모아요."
       },
       "feed": {
         "title": "피드와 숏폼",
-        "body": "플레이한 순간을 짧게 올리고, 친구와 크루의 소식을 피드에서 봐요."
+        "body": "플레이한 순간을 짧게 올리고, 친구와 길드의 소식을 피드에서 봐요."
       },
       "message": {
         "title": "메시지",
@@ -1728,7 +2061,7 @@
       }
     },
     "meta": {
-      "description": "같이 게임할 사람을 찾고, 크루를 만들고, 플레이 순간을 나누는 게임 커뮤니티 moa"
+      "description": "같이 게임할 사람을 찾고, 길드를 만들고, 플레이 순간을 나누는 게임 커뮤니티 moa"
     },
     "startTitle": "이렇게 시작해요",
     "steps": {
@@ -1764,7 +2097,7 @@
   "about": {
     "title": "소개",
     "lead": "moa는 같이 게임할 사람을 찾고, 함께 논 사람들과 계속 이어지는 게임 커뮤니티예요.",
-    "body": "혼자 큐를 돌리다 지친 사람, 매번 같이 할 사람을 찾느라 시간을 쓰는 사람을 위해 만들었어요. 파티를 모아 같이 놀고, 마음 맞는 사람과는 크루로 이어지고, 그날의 플레이를 피드에 남겨요.",
+    "body": "혼자 큐를 돌리다 지친 사람, 매번 같이 할 사람을 찾느라 시간을 쓰는 사람을 위해 만들었어요. 파티를 모아 같이 놀고, 마음 맞는 사람과는 길드로 이어지고, 그날의 플레이를 피드에 남겨요.",
     "featuresTitle": "moa에서 할 수 있는 것",
     "meta": {
       "description": "moa가 어떤 곳인지 소개해요."

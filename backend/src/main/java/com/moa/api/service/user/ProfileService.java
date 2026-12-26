@@ -3,11 +3,15 @@ package com.moa.api.service.user;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.PessimisticLockingFailureException;
@@ -84,6 +88,18 @@ public class ProfileService {
 		return userProfileReader.find(userId)
 			.map(profile -> DefaultAvatar.displayKey(profile.getAvatarKey()))
 			.orElse(DefaultAvatar.DEFAULT.key());
+	}
+
+	/** 여러 회원의 아바타 키 (moa 015 숏폼 피드). 프로필이 없거나 목록에서 빠진 키면 default */
+	public Map<Long, String> avatars(Collection<Long> userIds) {
+		Map<Long, String> found = userProfileReader.findAll(userIds).stream()
+			.collect(
+				Collectors.toMap(UserProfile::getUserId, profile -> DefaultAvatar.displayKey(profile.getAvatarKey())));
+		Map<Long, String> avatars = new HashMap<>();
+		for (Long id : userIds) {
+			avatars.put(id, found.getOrDefault(id, DefaultAvatar.DEFAULT.key()));
+		}
+		return avatars;
 	}
 
 	/**

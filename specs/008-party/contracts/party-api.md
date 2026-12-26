@@ -93,7 +93,20 @@
 
 | 호출 | 누가 | 성공 | AC |
 |---|---|---|---|
-| `GET /parties/me` | 회원 | 200 `{party: PartySummary + myRole \| null, joinRequests: [{joinRequestId, party: {id, title, gameCode}, positionCode, appliedAt}]}` | US8-AC1, US8-AC2, US3-AC7 |
+| `GET /parties/me` | 회원 | 200 `{party: PartySummary + myRole \| null, joinRequests: [{joinRequestId, party: {id, title, gameCode}, positionCode, appliedAt}], invitations: [{invitationId, party: {id, title, gameCode, positionEnabled}, inviter: {userId, displayName}, invitedAt, expiresAt}]}`. invitations는 대기 중이고 24시간이 안 지난 것만 받은 순 | US8-AC1, US8-AC2, US3-AC7, US11-AC1, US11-AC8 |
+
+## 회원 초대 (US11)
+
+| 호출 | 누가 | 성공 | 오류 | AC |
+|---|---|---|---|---|
+| `GET /members/search?nickname&page=0&size=20` | 회원 | 200 `PageResponse<{userId, nickname, tag, avatarKey}>`. 닉네임이 그 글자로 시작하는 회원, 닉네임·태그순. 나, `ADMIN`, 탈퇴한 회원은 빠진다 | V001 (닉네임이 비었거나 20자 넘음) | US11-AC1, US11-AC9, FR-033 |
+| `POST /parties/{id}/invitations` `{userId}` | 멤버 | 201 `{invitationId}` PENDING. 받은 회원에게 `PARTY_INVITED` | A102, R001 (해산, 없는 회원, 탈퇴, `ADMIN`), B114 (이미 멤버이거나 대기 초대가 있음), B104 (참가 제한) | US11-AC1, US11-AC4, US11-AC5, US11-AC9 |
+| `GET /parties/invitations/{invitationId}` | 받은 회원 | 200 PartyDetail. 비멤버로 본 모양(invite 없음). 비공개 파티도 본다 | R001 (없거나 남의 초대), B107 | US11-AC7 |
+| `POST /parties/invitations/{invitationId}/accept` `{positionCode?, tierCode?}` | 받은 회원 | 200 PartyDetail. 방식과 상관없이 바로 멤버. 대기 신청과 다른 받은 초대는 CANCELLED | R001 (없거나 남의 초대), B107 (끝났거나 24시간 지났거나 해산), B101, B102, B103, B104, B105, B106, V001, A103 | US11-AC2, US11-AC6~AC8, US11-AC10 |
+| `POST /parties/invitations/{invitationId}/decline` | 받은 회원 | 204. DECLINED | R001, B107 | US11-AC3, US11-AC10 |
+
+- 수락은 "멤버가 되는 모든 길"의 하나다. 순서는 초대 코드 입장과 같다 (4번에서 받은 초대도 CANCELLED)
+- 받은 초대 목록은 `GET /parties/me`의 `invitations`로 나간다
 
 ## 채팅
 
@@ -129,5 +142,6 @@ Message의 항목은 id, type(`CHAT`·`SYSTEM`), sender(`{userId, displayName}`)
 | B111 | 409 | 멤버가 있는 포지션 파티는 게임을 바꿀 수 없다 |
 | B112 | 409 | 이 참가 방식으로는 들어올 수 없다 (OPEN이 아닌데 참가, APPROVAL이 아닌데 신청) |
 | B113 | 409 | 자기 자신을 내보낼 수 없다 |
+| B114 | 409 | 이미 이 파티의 멤버이거나 대기 중인 초대가 있는 회원이다 (US11-AC4) |
 
 US1-AC3·US9-AC5처럼 칸이 잘못된 경우는 기존 V001에 `errors[]`(칸별 이유)를 붙여 알린다.
