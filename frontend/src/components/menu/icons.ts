@@ -2,6 +2,7 @@ import { createElement } from "react"
 import {
   Bell,
   BriefcaseBusiness,
+  Castle,
   ChartColumn,
   ClipboardList,
   FileText,
@@ -47,6 +48,8 @@ export const MENU_ICONS: Record<string, LucideIcon> = {
   briefcase: BriefcaseBusiness,
   // moa: 사용자 메뉴 "모집" (specs/008-party FR-030)
   gamepad: Gamepad2,
+  // moa: 사용자 메뉴 "길드"·"내 길드" (specs/024-guild FR-024)
+  castle: Castle,
 }
 
 // 모르는 이름이면 아이콘 없음 (셸이 이름 첫 글자를 보인다)

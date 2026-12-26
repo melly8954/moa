@@ -20,11 +20,16 @@ const WIDE_PATHS = [
   "/account/profile",
   "/support",
   "/support/inquiries",
+  // moa 024: 길드 찾기·내 길드
+  "/guilds",
+  "/my-guilds",
 ]
+// moa 024: 길드 화면은 채널 목록·채팅·길드원 목록을 나란히 두어 넓은 폭을 쓴다 (specs/024-guild 화면 "길드 화면")
+const WIDE_PATTERNS = [/^\/guilds\/\d+$/]
 
 export function UserShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
-  const wide = WIDE_PATHS.includes(pathname)
+  const wide = WIDE_PATHS.includes(pathname) || WIDE_PATTERNS.some((pattern) => pattern.test(pathname))
   return (
     <MoaShell menu={useUserMenu()} aside={[]} wide={wide}>
       {/* moa 021: 읽기 전용 정지 띠. 본문 맨 위, 문서 흐름 안 (specs/021-member-suspension P9) */}
