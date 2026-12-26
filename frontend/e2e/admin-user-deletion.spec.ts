@@ -3,7 +3,7 @@ import { signedIn } from "./support/api"
 import { expectNoHorizontalOverflow, expectNoSeriousA11yViolations } from "./support/layout"
 
 // moa 018: 관리자가 지운 회원 (specs/018-member-withdrawal US5, tasks T081. 원칙 II "e2e는 핵심 흐름만")
-// 백엔드 없이 API를 가로챈다: 사유를 적어 지우고, "삭제된 계정" 보기에서 복구한다. 메일·30일 규칙은 AdminDeletionNoticeAcceptanceTest가 본다
+// 백엔드 없이 API를 가로챈다: 사유를 적어 지우고, "파기 예정 계정"(2026-12-27 이름 바꿈, 018 US6) 보기에서 복구한다. 메일·30일 규칙은 AdminDeletionNoticeAcceptanceTest가 본다
 
 const base = {
   role: "USER",
@@ -50,7 +50,9 @@ async function mock(page: Page, sent: { deleted?: unknown; restored?: boolean })
   await page.route("**/api/v1/admin/roles", (route) => route.fulfill({ json: [] }))
 }
 
-test("US5-AC1·AC2·AC6·AC7 사유를 적어 회원을 지우고, 삭제된 계정 보기에서 사유를 본 뒤 복구한다", async ({ page }) => {
+test("US5-AC1·AC2·AC6·AC7 사유를 적어 회원을 지우고, 파기 예정 계정 보기에서 사유를 본 뒤 복구한다", async ({
+  page,
+}) => {
   const sent: { deleted?: unknown; restored?: boolean } = {}
   await mock(page, sent)
   await page.goto("/admin/users")
@@ -69,9 +71,9 @@ test("US5-AC1·AC2·AC6·AC7 사유를 적어 회원을 지우고, 삭제된 계
   await expect(page.getByText("계정을 지웠어요.")).toBeVisible()
   expect(sent.deleted).toEqual({ reason: "운영 정책 위반" })
 
-  await page.getByRole("button", { name: "삭제된 계정" }).click()
+  await page.getByRole("button", { name: "파기 예정 계정" }).click()
   await expect(page).toHaveURL(/deleted=true/)
-  await page.getByRole("region", { name: "삭제된 계정" }).getByRole("button", { name: MEMBER.loginId }).click()
+  await page.getByRole("region", { name: "파기 예정 계정" }).getByRole("button", { name: MEMBER.loginId }).click()
   const drawer = page.getByRole("dialog")
   await expect(drawer.getByText(DELETED.deletedReason)).toBeVisible()
   await expectNoHorizontalOverflow(page)

@@ -38,14 +38,29 @@ export type AdminUser = {
   noticeChannel?: NoticeChannel | null
   // moa 021: 지금 걸린 정지(종류·끝 시각, 영구면 endsAt null). 정지 중이 아니면 null. 목록·하나 조회에서만 온다
   suspension?: SuspensionRef | null
+  // moa 018 US6: 파기 예정 계정의 상태·요청 시각(탈퇴한 때, 없으면 지운 때)·탈퇴한 때. 탈퇴도 삭제도 아니면 null
+  pendingStatus?: PurgePendingStatus | null
+  requestedAt?: string | null
+  withdrawnAt?: string | null
 }
+
+// moa 018 US6: 탈퇴 예정, 삭제 예정, 삭제됨 · 파기 안 함(지운 관리자 계정)
+export type PurgePendingStatus = "WITHDRAWAL" | "DELETION" | "DELETED_NOT_PURGED"
 
 // moa 018: 관리자 삭제·복구 알림 메일을 보낼 곳
 export type NoticeChannel = "MEMBER_EMAIL" | "SOCIAL_EMAIL" | "NONE"
 
 // 모두 선택. locked는 "true"·"false". moa 018: deleted가 "true"면 관리자가 지운 계정(파기 전)만
 // moa 021: suspended가 "true"면 지금 정지 중인 계정만
-export type AdminUserQuery = { keyword?: string; role?: string; locked?: string; deleted?: string; suspended?: string }
+// moa 018 US6: deleted가 "true"면 파기 예정 계정(탈퇴 예정·관리자가 지움). pending은 "WITHDRAWAL"·"DELETION"
+export type AdminUserQuery = {
+  keyword?: string
+  role?: string
+  locked?: string
+  deleted?: string
+  suspended?: string
+  pending?: string
+}
 
 export type AdminUserCreateRequest = { loginId: string; name: string; role: Role }
 // 임시 비밀번호는 이 응답에서만 보인다

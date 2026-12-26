@@ -622,7 +622,7 @@
   },
   "adminActionHistory": {
     "title": "작업 이력",
-    "description": "관리자가 계정에 한 정지·삭제·복구·잠금을 1년 동안 보여요. 고치거나 지울 수 없어요. 회원의 정지 이력은 <link>사용자 관리</link>에서 봐요.",
+    "description": "관리자가 계정에 한 정지·삭제·복구·잠금과 회원의 탈퇴 신청·취소를 1년 동안 보여요. 고치거나 지울 수 없어요. 회원의 정지 이력은 <link>사용자 관리</link>에서 봐요.",
     "period": "기간",
     "createdAt": "작업 시각",
     "actionType": "작업 종류",
@@ -637,6 +637,7 @@
     "targetChip": "대상 계정: {label}",
     "clearTarget": "대상 계정 조건 지우기",
     "purgedAccount": "파기된 계정",
+    "self": "본인",
     "actionTypes": {
       "SUSPEND": "정지",
       "SUSPENSION_CHANGE": "정지 변경",
@@ -645,7 +646,9 @@
       "RESTORE": "복구",
       "LOCK": "잠금",
       "UNLOCK": "잠금 해제",
-      "LOGIN_FAILURE_UNLOCK": "로그인 실패 잠금 풀기"
+      "LOGIN_FAILURE_UNLOCK": "로그인 실패 잠금 풀기",
+      "WITHDRAWAL_REQUEST": "탈퇴 신청",
+      "WITHDRAWAL_CANCEL": "탈퇴 취소"
     },
     "suspensionTypes": {
       "READ_ONLY": "읽기 전용",
@@ -977,7 +980,7 @@
     "views": {
       "label": "보기",
       "active": "계정",
-      "deleted": "삭제된 계정"
+      "deleted": "파기 예정 계정"
     },
     "deletion": {
       "reason": "사유",
@@ -988,17 +991,29 @@
       "noticeNone": "알림 메일을 보낼 주소가 없어요.",
       "noticeBulk": "알림 메일은 보낼 주소가 있는 회원에게만 가요.",
       "deletedAt": "지운 시각",
+      "requestedAt": "요청 시각",
+      "withdrawnAt": "탈퇴한 시각",
+      "empty": "—",
+      "pendingStatus": {
+        "WITHDRAWAL": "탈퇴 예정",
+        "DELETION": "삭제 예정",
+        "DELETED_NOT_PURGED": "삭제됨 · 파기 안 함"
+      },
       "purgeAt": "완전 삭제 예정",
       "restore": "복구",
       "restoreTitle": "{loginId} 계정을 복구할까요?",
       "restoreDescription": "복구하면 다시 로그인할 수 있고, 회원에게 복구 메일이 가요. 사유는 지워져요.",
       "restoreLockedDescription": "로그인을 막아 둔(잠긴) 계정이에요. 복구하면 회원에게 복구 메일이 가고 사유는 지워져요.",
+      "cancelWithdrawalDescription": "탈퇴를 취소하면 다시 로그인할 수 있고 안내 메일이 가요.",
+      "cancelWithdrawalLockedDescription": "로그인을 막아 둔(잠긴) 계정이에요. 탈퇴를 취소하면 회원에게 안내 메일이 가요.",
       "restoreUnlock": "잠금도 같이 풀기",
       "restoreStillLocked": "잠금이 남아 복구해도 로그인할 수 없어요. 복구 메일도 아직 로그인이 제한돼 있다고 알려요.",
       "restored": "계정을 복구했어요.",
       "restoreLoginIdTaken": "같은 아이디의 계정이 있어 복구할 수 없어요.",
       "restoreUnavailable": "지운 지 30일이 지났거나 관리자 계정이라 복구할 수 없어요.",
-      "notRestorable": "복구할 수 없는 계정이에요. 관리자 계정이거나 지운 지 30일이 지났어요."
+      "restoreWithdrawalUnavailable": "탈퇴한 지 30일이 지나 복구할 수 없어요.",
+      "notRestorable": "복구할 수 없는 계정이에요. 관리자 계정이거나 지운 지 30일이 지났어요.",
+      "withdrawalNotRestorable": "탈퇴한 지 30일이 지나 복구할 수 없어요."
     },
     "suspension": {
       "section": "이용 정지",
