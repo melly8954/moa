@@ -81,6 +81,28 @@ class ReadOnlyAllowListTest {
 		"DELETE /api/v1/parties/{id}/members/{userId}",
 		// 파티 메시지 (008)
 		"POST /api/v1/parties/{id}/messages",
+		// 008 US11 회원 초대·받은 초대 수락·거절. 거절도 막는다: 초대는 24시간 뒤 저절로 끝난다
+		"POST /api/v1/parties/{id}/invitations",
+		"POST /api/v1/parties/invitations/{invitationId}/accept",
+		"POST /api/v1/parties/invitations/{invitationId}/decline",
+		// 024 길드: 만들기·고치기·해산, 가입·신청 처리, 내보내기·역할·길드장, 초대·수락·거절, 채널, 메시지 (FR-025)
+		"POST /api/v1/guilds",
+		"PUT /api/v1/guilds/{id}",
+		"DELETE /api/v1/guilds/{id}",
+		"POST /api/v1/guilds/{id}/members",
+		"DELETE /api/v1/guilds/{id}/members/{userId}",
+		"PUT /api/v1/guilds/{id}/members/{userId}/role",
+		"POST /api/v1/guilds/{id}/owner",
+		"POST /api/v1/guilds/{id}/join-requests",
+		"POST /api/v1/guilds/{id}/join-requests/{requestId}/approve",
+		"POST /api/v1/guilds/{id}/join-requests/{requestId}/reject",
+		"POST /api/v1/guilds/{id}/invitations",
+		"POST /api/v1/guilds/invitations/{invitationId}/accept",
+		"POST /api/v1/guilds/invitations/{invitationId}/decline",
+		"POST /api/v1/guilds/{id}/channels",
+		"PUT /api/v1/guilds/{id}/channels/{channelId}",
+		"DELETE /api/v1/guilds/{id}/channels/{channelId}",
+		"POST /api/v1/guilds/{id}/channels/{channelId}/messages",
 		// 본문 이미지 올리기
 		"POST /api/v1/rich-text/images");
 

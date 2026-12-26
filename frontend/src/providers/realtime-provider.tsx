@@ -14,8 +14,9 @@ type Realtime = { client: Client | null; connected: boolean }
 
 const RealtimeContext = createContext<Realtime>({ client: null, connected: false })
 
-// 다시 이어질 때 다시 읽을 쿼리 (벨 숫자, 알림 목록, 새 공지 여부, 파티 화면·내 파티 specs/008-party research R5)
-const RESYNC_KEYS = [["notifications"], ["notices", "new"], ["parties"]] as const
+// 다시 이어질 때 다시 읽을 쿼리 (벨 숫자, 알림 목록, 새 공지 여부, 파티 화면·내 파티 specs/008-party research R5,
+// 길드 화면·내 길드 specs/024-guild US3-AC7)
+const RESYNC_KEYS = [["notifications"], ["notices", "new"], ["parties"], ["guilds"]] as const
 
 export function RealtimeProvider({ wsUrl, children }: { wsUrl: string; children: React.ReactNode }) {
   const status = useAuthStore((s) => s.status)
