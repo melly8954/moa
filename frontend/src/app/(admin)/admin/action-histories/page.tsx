@@ -58,11 +58,11 @@ export default function AdminActionHistoriesPage() {
     placeholderData: keepPreviousData,
   })
 
-  const account = (loginId: string | null, nickname?: string | null, tag?: string | null) => {
-    if (loginId === null) return t("purgedAccount")
+  const account = (loginId?: string | null, nickname?: string | null, tag?: string | null) => {
+    if (loginId == null) return t("purgedAccount")
     return nickname && tag ? `${loginId} · ${nickname}#${tag}` : loginId
   }
-  const suspension = (type: ActionSuspensionType | null, period: ActionSuspensionPeriod | null) =>
+  const suspension = (type?: ActionSuspensionType | null, period?: ActionSuspensionPeriod | null) =>
     type && period ? `${t(`suspensionTypes.${type}`)} · ${t(`suspensionPeriods.${period}`)}` : NONE
   const details = (h: AdminActionHistory) => {
     const d = h.details
