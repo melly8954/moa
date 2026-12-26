@@ -72,6 +72,21 @@
 - 순서와 접속 이력의 실패 코드는 research R7 표
 - 010 로그인 연동(`POST /api/v1/auth/oauth/link`, 010 FR-016)의 비밀번호 확인도 같은 실패 기록(키는 대상 회원 아이디)과 같은 A006·A501을 쓴다. 로그인 폼과 합쳐 5번이다 (FR-015, 2026-12-04)
 
+## 관리자: 로그인 실패 잠금 (2026-12-27, US7, FR-026)
+
+`/api/v1/auth/` 밖이다. 사용자 관리 API(002)와 같이 `@RequirePermission(UserPermissions.MANAGE)`이고 경로는 `/api/v1/admin/users/{id}/login-failure`다.
+
+### `GET /api/v1/admin/users/{id}/login-failure` — 잠금 상태
+
+- 200 `{ "lockedUntil": "2026-12-27T14:30:00+09:00" }`(시간대 포함, `ApiTimes`). 잠기지 않았으면(기록 없음, 잠기지 않음, 풀리는 시각이 지남) `lockedUntil: null`
+- 없는 계정 R001. 읽기만이라 다루기 범위·최고 관리자는 막지 않는다(드로어는 누구에게나 열린다)
+
+### `DELETE /api/v1/admin/users/{id}/login-failure` — 잠금 풀기
+
+- 204. 그 계정 아이디의 실패 기록 행을 지우고, 같은 트랜잭션에서 작업 이력 `LOGIN_FAILURE_UNLOCK` 한 줄
+- 없는 계정 R001, 다룰 수 없는 계정 A005, 최고 관리자 계정 B001, 잠기지 않음 B509. 오류면 아무것도 바뀌지 않는다
+- 사용자 행을 먼저 잠근다(002 잠금·풀기와 같은 `lockRows`). 실패 기록 행도 잠가 읽어, 동시에 두 번 풀면 하나만 204이고 하나는 B509다
+
 ## 로컬 전용
 
 ### `GET /api/local/mail-outbox`
@@ -94,5 +109,6 @@
 | B506 | 409 | `EMAIL_ALREADY_REGISTERED` | 회원 이메일로 쓰임 (코드를 맞힌 사람에게만) |
 | B507 | 409 | `EMAIL_USED_BY_SOCIAL` | 소셜 계정 연결의 이메일이고 그 회원에 더할 수 없음(이미 비밀번호가 있음, 관리자 잠금, 탈퇴 유예) (코드를 맞힌 사람에게만). 더할 수 있으면 B507이 아니라 `next = ADD_CREDENTIALS` (2026-12-04) |
 | B508 | 409 | `LOGIN_ID_TAKEN` | 이미 쓰는 아이디 |
+| B509 | 409 | `LOGIN_FAILURE_NOT_LOCKED` | 로그인 실패로 잠긴 계정이 아님 (관리자 잠금 풀기, 2026-12-27 FR-026) |
 
 - 프론트 `messages/ko.json`의 `errors`에 같은 키로 문구를 둔다. 접속 이력 화면의 실패 사유 `loginHistory.failure.A501` = "임시 잠금" (005 화면, plan "다른 담당 코드")

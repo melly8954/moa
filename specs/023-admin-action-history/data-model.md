@@ -10,7 +10,7 @@
 | 열 | 타입 | NULL | COMMENT |
 |---|---|---|---|
 | `id` | `BIGINT AUTO_INCREMENT` | N | (PK) |
-| `action_type` | `VARCHAR(30)` | N | `'작업 종류 (SUSPEND, SUSPENSION_CHANGE, SUSPENSION_RELEASE, ADMIN_DELETE, RESTORE, LOCK, UNLOCK)'` |
+| `action_type` | `VARCHAR(30)` | N | `'작업 종류 (SUSPEND, SUSPENSION_CHANGE, SUSPENSION_RELEASE, ADMIN_DELETE, RESTORE, LOCK, UNLOCK, LOGIN_FAILURE_UNLOCK)'` (2026-12-27 `V24`에서 COMMENT만 고침, 타입·NULL 그대로) |
 | `actor_user_id` | `BIGINT` | N | `'작업자 계정 ID'` |
 | `actor_login_id` | `VARCHAR(50)` | Y | `'작업 때 작업자 아이디 (NULL: 계정 파기로 지움)'` |
 | `target_user_id` | `BIGINT` | N | `'대상 계정 ID'` |
@@ -41,7 +41,7 @@
 | `SUSPENSION_RELEASE` | - | 푼 정지의 종류·기간(끝 시각은 비움) | - | - |
 | `ADMIN_DELETE` | 사유 | - | - | - |
 | `RESTORE` | - | - | - | `NONE`·`UNLOCKED`·`KEPT` |
-| `LOCK`, `UNLOCK` | - | - | - | - |
+| `LOCK`, `UNLOCK`, `LOGIN_FAILURE_UNLOCK` | - | - | - | - |
 
 `-`는 NULL이다. 이 규칙은 기록 Service 한 곳(작업 종류별 생성 메서드)에서 지킨다.
 
@@ -60,7 +60,7 @@
 
 ## enum (새)
 
-- `AdminActionType`(`api.dto.actionhistory`, 컨트롤러가 쓰므로): `SUSPEND`, `SUSPENSION_CHANGE`, `SUSPENSION_RELEASE`, `ADMIN_DELETE`, `RESTORE`, `LOCK`, `UNLOCK`
+- `AdminActionType`(`api.dto.actionhistory`, 컨트롤러가 쓰므로): `SUSPEND`, `SUSPENSION_CHANGE`, `SUSPENSION_RELEASE`, `ADMIN_DELETE`, `RESTORE`, `LOCK`, `UNLOCK`, `LOGIN_FAILURE_UNLOCK`(2026-12-27, `019` US7·FR-026)
 - `RestoreLock`: `NONE`(잠금 없음), `UNLOCKED`(함께 풂), `KEPT`(그대로 둠)
 - 정지 종류·기간은 `021`의 `SuspensionType`·`SuspensionPeriod`를 그대로 쓴다
 
