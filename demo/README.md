@@ -6,7 +6,11 @@
 
 ## 처음 한 번
 
-백엔드는 `backend/.env.local`에서 `JWT_SECRET`(32바이트 이상)을 읽는다. 개발 때 쓰는 파일과 같다. 없으면 `backend/.env.example`을 보고 만든다.
+따로 준비할 것은 없다. JDK와 Node도 호스트에 없어도 된다(이미지 안에서 빌드한다).
+
+백엔드의 `JWT_SECRET`은 시연 전용 기본값을 쓴다(`compose.yaml`). 다른 값을 쓰려면 띄울 때 `DEMO_JWT_SECRET`(32바이트 이상)을 준다. `backend/.env.local`의 다른 값(메일, 소셜 로그인 등)은 있으면 함께 읽는다.
+
+docker 그룹에 막 넣은 계정이라 `permission denied ... docker.sock`이 나면, 다시 로그인하거나 명령을 `sg docker -c "<명령>"`으로 감싼다.
 
 ## 명령
 
@@ -42,3 +46,13 @@ DEMO_WEB_PORT=3200 DEMO_API_PORT=8280 docker compose -f demo/compose.yaml up -d
 ```
 
 DB는 호스트 포트를 열지 않는다. 들여다볼 때는 `docker compose -f demo/compose.yaml exec mariadb mariadb -umoa -pmoa-demo moa`.
+
+## 호스트에 설치하지 않고 검사하기
+
+JDK·Node 없이 빠른 검사(`CLAUDE.md` "로컬 검사")를 컨테이너에서 돌린다. 내려받기 캐시는 `~/.cache/moa-tools`에 남는다.
+
+```bash
+demo/check.sh            # 백엔드 build + 프론트 check
+demo/check.sh backend    # ./gradlew build 만
+demo/check.sh frontend   # npm ci && npm run check 만
+```
