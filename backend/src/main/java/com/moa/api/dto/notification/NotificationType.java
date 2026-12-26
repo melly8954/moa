@@ -19,6 +19,8 @@ public enum NotificationType {
 	PARTY_KICKED,
 	/** 방장이 파티를 해산함. 받는 사람: 방장 말고 멤버와 대기 신청자 */
 	PARTY_DISSOLVED,
+	/** 멤버가 파티에 초대함. 받는 사람: 초대받은 회원 (specs/008-party US11) */
+	PARTY_INVITED,
 	/** 1:1 문의에 처음 답변했다 (specs/017-customer-center FR-012) */
 	INQUIRY_ANSWERED
 }

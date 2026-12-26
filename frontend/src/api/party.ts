@@ -58,6 +58,16 @@ export const partyApi = {
   reject: (id: number, joinRequestId: number) =>
     http.post<void>(`${base}/${id}/join-requests/${joinRequestId}/reject`).then(() => undefined),
   cancelApplication: (id: number) => http.delete<void>(`${base}/${id}/join-requests/me`).then(() => undefined),
+  // 회원 직접 초대 (US11). 받은 초대 목록은 me()의 invitations다
+  invite: (id: number, userId: number) =>
+    http.post<{ invitationId: number }>(`${base}/${id}/invitations`, { userId }).then((res) => res.data),
+  // 받은 초대의 파티 (수락 창의 포지션·티어). 비공개 파티도 받은 회원은 본다
+  getInvitationParty: (invitationId: number) =>
+    http.get<PartyDetail>(`${base}/invitations/${invitationId}`).then((res) => res.data),
+  acceptInvitation: (invitationId: number, data: PartyJoinRequestBody = {}) =>
+    http.post<PartyDetail>(`${base}/invitations/${invitationId}/accept`, data).then((res) => res.data),
+  declineInvitation: (invitationId: number) =>
+    http.post<void>(`${base}/invitations/${invitationId}/decline`).then(() => undefined),
   // 채팅 (T024). before: 위로 올려 더 오래된 것, after: 다시 이은 뒤 빠진 것
   messages: (id: number, params?: { before?: number; after?: number; size?: number }) =>
     http.get<PartyMessagePage>(`${base}/${id}/messages`, { params }).then((res) => res.data),

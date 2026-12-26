@@ -81,6 +81,10 @@ class ReadOnlyAllowListTest {
 		"DELETE /api/v1/parties/{id}/members/{userId}",
 		// 파티 메시지 (008)
 		"POST /api/v1/parties/{id}/messages",
+		// 008 US11 회원 초대·받은 초대 수락·거절. 거절도 막는다: 초대는 24시간 뒤 저절로 끝난다
+		"POST /api/v1/parties/{id}/invitations",
+		"POST /api/v1/parties/invitations/{invitationId}/accept",
+		"POST /api/v1/parties/invitations/{invitationId}/decline",
 		// 본문 이미지 올리기
 		"POST /api/v1/rich-text/images");
 
