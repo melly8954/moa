@@ -96,9 +96,19 @@ export type MyPartyJoinRequest = {
   appliedAt: string
 }
 
+// 받은 초대 (US11). 대기 중이고 24시간이 안 지난 것만 받은 순
+export type MyPartyInvitation = {
+  invitationId: number
+  party: { id: number; title: string; gameCode: string; positionEnabled: boolean }
+  inviter: MemberRef
+  invitedAt: string
+  expiresAt: string
+}
+
 export type MyParty = {
   party: (PartySummary & { myRole: PartyRole }) | null
   joinRequests: MyPartyJoinRequest[]
+  invitations: MyPartyInvitation[]
 }
 
 // 방장의 신청 목록 (GET /parties/{id}/join-requests). 대기 중만 신청순

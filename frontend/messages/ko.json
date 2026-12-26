@@ -68,7 +68,8 @@
     "B508": "이미 쓰는 아이디예요.",
     "B401": "복구할 수 없는 계정이에요.",
     "NETWORK": "서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
-    "fallback": "요청을 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요."
+    "fallback": "요청을 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
+    "B114": "이미 이 파티의 멤버이거나 초대를 받은 회원이에요."
   },
   "errorPage": {
     "title": "화면을 보여 주지 못했어요",
@@ -1632,8 +1633,8 @@
     },
     "myParty": {
       "title": "내 파티",
-      "description": "지금 속한 파티와 대기 중인 신청을 봐요.",
-      "empty": "속한 파티도 대기 중인 신청도 없어요.",
+      "description": "지금 속한 파티와 대기 중인 신청, 받은 초대를 봐요.",
+      "empty": "속한 파티도 대기 중인 신청도 받은 초대도 없어요.",
       "toRecruit": "모집 페이지로",
       "current": "속한 파티",
       "role": {
@@ -1645,7 +1646,13 @@
       "pendingRequests": "대기 중인 신청",
       "cancel": "신청 취소",
       "cancelTitle": "「{title}」 신청을 취소할까요?",
-      "cancelled": "신청을 취소했어요."
+      "cancelled": "신청을 취소했어요.",
+      "invitations": "받은 초대",
+      "invitedBy": "{name}님이 초대",
+      "accept": "수락",
+      "decline": "거절",
+      "accepted": "초대를 수락했어요.",
+      "declined": "초대를 거절했어요."
     },
     "confirm": {
       "leave": "파티에서 나갈까요?",
@@ -1669,6 +1676,25 @@
       "full": "모집 끝",
       "summary": "{total}자리 중 {left}자리 남음",
       "summaryFull": "{total}자리가 모두 찼어요"
+    },
+    "memberInvite": {
+      "open": "회원 초대",
+      "title": "회원 초대",
+      "description": "닉네임으로 회원을 찾아 「{title}」 파티에 초대해요.",
+      "sent": "{name}님에게 초대를 보냈어요."
+    }
+  },
+  "member": {
+    "search": {
+      "label": "닉네임",
+      "placeholder": "닉네임으로 찾기",
+      "hint": "찾을 회원의 닉네임을 적어 주세요.",
+      "empty": "맞는 회원이 없어요.",
+      "failed": "회원을 불러오지 못했어요. 다시 적어 주세요.",
+      "invite": "초대",
+      "sent": "보냄",
+      "prev": "이전",
+      "next": "다음"
     }
   },
   "sample": {

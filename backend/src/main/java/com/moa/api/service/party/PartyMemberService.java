@@ -60,7 +60,7 @@ public class PartyMemberService {
 	/**
 	 * 회원을 멤버로 들인다. 순서는 contracts/party-api.md "멤버가 되는 모든 길"이다. 정원을 마감보다 먼저 본다 (US3-AC3).
 	 *
-	 * @return 남긴 JOINED 안내와 함께 취소된 대기 신청의 파티들
+	 * @return 남긴 JOINED 안내와 함께 취소된 대기 신청의 파티들. 받은 대기 초대도 모두 취소한다
 	 * @throws ServiceException 해산 R001(공개 참가로 비공개 파티를 부르면 R001), 공개가 아닌 파티에 참가 B112, 참가 제한 B104,
 	 *     이미 속함 B103, 정원 B101, 마감 B102, 포지션 B105·B106
 	 */
@@ -95,6 +95,8 @@ public class PartyMemberService {
 			request.cancel(now);
 			cancelledPartyIds.add(request.getPartyId());
 		}
+		// 한 파티 규칙이라 다른 받은 초대도 뜻이 없다 (FR-032, research.md R16)
+		partyReader.findPendingInvitationsOf(userId).forEach(invitation -> invitation.cancel(now));
 		if (members.size() + 1 >= party.getCapacity()) {
 			party.close(false);
 		}
