@@ -8,6 +8,7 @@ import org.jspecify.annotations.Nullable;
 
 import com.moa.api.dto.role.GrantBlock;
 import com.moa.api.dto.user.NoticeChannel;
+import com.moa.api.dto.user.PurgePendingStatus;
 import com.moa.api.dto.user.SuspensionType;
 import com.moa.api.dto.user.UserAdminDto;
 import com.moa.api.dto.user.UserAdminRowDto;
@@ -37,12 +38,18 @@ public record UserAdminResponse(
 		+ "목록·하나 조회에서만 채우고 바꾸기 응답에서는 비어 있다") List<SocialProvider> socialProviders,
 	@Schema(description = "moa 018: 관리자가 지운 시각. 지우지 않았으면 없다") @Nullable OffsetDateTime deletedAt,
 	@Schema(description = "moa 018: 관리자 삭제 사유. 지우지 않았으면 없다") @Nullable String deletedReason,
-	@Schema(description = "moa 018: 완전 삭제 예정 시각 (지운 때 + 30일). 지우지 않았으면 없다") @Nullable OffsetDateTime purgeAt,
-	@Schema(description = "moa 018: 관리자가 복구할 수 있는지 (회원, 지운 지 30일 안)") boolean restorable,
+	@Schema(description = "moa 018: 완전 삭제 예정 시각 (지운 때 + 30일, US6: 탈퇴 예정은 탈퇴한 때 + 30일). "
+		+ "지우지 않았거나 지운 관리자 계정이면 없다") @Nullable OffsetDateTime purgeAt,
+	@Schema(description = "moa 018: 관리자가 복구할 수 있는지 (회원, 지운 지 30일 안. US6: 탈퇴 예정은 탈퇴한 지 30일 안)") boolean restorable,
 	@Schema(description = "moa 018: 알림 메일을 보낼 곳 (MEMBER_EMAIL·SOCIAL_EMAIL·NONE). 하나 조회에서만 채운다. 주소 원문은 없다",
 		nullable = true) @Nullable NoticeChannel noticeChannel,
 	@Schema(description = "moa 021: 지금 걸린 정지 (종류·끝 시각). 정지 중이 아니면 null. 목록·하나 조회에서만 채운다",
-		nullable = true) @Nullable SuspensionRef suspension) {
+		nullable = true) @Nullable SuspensionRef suspension,
+	@Schema(description = "moa 018 US6: 파기 예정 계정의 상태 (WITHDRAWAL 탈퇴 예정, DELETION 삭제 예정, "
+		+ "DELETED_NOT_PURGED 지운 관리자 계정·파기 안 함). 탈퇴도 삭제도 아니면 null",
+		nullable = true) @Nullable PurgePendingStatus pendingStatus,
+	@Schema(description = "moa 018 US6: 요청 시각 (탈퇴한 때, 없으면 지운 때). 둘 다 없으면 없다") @Nullable OffsetDateTime requestedAt,
+	@Schema(description = "moa 018 US6: 스스로 탈퇴한 시각. 탈퇴하지 않았으면 없다") @Nullable OffsetDateTime withdrawnAt) {
 
 	public static UserAdminResponse from(UserAdminDto user) {
 		return of(user, List.of(), false, null, List.of(), null, false, null, null);
@@ -63,7 +70,7 @@ public record UserAdminResponse(
 			ApiTimes.of(user.lockedAt()), user.passwordChangeRequired(), user.hasPassword(),
 			ApiTimes.of(user.createdAt()), accessRoles, superAdmin, protection, socialProviders,
 			ApiTimes.of(user.deletedAt()), user.deletedReason(), ApiTimes.of(purgeAt), restorable, noticeChannel,
-			suspension);
+			suspension, user.pendingStatus(), ApiTimes.of(user.requestedAt()), ApiTimes.of(user.withdrawnAt()));
 	}
 
 	@Schema(description = "moa 021: 지금 걸린 정지")

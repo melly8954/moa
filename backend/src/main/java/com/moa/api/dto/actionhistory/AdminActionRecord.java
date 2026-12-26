@@ -52,6 +52,23 @@ public record AdminActionRecord(AdminActionType type, AccountSnapshot actor, Acc
 			AdminActionDetails.NONE);
 	}
 
+	/** 회원이 스스로 탈퇴 신청 (specs/018-member-withdrawal FR-033). 작업자·대상 모두 회원 본인, 사유·세부 없음 */
+	public static AdminActionRecord withdrawalRequest(AccountSnapshot self) {
+		return new AdminActionRecord(AdminActionType.WITHDRAWAL_REQUEST, self, self, null, AdminActionDetails.NONE);
+	}
+
+	/** 회원이 다시 로그인해 탈퇴를 취소 (018 FR-033). 작업자·대상 모두 회원 본인, 잠금 처리 없음 */
+	public static AdminActionRecord selfWithdrawalCancel(AccountSnapshot self) {
+		return new AdminActionRecord(AdminActionType.WITHDRAWAL_CANCEL, self, self, null, AdminActionDetails.NONE);
+	}
+
+	/** 관리자가 탈퇴 예정 회원을 복구 (018 FR-032). 잠금 처리는 복구와 같다 */
+	public static AdminActionRecord adminWithdrawalCancel(AccountSnapshot actor, AccountSnapshot target,
+		RestoreLock restoreLock) {
+		return new AdminActionRecord(AdminActionType.WITHDRAWAL_CANCEL, actor, target, null,
+			AdminActionDetails.restored(restoreLock));
+	}
+
 	@Override
 	public String toString() {
 		return "AdminActionRecord[type=" + type + ", actorId=" + actor.userId() + ", targetId=" + target.userId()

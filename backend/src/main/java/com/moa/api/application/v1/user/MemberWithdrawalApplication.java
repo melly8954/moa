@@ -7,9 +7,12 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import com.moa.api.dto.actionhistory.AdminActionRecord;
 import com.moa.api.dto.user.MemberWithdrawnEvent;
 import com.moa.api.realtime.RealtimeSessions;
+import com.moa.api.service.actionhistory.AdminActionHistoryService;
 import com.moa.api.service.notification.NotificationService;
+import com.moa.api.service.user.AccountSnapshotService;
 import com.moa.api.service.user.MemberActivityPolicy;
 import com.moa.api.service.user.MemberWithdrawalService;
 import com.moa.api.service.user.WithdrawalProperties;
@@ -40,6 +43,9 @@ public class MemberWithdrawalApplication {
 	private final WithdrawalProperties withdrawalProperties;
 	private final ApplicationEventPublisher eventPublisher;
 	private final TransactionTemplate transactionTemplate;
+	// moa 018 US6: 탈퇴 신청을 작업 이력에 남긴다 (specs/018-member-withdrawal FR-033, 2026-12-27)
+	private final AdminActionHistoryService adminActionHistoryService;
+	private final AccountSnapshotService accountSnapshotService;
 
 	/**
 	 * @return 완전 삭제 예정 시각. 이미 탈퇴했으면(동시에 두 번) 처음 탈퇴의 예정 시각
@@ -57,6 +63,9 @@ public class MemberWithdrawalApplication {
 				authTokenService.revokeAll(userId);
 				notificationService.deleteSubscriptionsOf(userId);
 				eventPublisher.publishEvent(new MemberWithdrawnEvent(userId, at));
+				// moa 018 US6: 작업 이력 "탈퇴 신청" (작업자 = 본인). 처음 탈퇴할 때만, 같은 트랜잭션 (FR-033, 2026-12-27)
+				adminActionHistoryService.record(
+					AdminActionRecord.withdrawalRequest(accountSnapshotService.snapshotOf(userId)));
 			}
 			return at;
 		});

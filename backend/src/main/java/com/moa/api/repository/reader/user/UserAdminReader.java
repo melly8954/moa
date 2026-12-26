@@ -7,11 +7,13 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
+import com.moa.api.dto.user.PurgePendingFilter;
 import com.moa.api.entity.user.User;
 import com.moa.api.repository.jpa.user.UserRepository;
 import com.moa.common.security.Role;
@@ -66,10 +68,12 @@ public class UserAdminReader {
 		return new PageImpl<>(content, pageable, total == null ? 0 : total);
 	}
 
-	/** moa 018 US5: 관리자가 지운 계정(스스로 탈퇴하지 않음, 파기 전). 지운 시각 최신 순 */
-	public Page<User> findDeletedPage(Long systemActorId, String keyword, Role role, Pageable pageable) {
+	/** moa 018 US6: 파기 예정 계정(탈퇴 예정, 관리자가 지움, 파기 전). 요청 시각 최신 순 (FR-031, 2026-12-27) */
+	public Page<User> findPurgePendingPage(Long systemActorId, String keyword, Role role,
+		@Nullable PurgePendingFilter pending, Pageable pageable) {
 		String trimmed = keyword == null || keyword.isBlank() ? null : keyword.trim();
-		return userRepository.findAdminDeleted(systemActorId, trimmed, role == null ? null : role.name(), pageable);
+		return userRepository.findPurgePending(systemActorId, trimmed, role == null ? null : role.name(),
+			pending == null ? null : pending.name(), pageable);
 	}
 
 	/** moa 018 US5: 복구 전에 지운 행을 잠근다 */

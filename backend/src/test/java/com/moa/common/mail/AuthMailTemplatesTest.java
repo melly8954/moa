@@ -69,4 +69,29 @@ class AuthMailTemplatesTest {
 		assertThat(withAddress).allSatisfy(message -> assertThat(message.body()).endsWith("\n\n문의: " + address)
 			.doesNotContain("답장해"));
 	}
+
+	// moa 2026-12-27: 관리자 탈퇴 취소 메일 (specs/018-member-withdrawal US6-AC4·AC5, FR-032, tasks T094)
+	@Test
+	@DisplayName("018 US6-AC4·AC5 탈퇴 취소 메일은 제목·처리 시각·로그인 안내가 있고, 운영 이메일이 있으면 "
+		+ "\"직접 요청하지 않았다면 {주소}로 알려 주세요\", 없으면 그 줄이 없다")
+	void withdrawalCanceledNotice() {
+		String address = "help@moa.example";
+		AccountNotice withAddress = new AccountNotice(null, "2026-12-27 10:00", null, address);
+		AccountNotice withoutAddress = new AccountNotice(null, "2026-12-27 10:00", null, null);
+
+		Message canceled = AuthMailTemplates.notice(AuthMail.ACCOUNT_WITHDRAWAL_CANCELED_BY_ADMIN, withAddress);
+		Message stillLocked = AuthMailTemplates.notice(AuthMail.ACCOUNT_WITHDRAWAL_CANCELED_STILL_LOCKED, withAddress);
+		Message noContact = AuthMailTemplates.notice(AuthMail.ACCOUNT_WITHDRAWAL_CANCELED_BY_ADMIN, withoutAddress);
+
+		assertThat(List.of(canceled, stillLocked, noContact)).allSatisfy(message -> {
+			assertThat(message.subject()).isEqualTo("[moa] 탈퇴 신청이 취소됐어요");
+			assertThat(message.body()).startsWith("moa 관리자가 회원님의 탈퇴 신청을 취소해 계정을 되돌렸습니다.")
+				.contains("처리 시각: 2026-12-27 10:00 (한국 시각)");
+		});
+		assertThat(canceled.body()).contains("이제 전처럼 로그인할 수 있습니다.")
+			.endsWith("직접 요청하지 않았다면 help@moa.example로 알려 주세요.");
+		assertThat(stillLocked.body()).contains("계정은 되돌렸지만 아직 로그인이 제한돼 있습니다.")
+			.doesNotContain("로그인할 수 있습니다").endsWith("직접 요청하지 않았다면 help@moa.example로 알려 주세요.");
+		assertThat(noContact.body()).endsWith("이제 전처럼 로그인할 수 있습니다.").doesNotContain("직접 요청하지 않았다면");
+	}
 }

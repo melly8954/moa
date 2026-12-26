@@ -126,6 +126,32 @@ public class MemberWithdrawalService {
 		return UserDto.from(user);
 	}
 
+	/**
+	 * moa 018 US6: 관리자 복구 전에 회원 행을 잠그고, 탈퇴 예정(관리자가 지우지 않음, 파기 전)인지 본다 (FR-032, 2026-12-27).
+	 * 트랜잭션 안에서 다른 조회보다 먼저 부른다({@link #lock}과 같은 이유)
+	 *
+	 * @return 탈퇴 예정이면 true. 아니면(활동 중, 관리자가 지움, 없음) false라 관리자 삭제 복구로 넘긴다
+	 */
+	public boolean lockIfWithdrawn(Long userId) {
+		return userReader.findForUpdateIncludingWithdrawn(userId).filter(User::isWithdrawn).isPresent();
+	}
+
+	/**
+	 * moa 018 US6: 관리자가 탈퇴를 취소한다 (FR-032, 2026-12-27). 회원이 스스로 복구할 때처럼 탈퇴 시각만 비운다.
+	 * 관리자 잠금은 막지 않는다(잠금을 풀지는 부르는 쪽이 고른다). {@link #lockIfWithdrawn} 뒤 같은 트랜잭션에서 부른다
+	 *
+	 * @throws ServiceException 탈퇴 예정이 아니면 R001, 탈퇴한 지 유예 기간이 지났으면 B401
+	 */
+	public void cancelByAdmin(Long userId, LocalDateTime now) {
+		User user = userReader.findForUpdateIncludingWithdrawn(userId)
+			.filter(User::isWithdrawn)
+			.orElseThrow(() -> new ServiceException(ErrorCode.NOT_FOUND));
+		if (!withdrawalProperties.recoverable(user.getWithdrawnAt(), now)) {
+			throw new ServiceException(ErrorCode.ADMIN_RESTORE_NOT_AVAILABLE);
+		}
+		user.restore();
+	}
+
 	/** 본인 확인 때와 같은 탈퇴인지. 다시 탈퇴했으면 시각이 달라 옛 쿠키를 쓸 수 없다 (DB는 마이크로초까지 둔다) */
 	private static boolean sameWithdrawal(User user, RecoveryTicket ticket) {
 		return user.isWithdrawn() && user.getWithdrawnAt()
