@@ -47,6 +47,8 @@
 - 지우기: `deleted_at`·`deleted_by`·`deleted_reason`을 채운다(엔터티 `delete(actorId, reason)`). 메일 이벤트(받는 주소, 사유, 처리 시각, 완전 삭제 예정일)
 - 복구: 지운 행을 잠가(`for update`) 다시 보고 세 칸을 비운다(`restoreDeleted()`). `uk_user_login_id_active_key`가 같은 아이디의 새 계정과 겹치면 B508
 - 관리자 목록의 "삭제된 계정" 보기: `deleted_at is not null and purged_at is null`, `deleted_at` 최신 순. 완전 삭제 예정일 = `deleted_at + grace-days`
+- 2026-12-27 "파기 예정 계정"(FR-031): `purged_at is null and (withdrawn_at is not null or (deleted_at is not null and withdrawn_at is null))`, `coalesce(withdrawn_at, deleted_at)` 최신 순. 상태 `WITHDRAWAL`(withdrawn_at 있음), `DELETION`(지운 회원), `DELETED_NOT_PURGED`(지운 관리자 계정). 완전 삭제 예정일 = 요청 시각 + grace-days(관리자 계정은 없음). 구조는 바뀌지 않는다
+- 2026-12-27 관리자 탈퇴 취소(FR-032): 탈퇴 행을 잠가(`for update`) 다시 보고 `withdrawn_at = null`. 파기(`lockIfDue`)와 같은 행 잠금이라 하나만 된다. 작업 이력 `WITHDRAWAL_REQUEST`·`WITHDRAWAL_CANCEL`은 023 `tb_admin_action_history`에 들어가고 마이그레이션은 `action_type` COMMENT만(`V25`)
 - 받는 주소는 저장하지 않는다. 보낼 때 `tb_user_email` → `tb_user_social_account`(가장 이른 `created_at`)에서 읽는다
 
 ## 파기할 때 (FR-013·FR-019, 한 회원 = 한 트랜잭션)

@@ -101,6 +101,8 @@
 ## GET `/api/v1/admin/users` — 목록 (기존, 조건이 늘어남)
 
 - `deleted=true`면 관리자가 지우고 파기되지 않은 계정만, `deletedAt` 최신 순 (US5-AC6). 없으면 지금과 같다
+- 2026-12-27 (US6, FR-031): `deleted=true`는 "파기 예정 계정"이다. 스스로 탈퇴하고 파기되지 않은 회원도 함께, 요청 시각(`withdrawnAt` 또는 `deletedAt`) 최신 순. 선택 `pending=WITHDRAWAL|DELETION`(탈퇴 예정만 / 지운 계정만, 지운 관리자 계정 포함). `deleted`가 없으면 `pending`은 무시한다
+- 2026-12-27 응답 칸 더함: `pendingStatus`(`WITHDRAWAL` 탈퇴 예정, `DELETION` 삭제 예정, `DELETED_NOT_PURGED` 관리자 계정 삭제됨·파기 안 함, 기본 목록은 null), `requestedAt`(탈퇴한 때 또는 지운 때), `withdrawnAt`. `purgeAt`은 관리자 계정이면 null, `restorable`은 탈퇴 예정이면 탈퇴한 지 30일 안
 - 응답 항목에 칸을 더한다(기본 목록에서는 비어 있음): `deletedAt`, `deletedReason`, `purgeAt`, `restorable`(회원이고 30일 안)
 
 ## GET `/api/v1/admin/users/{id}` — 하나 (기존, 칸이 늘어남)
@@ -114,6 +116,7 @@
 - 200 그 계정(`UserAdminResponse`, 잠금을 풀었으면 `locked: false`). 사유는 비고, 저장된 뒤 받는 주소가 있으면 "계정이 복구됐어요" 메일. 잠금이 남으면 메일 종류가 `ACCOUNT_RESTORED_STILL_LOCKED`다 (US5-AC7·AC15)
 - 404 R001 지운 계정이 아님(지우지 않음, 파기됨, 없음)
 - 409 B401 30일 지남, 관리자 계정 (US5-AC9) / 409 B508 같은 아이디의 계정이 있음 (US5-AC8)
+- 2026-12-27 (US6-AC4~AC6, FR-032): 탈퇴 예정 회원이면 탈퇴 취소다. `withdrawn_at`을 비우고, `unlock`은 위와 같다. 메일은 `ACCOUNT_WITHDRAWAL_CANCELED_BY_ADMIN`(잠금이 남으면 `ACCOUNT_WITHDRAWAL_CANCELED_STILL_LOCKED`). 탈퇴한 지 30일 지남은 409 B401, 탈퇴 뒤 관리자가 지운 상태는 404 R001. B508은 없다. 작업 이력 `WITHDRAWAL_CANCEL`
 
 ## POST `/api/v1/auth/login` — 로그인 (기존, 응답이 늘어남)
 
@@ -139,6 +142,8 @@
 | `ACCOUNT_DELETED_BY_ADMIN` | [moa] 관리자가 계정을 탈퇴 처리했어요 | 탈퇴 처리 사실, 사유, 처리 시각, 완전 삭제 예정일(Asia/Seoul), (운영 이메일이 있으면) "완전 삭제 전까지는 운영 이메일로 문의하면 복구할 수 있습니다" |
 | `ACCOUNT_RESTORED_BY_ADMIN` | [moa] 계정이 복구됐어요 | 복구 사실, 처리 시각, 다시 로그인할 수 있다는 것 |
 | `ACCOUNT_RESTORED_STILL_LOCKED` (2026-12-13) | [moa] 계정이 복구됐어요 | 복구 사실, 처리 시각, "계정은 복구됐지만 아직 로그인이 제한돼 있습니다" (US5-AC15) |
+| `ACCOUNT_WITHDRAWAL_CANCELED_BY_ADMIN` (2026-12-27) | [moa] 탈퇴 신청이 취소됐어요 | "moa 관리자가 회원님의 탈퇴 신청을 취소해 계정을 되돌렸습니다.", 처리 시각, "이제 전처럼 로그인할 수 있습니다.", (운영 이메일이 있으면) "직접 요청하지 않았다면 {운영 이메일}로 알려 주세요." (US6-AC4) |
+| `ACCOUNT_WITHDRAWAL_CANCELED_STILL_LOCKED` (2026-12-27) | [moa] 탈퇴 신청이 취소됐어요 | 위와 같고 "계정은 되돌렸지만 아직 로그인이 제한돼 있습니다." (US6-AC5) |
 | `SIGNUP_BLOCKED_DELETED_BY_ADMIN` (2026-12-13) | [moa] 관리자가 삭제한 계정의 이메일이에요 | 관리자가 삭제한 계정이라 새로 가입할 수 없다는 것, 완전 삭제 예정일(Asia/Seoul), (운영 이메일이 있으면) "이 날짜 전까지는 운영 이메일로 문의하면 계정을 복구할 수 있습니다". 사유는 없다. 019 코드 받기에서 보낸다(인증 행 `mail_kind = DELETED_BY_ADMIN`, V21) (US5-AC14) |
 
 - 모든 계정 알림(위 넷과 021 정지·해제)은 운영 이메일이 있으면 본문 끝에 "문의: {운영 이메일}" 한 줄, 없으면 문의 줄을 뺀다 (2026-12-13, US5-AC16)

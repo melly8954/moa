@@ -189,6 +189,7 @@ frontend/
 |---|---|---|---|---|
 | D1 | 사유가 필수라 기존 테스트의 지우기 요청이 400이 된다: `AdminUsersAcceptanceTest`의 `bulkDelete` 도우미(5번 씀, 기대 204·403·409·404)와 직접 DELETE 1곳(351줄), 키트 `UserAdminAcceptanceTest`의 직접 DELETE 2곳(119·124줄, 기대 204·409). 요청 본문 검증(V001)이 권한·상태 확인보다 먼저라 403·409·404를 기대한 것도 400이 된다 | 단언(204 등)은 그대로 두고 요청에 사유만 더한다. 원칙 V의 "단언을 바꾸지 않는다"는 지키고, 요청 변경을 승인받는다 | API에서는 사유를 선택으로 두고 화면만 필수로 (FR-023의 "서버도 확인"과 어긋남) | 정함: 추천안 |
 | D2 | "보낼 주소가 없으면 응답에 표시"를 어떻게 | 지우기 응답은 지금처럼 204로 두고(기존 204 단언 그대로), 하나 조회에 `noticeChannel`을 더해 확인 창이 지우기 전에 알린다 | 지우기 응답을 200 + `{ noticeSent }`로 바꿈 (기존 204 단언이 깨짐: AdminUsers 283줄, UserAdmin 119줄) | 정함: 추천안 |
+| D9 | (2026-12-27) "파기 예정 계정"과 관리자 탈퇴 취소, 탈퇴 기록 | 조회는 `UserRepository`에 새 native 쿼리(PURGE_PENDING), 응답은 `UserAdminDto`·`UserAdminResponse`에 칸 더하기(haily 파일, 더하기만). 복구는 `UserAdminApplication.restore`가 탈퇴 예정이면 `MemberWithdrawalService`(user 도메인)의 새 관리자 복구를 부르고, 탈퇴·스스로 복구 Application이 023 `AdminActionHistoryService`를 같은 트랜잭션에서 부른다(ArchitectureTest: 여러 Service 조합은 Application). 작업 종류 `WITHDRAWAL_REQUEST`·`WITHDRAWAL_CANCEL`, `V25`는 COMMENT만 | 탈퇴 복구도 `RESTORE` + 새 열 `restore_from` (열 추가가 필요해 고르지 않음) | 정함: 2026-12-27 사용자 |
 | D3 | 지운 계정을 관리자가 어디서 보는가 | 목록 위 "계정"·"삭제된 계정" 보기 전환(`deleted=true`) | 기본 목록에 지운 계정을 섞어 상태 열로 표시 (지금 동작이 바뀜) | 정함: 추천안 |
 | D4 | 관리자 계정(`ADMIN`)을 지운 것도 복구하는가 | 회원(`USER`)만. 관리자 계정은 파기 대상이 아니라 30일 기준이 없고, 다시 만들면 된다 | 30일 안이면 관리자 계정도 복구 | 정함: 추천안 |
 | D5 | 30일이 지났지만 아직 파기 전(최대 5일)인 계정의 복구 | 막는다(B401). 스스로 탈퇴의 A402와 같은 기준 | 파기 전이면 허용 | 정함: 추천안 |

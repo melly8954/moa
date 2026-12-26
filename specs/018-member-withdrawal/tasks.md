@@ -281,6 +281,20 @@ description: "회원 탈퇴 (member-withdrawal) 작업 목록"
 - [X] T087 [US5] 잠긴 계정 복구 (US5-AC15): [002 더하기] 새 `UserRestoreRequest(unlock)`, `ApiAdminUserController.restore`가 선택 본문을 받고, `UserAdminApplication.restore(actor, id, unlock)`가 같은 트랜잭션에서 기존 `UserAdminService.unlock`을 부른 뒤 `get`으로 다시 읽는다. `AdminDeletionNoticeService.requestRestored(..., stillLocked)`와 `AuthMail.ACCOUNT_RESTORED_STILL_LOCKED`. 프론트 F/app/(admin)/admin/users/user-delete.tsx `RestoreLockedDialog`(기본 켜짐)·드로어 "잠김", [002 더하기] page.tsx 잠긴 계정이면 새 창·삭제된 계정 목록 상태 칸, F/api/user-admin.ts `restore(id, unlock?)`, [공용] ko.json `userAdmin.deletion.restoreLockedDescription·restoreUnlock·restoreStillLocked`. 002·공용 diff는 `.review/018-account-mail-wording.patch`
 - [X] T088 [P] [US5] 테스트: BT/api/AdminDeletionNoticeAcceptanceTest.java US5-AC14·AC15, BT/common/mail/AuthMailTemplatesTest.java US5-AC16(단위), tests/unit/admin-user-delete.dom.test.tsx US5-AC15(창·드로어). 기존 단언은 바꾸지 않는다. dbTest는 PR CI
 
+## Phase 12: 파기 예정 계정과 탈퇴 기록 (2026-12-27, 2026-12-20 팀 회의, US6·FR-031~FR-033)
+
+**Purpose**: "삭제된 계정"을 "파기 예정 계정"으로 바꿔 탈퇴 예정 회원도 보이고, 관리자가 탈퇴를 취소하며, 탈퇴 신청·취소를 023 작업 이력에 남긴다. 브랜치 `feat/018-purge-pending-tab`. haily 파일은 더하기만 한다
+
+- [ ] T089 [US6] 스펙 제자리 수정: spec(Clarifications 2026-12-27, US6, FR-008·FR-011·FR-026, FR-031~FR-033, Edge Cases, SC-007, 영향 목록, 탭 이름), contracts(withdrawal-api·screens), data-model, plan D9, 023 spec·data-model·contracts, 021 spec Edge Cases, specs/README.md
+- [ ] T090 [US6] 백엔드 조회: `UserRepository` PURGE_PENDING 쿼리(상태 거르기), `UserAdminDto`·`UserAdminResponse`에 `withdrawnAt`·`requestedAt`·`pendingStatus`, `UserSearchRequest.pending`, `purgeAtOf`·`isRestorable`이 탈퇴 예정·관리자 계정을 다룬다
+- [ ] T091 [US6] 백엔드 관리자 탈퇴 취소: `UserAdminApplication.restore`가 탈퇴 예정이면 탈퇴 취소(행 잠금, 30일 B401, `withdrawn_at = null`, 잠금도 풀기, 메일 `ACCOUNT_WITHDRAWAL_CANCELED_*`, 작업 이력 `WITHDRAWAL_CANCEL`)
+- [ ] T092 [US6] 백엔드 탈퇴 기록: `AdminActionType.WITHDRAWAL_REQUEST`·`WITHDRAWAL_CANCEL`, `AdminActionRecord` 생성 메서드, `MemberWithdrawalApplication`·`AccountRecoveryApplication`이 같은 트랜잭션에서 기록, `V25__withdrawal_action_types.sql`(COMMENT만)
+- [ ] T093 [US6] 프론트: `npm run gen:api`, 보기 이름·칸·상태 칸·상태 거르기, 탈퇴 예정 드로어·확인 창 문구·B401 문구, 작업 이력 "본인"과 종류 두 개, 머리 설명
+- [ ] T094 [P] [US6] BT/api/PurgePendingAcceptanceTest.java(`@Tag("db")`): US6-AC1~AC9 하나씩. dbTest는 PR CI
+- [ ] T095 [P] [US6] 프론트 단위: 파기 예정 목록 칸·상태 문구(US6-AC1·AC2), 탈퇴 예정 드로어·B401(US6-AC4·AC6), 작업 이력 "본인"(US6-AC9). 기존 테스트의 "지운 시각"·"삭제된 계정"은 스펙이 바뀌어 고친다(원칙 V 예외, 보고)
+- [ ] T096 [P] [US6] e2e `admin-user-deletion.spec.ts`의 보기 이름을 "파기 예정 계정"으로(스펙 변경), `npm run test:e2e` 전체를 dev의 기존 실패 9개와 비교
+- [ ] T097 `.\gradlew.bat build`(ArchitectureTest), frontend `npm run check`
+
 ## Dependencies & Execution Order
 
 - T001 → T002 → T003 → Phase 2. T002에서 조인에 조건이 붙지 않으면 멈춘다
