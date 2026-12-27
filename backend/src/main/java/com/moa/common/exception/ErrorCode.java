@@ -134,6 +134,12 @@ public enum ErrorCode {
 	LOGIN_ID_TAKEN("B508", HttpStatus.CONFLICT, "이미 쓰는 아이디입니다."),
 	// moa 019 FR-026: 관리자 로그인 실패 잠금 풀기 (2026-12-27)
 	LOGIN_FAILURE_NOT_LOCKED("B509", HttpStatus.CONFLICT, "로그인 실패로 잠긴 계정이 아닙니다."),
+	// moa 025: 금칙어 관리 (specs/025-forbidden-words contracts). 맞춘 비교 값이 같은 키워드가 이미 있다.
+	// 2026-12-27 B601에서 옮김: 길드(024) B601과 겹쳤다. 기능마다 백 단위 대역을 쓴다
+	FORBIDDEN_WORD_DUPLICATE("B901", HttpStatus.CONFLICT, "이미 있는 키워드입니다."),
+
+	// moa 026: 이력 내보내기 (specs/026-history-export contracts). 엑셀 10,000줄·PDF 2,000줄을 넘으면 막는다
+	HISTORY_EXPORT_TOO_MANY_ROWS("B801", HttpStatus.BAD_REQUEST, "한 번에 받을 수 있는 줄 수를 넘었습니다."),
 
 	// S: 시스템
 	INTERNAL_ERROR("S001", HttpStatus.INTERNAL_SERVER_ERROR, "처리 중 문제가 발생했습니다.");

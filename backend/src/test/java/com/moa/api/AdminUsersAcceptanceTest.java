@@ -35,6 +35,7 @@ import com.moa.common.security.Role;
 import com.moa.common.security.oauth.SocialProvider;
 import com.moa.support.AcceptanceTest;
 import com.moa.support.DatabaseCleaner;
+import com.moa.support.ForbiddenWordSeed;
 import com.moa.support.TestUsers;
 
 /**
@@ -69,8 +70,13 @@ class AdminUsersAcceptanceTest extends AcceptanceTest {
 	private UserSocialAccountWriter userSocialAccountWriter;
 
 	/** 로컬 계정 SQL의 admin이 남아 있을 수 있어 비우고 시작한다 */
+	@Autowired
+	private ForbiddenWordSeed forbiddenWordSeed;
+
 	@BeforeEach
 	void clean() {
+		// 금칙어 처음 목록 (025). DatabaseCleaner가 지우므로 되돌린다
+		forbiddenWordSeed.restore();
 		databaseCleaner.clean();
 	}
 

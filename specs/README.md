@@ -25,13 +25,14 @@ psw-dev-kit admin 프리셋 전체(code, login-history, menu, rbac, user-admin)�
 | 시스템 | 접속 이력 | 키트 login-history | `005-admin-login-history` | 구현됨 |
 | 시스템 | 개인정보 파기 이력 (정리기의 파기 이력 저장과 관리 화면 목록, `docs/privacy.md`) | moa | `013-purge-log` | 구현됨 |
 | 시스템 | 관리자 작업 이력 (정지·삭제·복구·잠금 같은 계정 제재 작업의 기록과 관리 화면 목록, 1년 보관) | moa | `023-admin-action-history` | 구현됨 (담당: jeonggi4007) |
+| 시스템 | 이력 내보내기 (작업·접속·파기 이력을 엑셀·PDF로 내려받기, 보관 기간 전 사본) | moa | `026-history-export` | 구현됨 (담당: jeonggi4007) |
 | 공지 | 공지사항 (관리 화면과 사용자 목록·상세) | moa | `006-notices` | 구현됨 |
 | 알림 | 알림 (실시간 전달, 개인 알림함, 브라우저 알림) | moa, 키트 websocket | `007-notifications` | 구현됨. 개인 알림을 보내는 기능은 각 기능이 `NotificationApplication.notify`로 붙는다. 알림을 보내는 기능은 FR-012 규칙을 따른다 |
 | 마케팅 | 배너·팝업 관리 (관리 화면과 사용자 쪽 노출) | moa | `016-banner-popup` | 구현됨 (담당: haily). 사용자 화면 노출은 자리가 정해진 뒤 |
 | 고객센터 | FAQ와 1:1 문의 (관리 화면과 사용자 목록·작성, 답변 알림) | moa | `017-customer-center` | 구현됨 (담당: haily). 사용자 셸의 메뉴 자리는 사용자 쪽 담당과 맞춘다 |
 | 회원 | 탈퇴 계정 복구 | moa | `018-member-withdrawal` | 구현됨: 018 US2(30일 안에 다시 로그인해 복구)에 들어갔다 |
 | 회원 | 회원 제재·해제 (정지: 읽기 전용·접속 차단, 1·3·7·30일·영구, 재가입 제한) | moa | `021-member-suspension` | 구현됨 (담당: jeonggi4007) |
-| 운영 | 금칙어 관리 (욕설 막기·가리기, 닉네임 예약어, 예외 단어, 일괄 등록·내려받기, 작업 이력) | moa | `025-forbidden-words` | 기획 중 (담당: jeonggi4007) |
+| 운영 | 금칙어 관리 (욕설 막기·가리기, 닉네임 예약어, 예외 단어, 일괄 등록·내려받기, 작업 이력) | moa | `025-forbidden-words` | 구현됨 (담당: jeonggi4007) |
 | 신고 | 신고 처리 | moa | - | 미정 |
 | 게임 | 게임·모드·티어 관리 | moa | - | 다른 담당, 추후 |
 

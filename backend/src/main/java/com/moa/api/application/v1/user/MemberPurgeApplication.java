@@ -10,6 +10,7 @@ import com.moa.api.dto.user.MemberPurgedEvent;
 import com.moa.api.service.actionhistory.AdminActionHistoryService;
 import com.moa.api.service.notice.NoticeService;
 import com.moa.api.service.notification.NotificationService;
+import com.moa.api.service.user.AccountSnapshotService;
 import com.moa.api.service.user.MemberPurgeService;
 import com.moa.common.purgelog.PersonalDataPurgedEvent;
 import com.moa.common.purgelog.PurgeMethod;
@@ -38,6 +39,7 @@ public class MemberPurgeApplication {
 	private final NoticeService noticeService;
 	private final RefreshTokenEraser refreshTokenEraser;
 	private final AdminActionHistoryService adminActionHistoryService;
+	private final AccountSnapshotService accountSnapshotService;
 	private final ApplicationEventPublisher eventPublisher;
 	private final TransactionTemplate transactionTemplate;
 
@@ -63,6 +65,8 @@ public class MemberPurgeApplication {
 	}
 
 	private boolean purge(Long userId, LocalDateTime now) {
+		// moa 026: 회원 행을 덮기 전에 아이디를 읽어 둔다. 이력 내려받기 조건 속 같은 아이디를 바꾼다 (research R10)
+		String loginId = accountSnapshotService.snapshotOf(userId).loginId();
 		if (!memberPurgeService.eraseIfDue(userId, now)) {
 			return false;
 		}
@@ -70,7 +74,8 @@ public class MemberPurgeApplication {
 		noticeService.deleteReadOf(userId);
 		refreshTokenEraser.deleteAllOf(userId);
 		// moa 023: 대상·작업자인 작업 이력에서 아이디·닉네임#태그·사유를 지운다 (specs/023-admin-action-history FR-013)
-		int erased = adminActionHistoryService.eraseAccount(userId);
+		// moa 026: 이력 내려받기 조건 속 같은 아이디도 "(파기된 계정)"으로 바꾼다
+		int erased = adminActionHistoryService.eraseAccount(userId, loginId);
 		if (erased > 0) {
 			eventPublisher.publishEvent(new PersonalDataPurgedEvent(PurgeTarget.ADMIN_ACTION_HISTORY,
 				PurgeMethod.COLUMN_ERASE, erased, null, userId));
