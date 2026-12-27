@@ -2,7 +2,7 @@
 
 **Spec**: [spec.md](./spec.md) | **Research**: [research.md](./research.md)
 
-마이그레이션은 `V26__forbidden_words.sql` 하나다(research R9). 번호는 구현 PR 직전에 다시 본다.
+마이그레이션은 `V29__forbidden_words.sql` 하나다(research R9). 번호는 구현 PR 직전에 다시 본다.
 
 ## tb_forbidden_word (새 테이블)
 
@@ -53,12 +53,12 @@
 | `FORBIDDEN_WORD_DELETE` | 지운 키워드 | 지운 것 | - | - |
 | `FORBIDDEN_WORD_BULK_CREATE` | - | 일괄 등록에 고른 종류·처리 방식 | - | 등록 수·건너뛴 수 |
 
-- 일괄 등록에서 하나도 등록하지 않았으면(모두 건너뜀) 아무것도 바뀌지 않았으므로 기록하지 않는다(023 FR-003 "바뀐 것이 없으면 남기지 않는다"와 같다)
+- 일괄 등록은 하나도 등록하지 않았어도(모두 이미 있어 건너뜀) 기록한다. 등록 수 0과 건너뛴 수를 남긴다(spec US7-AC2)
 - 수정에서 키워드·종류·처리 방식이 모두 같으면 바뀐 것이 없으므로 기록하지 않는다
 
 ## tb_menu (행 하나)
 
-`parent_id` 10("운영"), 이름 "금칙어 관리", `screen_key` `ADMIN_FORBIDDEN_WORDS`, icon `ban`, `sort_order` 60(작업 이력 50 다음), `audience` `ADMIN`. 023 `V23`의 메뉴 행과 같은 모양이다.
+`parent_id` 10("운영"), 이름 "금칙어 관리", `screen_key` `ADMIN_FORBIDDEN_WORDS`, icon `shield`(프론트 아이콘 목록에 이미 있는 것. 새 아이콘을 더하지 않는다), `sort_order` 60(작업 이력 50 다음), `audience` `ADMIN`. 023 `V23`의 메뉴 행과 같은 모양이다.
 
 ## 메모리 묶음 (DB 아님)
 
