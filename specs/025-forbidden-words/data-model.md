@@ -2,7 +2,7 @@
 
 **Spec**: [spec.md](./spec.md) | **Research**: [research.md](./research.md)
 
-마이그레이션은 `V26__forbidden_words.sql` 하나다(research R9). 번호는 구현 PR 직전에 다시 본다.
+마이그레이션은 `V29__forbidden_words.sql` 하나다(research R9). 번호는 구현 PR 직전에 다시 본다.
 
 ## tb_forbidden_word (새 테이블)
 

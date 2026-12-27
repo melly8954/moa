@@ -6,7 +6,7 @@
 
 ## Summary
 
-새 도메인 `forbiddenword`에 금칙어 표 `tb_forbidden_word`(욕설·예약어·예외 단어, 맞춘 값 유일)를 두고, 관리 화면 "금칙어 관리"(운영 > 작업 이력 다음, 권한 `FORBIDDEN_WORD_MANAGE`)에서 추가·수정·삭제(하드 삭제)·일괄 등록(500줄)·txt 내려받기를 한다. 검사는 `ForbiddenWordFilterService`가 메모리 묶음으로 한다. 묶음은 시작할 때 읽고, 관리 작업 커밋 뒤 바로, 그리고 30초마다 다시 읽는다. 맞추기는 순수 클래스 `ForbiddenWordMatcher`가 단순 반복으로 한다(우회, 숫자 키워드, 영문 앞쪽 경계, 예외 단어, 가리기). 회원 글을 받는 Application 일곱 곳(가입 둘, 닉네임, 소개, 관리자 이름, 파티, 채팅)이 자기 Service보다 먼저 부른다. 예약어는 `NicknamePolicy`에서 금칙어 표로 옮긴다. 관리 작업은 023 작업 이력에 남기고, 그 표의 `target_user_id`를 NULL 허용으로 바꾸고 금칙어 칸을 더한다. 마이그레이션은 `V26` 하나에 처음 목록 84줄을 넣는다 ([research.md](./research.md) R1~R13).
+새 도메인 `forbiddenword`에 금칙어 표 `tb_forbidden_word`(욕설·예약어·예외 단어, 맞춘 값 유일)를 두고, 관리 화면 "금칙어 관리"(운영 > 작업 이력 다음, 권한 `FORBIDDEN_WORD_MANAGE`)에서 추가·수정·삭제(하드 삭제)·일괄 등록(500줄)·txt 내려받기를 한다. 검사는 `ForbiddenWordFilterService`가 메모리 묶음으로 한다. 묶음은 시작할 때 읽고, 관리 작업 커밋 뒤 바로, 그리고 30초마다 다시 읽는다. 맞추기는 순수 클래스 `ForbiddenWordMatcher`가 단순 반복으로 한다(우회, 숫자 키워드, 영문 앞쪽 경계, 예외 단어, 가리기). 회원 글을 받는 Application 일곱 곳(가입 둘, 닉네임, 소개, 관리자 이름, 파티, 채팅)이 자기 Service보다 먼저 부른다. 예약어는 `NicknamePolicy`에서 금칙어 표로 옮긴다. 관리 작업은 023 작업 이력에 남기고, 그 표의 `target_user_id`를 NULL 허용으로 바꾸고 금칙어 칸을 더한다. 마이그레이션은 `V29` 하나에 처음 목록 84줄을 넣는다 ([research.md](./research.md) R1~R13).
 
 ## Technical Context
 
@@ -86,7 +86,7 @@ backend/src/main/java/com/moa/
 └── common/exception/                   ErrorCode.FORBIDDEN_WORD_DUPLICATE (B601)                 (값 추가)
 backend/src/main/resources/
 ├── application.yaml                    app.forbidden-word.reload-delay (끝에 문서 추가)
-└── db/migration/V26__forbidden_words.sql                                                         (새)
+└── db/migration/V29__forbidden_words.sql                                                         (새)
 backend/src/test/java/com/moa/
 ├── api/ForbiddenWordAcceptanceTest.java                                                          (새)
 ├── api/service/forbiddenword/ForbiddenWordMatcherTest.java, ForbiddenWordSeedTest.java           (새)
@@ -131,7 +131,7 @@ frontend/
 4. 하드 삭제 (R5)
 5. 메모리 묶음 + 커밋 뒤 즉시 + 30초 다시 읽기 (R6)
 6. 단순 반복 + 규모 단위 테스트 (R7)
-7. 023 표에 칸을 더하고(바뀌기 전 값도 칸), `target_user_id` NULL 허용, `V26` (R9)
+7. 023 표에 칸을 더하고(바뀌기 전 값도 칸), `target_user_id` NULL 허용, `V29` (R9)
 - 정해 둔 것도 그대로: 권한 `FORBIDDEN_WORD_MANAGE`, 화면 키 `ADMIN_FORBIDDEN_WORDS`, 경로 `/admin/forbidden-words`, `@Order(47)`, 메뉴 `sort_order` 60, 클래스 배치(R10), 부르는 자리(R11)
 
 ## Complexity Tracking

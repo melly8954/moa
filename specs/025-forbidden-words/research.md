@@ -19,7 +19,7 @@
 
 ## R3. 처음 목록 (결정 2)
 
-마이그레이션 `V26`이 넣는다(R9). 비교 값(`compare_key`)도 SQL에 미리 적고, Java 맞추기 결과와 같은지 단위 테스트가 본다(R13 `ForbiddenWordSeedTest`). 작업 이력은 남기지 않는다(spec FR-014).
+마이그레이션 `V29`가 넣는다(R9). 비교 값(`compare_key`)도 SQL에 미리 적고, Java 맞추기 결과와 같은지 단위 테스트가 본다(R13 `ForbiddenWordSeedTest`). 작업 이력은 남기지 않는다(spec FR-014).
 
 ### 욕설 · 막기 (44개)
 
@@ -206,7 +206,7 @@ admin, administrator, root, system, moa, 운영자, 관리자, 운영팀, 관리
   - `target_user_id`를 NULL 허용으로 바꾼다
   - 새 칸: `forbidden_word`, `forbidden_word_type`, `forbidden_word_action`, `previous_forbidden_word`, `previous_forbidden_word_type`, `previous_forbidden_word_action`, `bulk_created_count`, `bulk_skipped_count` ([data-model.md](./data-model.md))
   - `action_type` COMMENT에 새 종류 넷을 더한다
-- 마이그레이션은 `V26__forbidden_words.sql` 하나(origin/dev 마지막 V25 + 1). 표 만들기, 처음 목록, 메뉴 행, 023 표 바꾸기를 함께 둔다. 번호는 구현 PR 직전에 dev를 합쳐 다시 보고 `scripts/check-migration-numbers.sh`로 확인한다. hyeonchang 원격 브랜치(008·015·024)도 V24~V26을 쓰고 있어 먼저 병합되는 쪽이 번호를 가진다
+- 마이그레이션은 `V29__forbidden_words.sql` 하나(origin/dev 마지막 V28 + 1. 처음엔 V26이었으나 008·024·015가 먼저 병합되어 옮김). 표 만들기, 처음 목록, 메뉴 행, 023 표 바꾸기를 함께 둔다. 번호는 구현 PR 직전에 dev를 합쳐 다시 보고 `scripts/check-migration-numbers.sh`로 확인한다. hyeonchang 원격 브랜치(008·015·024)도 V24~V26을 쓰고 있어 먼저 병합되는 쪽이 번호를 가진다
 - **023 쪽 영향**(구현 PR에서 023 spec을 먼저 고친다)
   - `eraseAccount`(파기 때 지우기)는 `target_user_id`·`actor_user_id`로 행을 고르므로 대상 없는 행은 작업자 쪽만 해당한다. 바꿀 줄 없음을 테스트로 확인한다
   - 대상 아이디 검색(`targetLoginId`)·대상 계정 검색(`targetUserId`)은 대상 없는 행을 자연히 뺀다
@@ -265,7 +265,7 @@ Application이 자기 Service보다 먼저 부른다. 형식·길이는 지금�
 
 - 인수 `ForbiddenWordAcceptanceTest`(`@Tag("db")`): US1~US7 AC마다 하나 이상. 다섯 칸 저장 경로, 관리 API, 일괄 등록, 내려받기, 작업 이력
 - 단위 `ForbiddenWordMatcherTest`: 우회, 숫자 키워드, 앞쪽 경계, 예외 단어, 가리기 범위·줄바꿈·겹침, 규모 확인(R7)
-- 단위 `ForbiddenWordSeedTest`: `V26` 처음 목록의 `compare_key`가 Java 맞추기와 같고, R3 오탐·우회 목록대로 걸리고 안 걸린다
+- 단위 `ForbiddenWordSeedTest`: `V29` 처음 목록의 `compare_key`가 Java 맞추기와 같고, R3 오탐·우회 목록대로 걸리고 안 걸린다
 - dom `admin-forbidden-words.dom.test.tsx`(관리 화면), 기존 dom에 금칙어 안내 줄 더하기(`profile-form`, 채팅·파티 창)
 - 바뀌는 기존 단언: `AdminMenusAcceptanceTest` US1-AC1·US1-AC2(메뉴 12 → 13), `AdminRolesAcceptanceTest` 권한 목록, e2e 운영 메뉴 확인. `001`·`003` spec을 먼저 고친 뒤 맞춘다(원칙 V)
 - 그대로인 단언: `MyPageAcceptanceTest` US2-AC3(설정 줄만 더함, R6), `nickname-field.dom.test` US2-AC3(R1), 023 기존 단언

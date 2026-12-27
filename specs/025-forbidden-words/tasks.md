@@ -21,7 +21,7 @@ description: "Task list for 025-forbidden-words"
 
 ## Phase 1: Setup
 
-- [x] T001 backend/src/main/resources/db/migration/V26__forbidden_words.sql을 만든다. 번호는 dev 마지막 + 1(2026-12-27 지금 V25)로 두고 PR 직전에 다시 본다(research R9). 머리 주석 `-- moa: 금칙어 표와 처음 목록, 관리 메뉴, 작업 이력 표 넓히기. 스펙 specs/025-forbidden-words (FR-001·FR-008·FR-014·FR-015)`. 내용: `tb_forbidden_word`(data-model.md), 처음 목록 84줄(research R3, `compare_key` 포함, `created_by`·`updated_by` 1), `tb_menu` 행(운영 아래 sort_order 60), `tb_admin_action_history`의 `target_user_id` NULL 허용·`action_type` COMMENT·새 열 8개(`restore_lock` 뒤)
+- [x] T001 backend/src/main/resources/db/migration/V29__forbidden_words.sql을 만든다. 번호는 dev 마지막 + 1(2026-12-27 병합 직전 V28)로 두고 PR 직전에 다시 본다(research R9). 머리 주석 `-- moa: 금칙어 표와 처음 목록, 관리 메뉴, 작업 이력 표 넓히기. 스펙 specs/025-forbidden-words (FR-001·FR-008·FR-014·FR-015)`. 내용: `tb_forbidden_word`(data-model.md), 처음 목록 84줄(research R3, `compare_key` 포함, `created_by`·`updated_by` 1), `tb_menu` 행(운영 아래 sort_order 60), `tb_admin_action_history`의 `target_user_id` NULL 허용·`action_type` COMMENT·새 열 8개(`restore_lock` 뒤)
 - [x] T002 [P] backend/src/main/resources/application.yaml 끝 문서에 `app.forbidden-word.reload-delay: 30s`(주석 "금칙어 묶음 다시 읽는 간격, SC-003 1분 안. specs/025-forbidden-words research R6")를 더한다(공용, 더하기만)
 
 ---
@@ -126,7 +126,7 @@ description: "Task list for 025-forbidden-words"
 - [x] T047 [US6] 같은 파일 `"US6-AC1 …"`~`"US6-AC3 …"`(결과 수, 501줄 V001·아무것도 없음, 내려받기 줄·순서·조건·헤더)
 - [x] T048 [US7] 같은 파일 `"US7-AC1 …"`~`"US7-AC4 …"`(종류별 칸, 일괄 등록 한 줄, 실패는 없음, 처음 목록은 없음). 대상 없는 행이 대상 아이디 검색에 안 나오고 파기 지우기에 안 걸리는지 함께 본다
 - [x] T049 [P] [US4] backend/src/test/java/com/moa/api/service/forbiddenword/ForbiddenWordMatcherTest.java 단위: `"US4-AC3 …"`~`"US4-AC7 …"`, 우회(US1-AC5 형), 가리기 범위·줄바꿈·겹침·코드 포인트, 맞춘 값(`compareKey`), 규모 확인(키워드 2,000 × 1,000자 100회, 1회 평균 20ms 미만, research R7)
-- [x] T050 [P] backend/src/test/java/com/moa/api/service/forbiddenword/ForbiddenWordSeedTest.java 단위: V26 SQL의 처음 목록을 읽어 `compare_key`가 Java 맞추기와 같고 겹침이 없으며 숫자만 있는 키워드가 없는지, research R3 오탐·우회 목록(안 걸림 16개, 걸림 3개)
+- [x] T050 [P] backend/src/test/java/com/moa/api/service/forbiddenword/ForbiddenWordSeedTest.java 단위: V29 SQL의 처음 목록을 읽어 `compare_key`가 Java 맞추기와 같고 겹침이 없으며 숫자만 있는 키워드가 없는지, research R3 오탐·우회 목록(안 걸림 16개, 걸림 3개)
 - [x] T051 [P] frontend/tests/unit/admin-forbidden-words.dom.test.tsx: `"US5-AC1 …"`(표 칸), `"US5-AC5 …"`(B601 칸 안내), `"US5-AC6 …"`(예약어면 막기 고정), `"US5-AC8 …"`(숫자 안내, 숫자 섞인 키워드는 안내 없음), `"US6-AC1 …"`(결과 알림), `"US6-AC2 …"`(줄 수 안내)
 - [x] T052 [P] 기존 dom에 줄을 더한다: frontend/tests/unit/의 프로필 폼(소개 금칙어 안내, 길이 안내는 그대로), 파티 창·채팅(hyeonchang 파일, 금칙어 안내), admin-action-histories.dom.test.tsx(`"US7-AC1 …"` 대상 칸 키워드, `"US7-AC2 …"` 일괄 등록 수)
 - [x] T053 [P] 메뉴·권한 목록을 단언하는 기존 테스트(backend/src/test/java/com/moa/api/AdminMenusAcceptanceTest.java US1-AC1·US1-AC2, AdminRolesAcceptanceTest.java, frontend/e2e 운영 메뉴 확인)를 T037의 001·003 spec에 맞춘다. MyPageAcceptanceTest.java `@BeforeEach`에 `forbiddenWordSeed.restore()` 한 줄(단언은 그대로)
