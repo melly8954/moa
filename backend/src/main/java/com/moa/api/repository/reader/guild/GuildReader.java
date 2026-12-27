@@ -152,6 +152,17 @@ public class GuildReader {
 			GuildRequestStatus.REJECTED, from);
 	}
 
+	/** 이 회원이 그 시각 뒤에 이 길드의 초대를 거절했는지 (US4-AC9) */
+	public boolean hasDeclinedInvitationSince(Long guildId, Long inviteeUserId, LocalDateTime since) {
+		return invitationRepository.existsByGuildIdAndInviteeUserIdAndStatusAndDecidedAtAfter(guildId, inviteeUserId,
+			GuildInvitationStatus.DECLINED, since);
+	}
+
+	/** 이 회원이 그 시각 뒤에 이 길드(모든 채널)에 보낸 메시지 수 (US3-AC8) */
+	public long countMessagesSentSince(Long guildId, Long senderUserId, LocalDateTime since) {
+		return messageRepository.countByGuildIdAndSenderUserIdAndCreatedAtAfter(guildId, senderUserId, since);
+	}
+
 	public Optional<GuildInvitation> findInvitation(Long invitationId) {
 		return invitationRepository.findById(invitationId);
 	}

@@ -1,5 +1,7 @@
 package com.moa.api.service.guild;
 
+import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -21,6 +23,11 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class GuildMessageService {
+
+	/** 도배 막기: 한 회원은 한 길드(채널 합쳐)에 이 시간 동안 */
+	static final Duration CHAT_WINDOW = Duration.ofSeconds(5);
+	/** 이만큼까지 보낸다 (US3-AC8, FR-014) */
+	static final int CHAT_MAX_IN_WINDOW = 5;
 
 	private final GuildReader guildReader;
 	private final GuildWriter guildWriter;
@@ -54,6 +61,10 @@ public class GuildMessageService {
 	 */
 	public GuildMessageDto send(Long guildId, Long channelId, Long userId, String content) {
 		requireChannelOfMember(guildId, channelId, userId);
+		LocalDateTime since = LocalDateTime.now().minus(CHAT_WINDOW);
+		if (guildReader.countMessagesSentSince(guildId, userId, since) >= CHAT_MAX_IN_WINDOW) {
+			throw new ServiceException(ErrorCode.GUILD_CHAT_TOO_FAST);
+		}
 		return GuildMessageDto.from(guildWriter.saveMessage(GuildMessage.chat(guildId, channelId, userId,
 			content.strip())));
 	}

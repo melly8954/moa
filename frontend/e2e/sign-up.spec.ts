@@ -102,8 +102,9 @@ test("US1-AC1·AC4·AC5 랜딩 → 계정 만들기 → 이메일 코드 → 계
   await page.getByLabel("아이디").fill("kim_user")
   await page.getByLabel("비밀번호").fill("moa12345")
   await page.getByRole("button", { name: "로그인" }).click()
+  // 로그아웃한 랜딩도 주소가 /라서 주소만으로는 로그인을 기다리지 못한다. 요청이 올 때까지 기다린다
+  await expect.poll(() => loginBody).toEqual({ loginId: "kim_user", password: "moa12345" })
   await expect(page).toHaveURL(/\/$/)
-  expect(loginBody).toEqual({ loginId: "kim_user", password: "moa12345" })
 })
 
 test("US1-AC2 가입 화면과 계정 정보 화면이 가로로 넘치지 않고 접근성 위반이 없다", async ({ page }) => {

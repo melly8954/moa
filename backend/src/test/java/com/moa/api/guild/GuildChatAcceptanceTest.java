@@ -79,9 +79,8 @@ class GuildChatAcceptanceTest extends RealtimeAcceptanceTest {
 	void historyPages() {
 		long guildId = steps.openGuild(OWNER, "공개 길드");
 		long channel = steps.firstChannel(guildId);
-		for (int i = 1; i <= 55; i++) {
-			assertThat(steps.send(guildId, channel, OWNER, "메시지" + i)).hasStatus(201);
-		}
+		// API로 55개를 보내면 도배 막기(US3-AC8)에 걸려 표에 바로 넣는다
+		steps.chatMessages(guildId, channel, OWNER, 55);
 		steps.join(guildId, JOINER);
 		String messages = GUILDS + "/" + guildId + "/channels/" + channel + "/messages";
 
@@ -186,6 +185,31 @@ class GuildChatAcceptanceTest extends RealtimeAcceptanceTest {
 		assertThat(missed).bodyJson().extractingPath("$.hasMore").isEqualTo(true);
 		assertThat(rest).bodyJson().extractingPath("$.items[*].content").asArray().containsExactly("끊긴 동안3");
 		assertThat(rest).bodyJson().extractingPath("$.hasMore").isEqualTo(false);
+	}
+
+	@Test
+	@DisplayName("US3-AC8 한 길드에 5초 안에 5개를 보내면(채널이 달라도) 6번째는 429 B617이고, 5초가 지나면 다시 보낸다")
+	void floodIsLimitedPerGuild() {
+		long guildId = steps.openGuild(OWNER, "공개 길드");
+		steps.join(guildId, MEMBER);
+		long general = steps.firstChannel(guildId);
+		long other = GuildSteps.id(steps.post(OWNER, GUILDS + "/" + guildId + "/channels", "{\"name\":\"잡담\"}"),
+			"$.id");
+		for (int i = 1; i <= 3; i++) {
+			assertThat(steps.send(guildId, general, OWNER, "일반" + i)).hasStatus(201);
+		}
+		for (int i = 1; i <= 2; i++) {
+			assertThat(steps.send(guildId, other, OWNER, "잡담" + i)).hasStatus(201);
+		}
+
+		assertCode(steps.send(guildId, other, OWNER, "여섯 번째"), 429, "B617");
+		// 다른 길드원은 따로 센다
+		assertThat(steps.send(guildId, general, MEMBER, "저는 괜찮죠")).hasStatus(201);
+		assertThat(jdbcTemplate.queryForObject("select count(*) from tb_guild_message where guild_id = ? and "
+			+ "sender_user_id = ?", Long.class, guildId, OWNER)).isEqualTo(5L);
+
+		steps.ageMessages(guildId, OWNER, 6);
+		assertThat(steps.send(guildId, general, OWNER, "5초 뒤")).hasStatus(201);
 	}
 
 	// ---------- 도우미 ----------

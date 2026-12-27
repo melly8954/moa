@@ -51,7 +51,7 @@
 
 | 호출 | 누가 | 성공 | 오류 | AC |
 |---|---|---|---|---|
-| `POST /guilds/{id}/invitations` `{userId}` | 길드장·운영진 | 201 `{invitationId}`. `GUILD_INVITED` | A602, R001 (없는·탈퇴·ADMIN 회원), B610 (이미 길드원이거나 대기 초대) | US4-AC1, US4-AC4, US4-AC5 |
+| `POST /guilds/{id}/invitations` `{userId}` | 길드장·운영진 | 201 `{invitationId}`. `GUILD_INVITED` | A602, R001 (없는·탈퇴·ADMIN 회원), B610 (이미 길드원이거나 대기 초대), B618 (24시간 안에 거절) | US4-AC1, US4-AC4, US4-AC5, US4-AC9 |
 | `POST /guilds/invitations/{iid}/accept` | 받은 회원 | 200 GuildDetail. 참가 제한을 지운다 | R001 (없거나 남의 초대), B609 (끝남·만료·해산), B602, B603, B604, A604 | US4-AC2, US4-AC6~AC8 |
 | `POST /guilds/invitations/{iid}/decline` | 받은 회원 | 204 | R001, B609 | US4-AC3, US4-AC8 |
 
@@ -63,7 +63,7 @@
 | `PUT /guilds/{id}/channels/{cid}` `{name}` | 길드장·운영진 | 200 `{id, name}` | A602, R001, V001, B613 | US6-AC4 |
 | `DELETE /guilds/{id}/channels/{cid}` | 길드장·운영진 | 204. 소프트 삭제 | A602, R001, B614 (마지막 채널) | US6-AC4 |
 | `GET /guilds/{id}/channels/{cid}/messages?before&after&size=50` | 길드원 | 200 `{items: [GuildMessage], hasMore}` 오래된 것부터 | A603, R001 (지운 채널), V001 | US3-AC2, US3-AC4, US3-AC7 |
-| `POST /guilds/{id}/channels/{cid}/messages` `{content}` | 길드원 | 201 GuildMessage. 커밋 뒤 `/topic/guilds/{id}` | A603, R001, V001 (빈 값, 1000자 넘음) | US3-AC1, US3-AC5 |
+| `POST /guilds/{id}/channels/{cid}/messages` `{content}` | 길드원 | 201 GuildMessage. 커밋 뒤 `/topic/guilds/{id}` | A603, R001, V001 (빈 값, 1000자 넘음), B617 (5초에 5개 넘음) | US3-AC1, US3-AC5, US3-AC8 |
 
 ## 오류 코드
 
@@ -91,3 +91,5 @@ A1xx는 파티(008)가 쓰므로 길드의 권한 오류는 B6xx와 같은 6번�
 | B613 | 409 | 이미 있는 채널 이름이다 |
 | B614 | 409 | 마지막 채널은 지울 수 없다 |
 | B616 | 409 | 자기 자신에게는 할 수 없다 |
+| B617 | 429 | 메시지를 너무 빨리 보내고 있다. 한 길드에 5초 동안 5개까지다 (채널 합쳐) |
+| B618 | 409 | 지금은 이 회원을 초대할 수 없다. 받은 회원이 24시간 안에 이 길드의 초대를 거절했다. 문구에 거절했다는 말을 넣지 않는다 |

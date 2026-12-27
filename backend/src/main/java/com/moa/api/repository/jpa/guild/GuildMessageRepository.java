@@ -1,5 +1,6 @@
 package com.moa.api.repository.jpa.guild;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.data.domain.Pageable;
@@ -20,4 +21,7 @@ public interface GuildMessageRepository extends JpaRepository<GuildMessage, Long
 
 	/** after보다 뒤의 메시지들 (다시 연결된 뒤). 작은 id부터다 */
 	List<GuildMessage> findByChannelIdAndIdGreaterThanOrderByIdAsc(Long channelId, Long after, Pageable pageable);
+
+	/** 이 회원이 그 시각 뒤에 이 길드(모든 채널)에 보낸 메시지 수 (도배 막기, US3-AC8) */
+	long countByGuildIdAndSenderUserIdAndCreatedAtAfter(Long guildId, Long senderUserId, LocalDateTime since);
 }

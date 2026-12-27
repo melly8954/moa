@@ -6,6 +6,8 @@ import { band, memberShell, menuLoaded } from "./support/shell"
 // 사용자 셸 폭별 배치 (moa: specs/020-ui-foundation US2, contracts/user-shell.md "폭별 배치")
 //   폭을 테스트 안에서 정하므로 1280 프로젝트에서만 돈다(@wide). /dev/ui는 시험 곁줄 묶음이 있는 견본 화면이다
 const column = (page: Page) => page.locator("#main").locator("..")
+// 본문 열과 곁줄을 함께 담는 틀. 모든 화면이 같은 최대 폭(--content-max-width, 1152px)이다 (2026-12-27)
+const frame = (page: Page) => column(page).locator("..")
 const aside = (page: Page) => page.getByRole("complementary", { name: "추천" })
 
 async function box(page: Page, locator: ReturnType<Page["locator"]>) {
@@ -14,7 +16,7 @@ async function box(page: Page, locator: ReturnType<Page["locator"]>) {
   return b
 }
 
-test("US2-AC1 1280px 이상에서 메뉴 띠(아이콘과 이름) 옆 남은 공간 가운데에 본문 열과 곁줄이 함께 놓인다 @wide", async ({
+test("US2-AC1 1280px 이상에서 메뉴 띠(아이콘과 이름) 옆 남은 공간 가운데에 본문 열과 곁줄이 하나뿐인 폭 안에 함께 놓인다 @wide", async ({
   page,
 }) => {
   await memberShell(page)
@@ -22,13 +24,30 @@ test("US2-AC1 1280px 이상에서 메뉴 띠(아이콘과 이름) 옆 남은 공
   await page.goto("/dev/ui")
   await expect(band(page).getByRole("link", { name: "공지" })).toContainText("공지")
   const nav = await box(page, band(page))
+  const outer = await box(page, frame(page))
   const main = await box(page, column(page))
   const side = await box(page, aside(page))
-  expect(main.width).toBeLessThanOrEqual(600)
+  expect(outer.width).toBeLessThanOrEqual(1152)
+  // 곁줄은 같은 폭 안에서 본문 열 오른쪽에 있다
+  expect(main.x).toBeCloseTo(outer.x, 0)
+  expect(side.x + side.width).toBeCloseTo(outer.x + outer.width, 0)
   // 왼쪽 여백(메뉴 띠 끝 ~ 본문 열)과 오른쪽 여백(곁줄 끝 ~ 화면 끝)이 같다
   const left = main.x - (nav.x + nav.width)
   const right = 1440 - (side.x + side.width)
   expect(Math.abs(left - right)).toBeLessThanOrEqual(1)
+})
+
+test("본문 폭은 화면마다 고르지 않고 모두 같다 (020 Session 2026-12-27) @wide", async ({ page }) => {
+  await memberShell(page)
+  await setWidth(page, 1920)
+  const widths: number[] = []
+  for (const path of ["/notices", "/settings", "/my-party"]) {
+    await page.goto(path)
+    await expect(page.locator("#main")).toBeVisible()
+    widths.push((await box(page, column(page))).width)
+  }
+  expect(widths[0]).toBeGreaterThan(1000)
+  expect(new Set(widths.map((w) => Math.round(w))).size).toBe(1)
 })
 
 test("US2-AC2 1440px에서 1920px로 넓어지면 본문 열과 곁줄 폭은 그대로이고 양쪽 여백만 같은 만큼 는다 @wide", async ({
@@ -132,7 +151,7 @@ test("US2-AC7 메뉴 띠가 화면 높이에 다 들어가지 않으면 메뉴 �
 })
 
 // moa 020(FR-023, 2026-12-06): 프로필 줄을 누르면 작은 프로필 카드("프로필 편집" 하나)가 열리고, 오른쪽 톱니는 설정으로 간다
-test("US2-AC8 프로필 줄은 위 메뉴와 선·바탕 차이 없이 이어지고, 누르면 프로필 편집만 있는 작은 프로필 카드가 열린다 @wide", async ({
+test("US2-AC8 프로필 줄은 위 메뉴와 선·바탕 차이 없이 이어지고, 누르면 프로필 편집·내 숏폼·고객센터가 있는 작은 프로필 카드가 열린다 @wide", async ({
   page,
 }) => {
   await memberShell(page)
@@ -150,8 +169,10 @@ test("US2-AC8 프로필 줄은 위 메뉴와 선·바탕 차이 없이 이어지
   await profile.click()
   const card = page.getByRole("dialog", { name: "e2e 프로필" })
   await expect(card.getByText("#0421")).toBeVisible()
-  await expect(card.getByRole("link")).toHaveCount(1)
+  await expect(card.getByRole("link")).toHaveCount(3)
   await expect(card.getByRole("link", { name: "프로필 편집" })).toHaveAttribute("href", "/account/profile")
+  await expect(card.getByRole("link", { name: "내 숏폼" })).toHaveAttribute("href", "/my-shorts")
+  await expect(card.getByRole("link", { name: "고객센터" })).toHaveAttribute("href", "/support")
   await expect(card.getByRole("button")).toHaveCount(0)
 })
 

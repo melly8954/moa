@@ -1005,7 +1005,7 @@ export interface paths {
         put?: never;
         /**
          * 메시지 보내기
-         * @description 1~500자. 커밋 뒤 파티 주소로 보낸다. 멤버가 아니면 A102, 해산했으면 R001
+         * @description 1~500자. 커밋 뒤 파티 주소로 보낸다. 멤버가 아니면 A102, 해산했으면 R001, 5초에 5개를 넘으면 B116
          */
         post: operations["send"];
         delete?: never;
@@ -1401,7 +1401,7 @@ export interface paths {
         put?: never;
         /**
          * 회원 초대
-         * @description 길드장·운영진만(A602). 없거나 탈퇴했거나 관리자 계정이면 R001, 이미 길드원이거나 대기 초대가 있으면 B610
+         * @description 길드장·운영진만(A602). 없거나 탈퇴했거나 관리자 계정이면 R001, 이미 길드원이거나 대기 초대가 있으면 B610, 24시간 안에 거절당함 B618
          */
         post: operations["invite_1"];
         delete?: never;
@@ -1445,7 +1445,7 @@ export interface paths {
         put?: never;
         /**
          * 메시지 보내기
-         * @description 1~1000자. 커밋 뒤 길드 주소로 보낸다. 길드원이 아니면 A603, 지운 채널 R001
+         * @description 1~1000자. 커밋 뒤 길드 주소로 보낸다. 길드원이 아니면 A603, 지운 채널 R001, 한 길드에 5초에 5개를 넘으면 B617
          */
         post: operations["send_1"];
         delete?: never;

@@ -7,11 +7,10 @@ import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { api } from "@/api"
 import { toApiError } from "@/api/error"
+import { ChatLine, type ChatLineLayout, chatLayout } from "@/components/chat/chat-lines"
 import { QueryState } from "@/components/kit/query-state"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Bubble, BubbleContent } from "@/components/ui/bubble"
 import { Button } from "@/components/ui/button"
-import { Message, MessageContent, MessageFooter, MessageHeader } from "@/components/ui/message"
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -24,7 +23,6 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 import { useErrorMessages } from "@/lib/error-messages"
 import { isForbiddenWordError } from "@/lib/forbidden-word"
-import { formatDateTime } from "@/lib/format"
 import { useMe } from "@/lib/me"
 import { useRealtimeConnected } from "@/providers/realtime-provider"
 import type { PartyMessage } from "@/types/party"
@@ -34,7 +32,7 @@ export const MESSAGE_MAX = 500
 
 // 파티 채팅 (T024, spec.md 화면 "파티 화면 - 채팅"). 멤버에게만 보인다
 //   오래된 것이 위, 새것이 아래. 위 끝에 닿으면 before로 더 불러온다 (버튼으로도 부른다)
-//   내 메시지는 오른쪽, 안내(SYSTEM)는 가운데 작은 글씨로 party.chat.system 문구를 쓴다
+//   같은 사람의 이어진 메시지는 한 묶음(components/chat/chat-lines, 020 Session 2026-12-27), 안내(SYSTEM)는 가운데 작은 글씨로 party.chat.system 문구를 쓴다
 //   남은 글자 수를 보이고 500자를 넘거나 비면 보내지 못한다
 //   연결이 끊기면 "끊김"을 보인다. 다시 이으면 채팅 쿼리가 after로 빠진 것을 채운다 (use-party.ts)
 export function ChatPanel({ partyId }: { partyId: number }) {
@@ -96,10 +94,12 @@ function ChatMessages({ partyId, data }: { partyId: number; data: ChatCache }) {
     if (atTop && data.hasOlder) void loadRef.current()
   }, [atTop, data.hasOlder])
 
+  const layout = chatLayout(data.items)
+
   return (
-    <MessageScroller className="h-96 max-h-[60vh]">
+    <MessageScroller className="h-[calc(100svh-22rem)] min-h-80">
       <MessageScrollerViewport preserveScrollOnPrepend aria-label={t("messageList")}>
-        <MessageScrollerContent className="gap-3 p-1">
+        <MessageScrollerContent className="gap-0 p-1">
           {data.hasOlder && (
             <div className="flex justify-center">
               <Button variant="ghost" size="sm" disabled={loading} onClick={() => void loadOlder()}>
@@ -110,7 +110,11 @@ function ChatMessages({ partyId, data }: { partyId: number; data: ChatCache }) {
           {data.items.length === 0 && <p className="text-center text-sm text-muted-foreground">{t("empty")}</p>}
           {data.items.map((m) => (
             <MessageScrollerItem key={m.id} messageId={String(m.id)}>
-              <ChatMessage message={m} mine={m.type === "CHAT" && m.sender?.userId === myId} />
+              <ChatMessage
+                message={m}
+                layout={layout.get(m.id) ?? { groupStart: true, dayStart: false }}
+                mine={m.type === "CHAT" && m.sender?.userId === myId}
+              />
             </MessageScrollerItem>
           ))}
         </MessageScrollerContent>
@@ -120,30 +124,17 @@ function ChatMessages({ partyId, data }: { partyId: number; data: ChatCache }) {
   )
 }
 
-function ChatMessage({ message, mine }: { message: PartyMessage; mine: boolean }) {
+function ChatMessage({ message, layout, mine }: { message: PartyMessage; layout: ChatLineLayout; mine: boolean }) {
   const t = useTranslations("party.chat")
-  const time = <time dateTime={message.sentAt}>{formatDateTime(message.sentAt)}</time>
-
-  if (message.type === "SYSTEM") {
-    const name = message.subject?.displayName ?? ""
-    return (
-      <p className="text-center text-xs text-muted-foreground">
-        {message.systemEvent ? t(`system.${message.systemEvent}`, { name }) : message.content}{" "}
-        <span className="sr-only">{time}</span>
-      </p>
-    )
-  }
-
+  const name = message.subject?.displayName ?? ""
   return (
-    <Message align={mine ? "end" : "start"}>
-      <MessageContent>
-        <MessageHeader>{mine ? t("me") : message.sender?.displayName}</MessageHeader>
-        <Bubble variant={mine ? "default" : "muted"} align={mine ? "end" : "start"}>
-          <BubbleContent className="whitespace-pre-wrap">{message.content}</BubbleContent>
-        </Bubble>
-        <MessageFooter>{time}</MessageFooter>
-      </MessageContent>
-    </Message>
+    <ChatLine
+      message={message}
+      layout={layout}
+      mine={mine}
+      senderLabel={mine ? t("me") : (message.sender?.displayName ?? "")}
+      systemText={message.systemEvent ? t(`system.${message.systemEvent}`, { name }) : (message.content ?? "")}
+    />
   )
 }
 

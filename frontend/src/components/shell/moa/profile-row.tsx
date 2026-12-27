@@ -1,6 +1,6 @@
 "use client"
 
-import { Settings } from "lucide-react"
+import { Film, LifeBuoy, Settings } from "lucide-react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { useState } from "react"
@@ -14,7 +14,8 @@ import { cn } from "@/lib/utils"
 import { useAuthStore } from "@/stores/auth"
 
 // 프로필 줄 (moa: specs/020-ui-foundation FR-023, US2-AC8, design-system.md 6.2절)
-//   아바타, 닉네임, 태그 부분을 누르면 작은 프로필 카드가 위로 열린다. 카드에는 아바타·닉네임·태그와 맨 아래 "프로필 편집" 단추만 있다
+//   아바타, 닉네임, 태그 부분을 누르면 작은 프로필 카드가 위로 열린다. 카드에는 아바타·닉네임·태그, "프로필 편집" 단추,
+//   내 숏폼·고객센터 줄이 있다 (2026-12-27: 홈 머리 줄·설정 화면에 흩어져 있던 내 것을 모은다. 인스타그램의 내 게시물 자리)
 //   오른쪽 끝 톱니는 설정 화면으로 간다. 비밀번호 변경·로그아웃은 설정 화면에 있다 (2026-12-06 사용자 결정)
 //   셸은 로그인한 회원만 본다(FR-025). 로그인을 확인하는 동안은 자리만 둔다
 //   위 메뉴와 선·바탕 차이를 두지 않는다(MUST NOT). 알림은 고정 메뉴의 "알림"이다
@@ -83,6 +84,26 @@ export function ProfileRow({
             {t("profileCard.edit")}
           </LinkButton>
         )}
+        <ul className="-mx-2 flex flex-col">
+          {[
+            { href: "/my-shorts", label: t("profileCard.myShorts"), Icon: Film },
+            { href: "/support", label: t("profileCard.support"), Icon: LifeBuoy },
+          ].map(({ href, label, Icon }) => (
+            <li key={href}>
+              <Link
+                href={href}
+                onClick={() => {
+                  setOpen(false)
+                  onNavigate?.()
+                }}
+                className="flex h-10 items-center gap-3 rounded-lg px-2 text-sm hover:bg-accent hover:text-accent-foreground"
+              >
+                <Icon aria-hidden className="size-4 text-muted-foreground" />
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </PopoverContent>
     </Popover>
   )

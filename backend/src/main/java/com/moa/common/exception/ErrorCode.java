@@ -93,6 +93,7 @@ public enum ErrorCode {
 	PARTY_KICK_SELF("B113", HttpStatus.CONFLICT, "자기 자신을 내보낼 수 없습니다."),
 	PARTY_ALREADY_INVITED("B114", HttpStatus.CONFLICT, "이미 이 파티의 멤버이거나 초대를 받은 회원입니다."),
 	PARTY_REINVITE_TOO_SOON("B115", HttpStatus.CONFLICT, "지금은 이 회원을 초대할 수 없습니다."),
+	PARTY_CHAT_TOO_FAST("B116", HttpStatus.TOO_MANY_REQUESTS, "메시지를 너무 빨리 보내고 있습니다. 잠시 뒤에 보내 주세요."),
 	// 길드 (specs/024-guild contracts/guild-api.md "오류 코드")
 	GUILD_NAME_IN_USE("B601", HttpStatus.CONFLICT, "이미 쓰는 길드 이름입니다."),
 	GUILD_FULL("B602", HttpStatus.CONFLICT, "길드 정원이 찼습니다."),
@@ -109,6 +110,8 @@ public enum ErrorCode {
 	GUILD_CHANNEL_NAME_IN_USE("B613", HttpStatus.CONFLICT, "이미 있는 채널 이름입니다."),
 	GUILD_LAST_CHANNEL("B614", HttpStatus.CONFLICT, "마지막 채널은 지울 수 없습니다."),
 	GUILD_SELF_TARGET("B616", HttpStatus.CONFLICT, "자기 자신에게는 할 수 없습니다."),
+	GUILD_CHAT_TOO_FAST("B617", HttpStatus.TOO_MANY_REQUESTS, "메시지를 너무 빨리 보내고 있습니다. 잠시 뒤에 보내 주세요."),
+	GUILD_REINVITE_TOO_SOON("B618", HttpStatus.CONFLICT, "지금은 이 회원을 초대할 수 없습니다."),
 	// moa 015 숏폼 (specs/015-game-shortform FR-002, FR-006)
 	SHORTFORM_FORMAT("B701", HttpStatus.BAD_REQUEST, "MP4·MOV·WebM 영상만 올릴 수 있습니다."),
 	SHORTFORM_DURATION("B702", HttpStatus.BAD_REQUEST, "영상 길이는 3~60초여야 합니다."),

@@ -60,6 +60,13 @@ export async function signedIn(
   await page.route("**/api/v1/users/me/permissions", (route) => route.fulfill({ json: { permissions } }))
   // moa 015: 회원의 홈은 숏폼 세로 피드라 목록을 부른다. 처음엔 빈 목록이다 (숏폼 화면 검사는 shortform.spec.ts가 다시 가로챈다)
   await page.route("**/api/v1/shortforms?*", (route) => route.fulfill({ json: { items: [], nextCursor: null } }))
+  // moa 020: 메뉴 띠의 내 파티·내 길드 칸 (2026-12-27). 화면 테스트가 따로 주면 그것이 먼저다
+  await page.route("**/api/v1/parties/me", (route) =>
+    route.fulfill({ json: { party: null, joinRequests: [], invitations: [] } }),
+  )
+  await page.route("**/api/v1/guilds/me", (route) =>
+    route.fulfill({ json: { guilds: [], joinRequests: [], invitations: [] } }),
+  )
   await sessionHint(page, role === "ADMIN" ? "admin" : "member")
 }
 

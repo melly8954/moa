@@ -210,8 +210,8 @@ test("US6-AC4·US6-AC5·US1-AC1·US1-AC3 숏폼이 없으면 안내와 올리기
   await page.goto("/")
 
   await expect(page.getByText("아직 올라온 숏폼이 없어요.")).toBeVisible()
-  await expect(page.getByRole("link", { name: "탐색" }).last()).toHaveAttribute("href", "/explore")
-  await expect(page.getByRole("link", { name: "내 숏폼" })).toHaveAttribute("href", "/my-shorts")
+  // 머리 줄에는 올리기만 둔다. 탐색은 메뉴 띠, 내 숏폼은 프로필 카드에 있다 (020 Session 2026-12-27)
+  await expect(page.locator("#main").getByRole("link", { name: "내 숏폼" })).toHaveCount(0)
   await page.getByRole("button", { name: "올리기" }).first().click()
 
   const dialog = page.getByRole("dialog", { name: "숏폼 올리기" })

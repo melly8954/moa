@@ -76,7 +76,9 @@ public class ApiGuildChannelController {
 			guildChannelApplication.getPage(user.userId(), id, channelId, before, after, size)));
 	}
 
-	@Operation(summary = "메시지 보내기", description = "1~1000자. 커밋 뒤 길드 주소로 보낸다. 길드원이 아니면 A603, 지운 채널 R001")
+	@Operation(summary = "메시지 보내기",
+		description = "1~1000자. 커밋 뒤 길드 주소로 보낸다. 길드원이 아니면 A603, 지운 채널 R001, "
+			+ "한 길드에 5초에 5개를 넘으면 B617")
 	@PostMapping("/{channelId}/messages")
 	public ResponseEntity<GuildMessageResponse> send(@CurrentUser AuthPrincipal user, @PathVariable Long id,
 		@PathVariable Long channelId, @Valid @RequestBody GuildMessageCreateRequest request) {

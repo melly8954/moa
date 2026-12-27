@@ -1,9 +1,8 @@
 "use client"
 
-import { Clapperboard, Compass, Film, Upload } from "lucide-react"
+import { Clapperboard, Upload } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { useState } from "react"
-import { LinkButton } from "@/components/kit/link-button"
 import { PageHeader } from "@/components/kit/page-header"
 import { QueryState } from "@/components/kit/query-state"
 import { ShortsFeed } from "@/components/shortform/shorts-feed"
@@ -15,7 +14,8 @@ import { Skeleton } from "@/components/ui/skeleton"
 
 // 로그인 뒤 첫 화면(홈). 공개 숏폼의 세로 피드다 (moa: specs/015-game-shortform US6, FR-017)
 // moa 020: `/`가 세션 표시를 보고 랜딩과 홈 중 고른다. 홈은 app/(home)/page.tsx가 그린다 (research R3)
-//   위쪽: 제목, 탐색·내 숏폼으로 가는 길, 올리기(US6-AC5). 그 아래를 피드가 화면 높이만큼 채운다
+//   위쪽: 제목과 올리기(US6-AC5). 그 아래를 피드가 화면 높이만큼 채운다
+//   탐색은 메뉴 띠에, 내 숏폼은 프로필 카드에 있어 머리 줄에 두지 않는다 (020 Session 2026-12-27: 머리 줄에는 그 화면의 일만)
 export function HomePage() {
   const t = useTranslations("home")
   const [uploading, setUploading] = useState(false)
@@ -27,20 +27,10 @@ export function HomePage() {
       <PageHeader
         title={t("title")}
         actions={
-          <>
-            <LinkButton href="/explore" variant="outline">
-              <Compass aria-hidden />
-              {t("explore")}
-            </LinkButton>
-            <LinkButton href="/my-shorts" variant="ghost">
-              <Film aria-hidden />
-              {t("myShorts")}
-            </LinkButton>
-            <Button onClick={() => setUploading(true)}>
-              <Upload aria-hidden />
-              {t("upload")}
-            </Button>
-          </>
+          <Button onClick={() => setUploading(true)}>
+            <Upload aria-hidden />
+            {t("upload")}
+          </Button>
         }
       />
       <div className="min-h-0 flex-1">

@@ -84,3 +84,12 @@ description: "길드 (guild) 작업 목록"
 - [x] T083 `BT/api/guild/GuildManageAcceptanceTest`: US5 AC
 - [x] T084 메뉴·연결 화면 테스트(`AdminMenusAcceptanceTest`)를 001 표에 맞춘다
 - [x] T085 [P] `frontend/e2e/guild.spec.ts`: spec.md "e2e로 확인할 흐름" 두 개
+
+## Phase 10: 분탕 막기 (2026-12-27)
+
+spec.md Session 2026-12-27. 테스트는 이 단계의 끝에 둔다.
+
+- [x] T090 [US4] `ErrorCode.GUILD_REINVITE_TOO_SOON`(B618). `GuildInvitationService.invite`가 받은 회원이 24시간 안에 거절했으면 막는다 (`GuildReader.hasDeclinedInvitationSince`)
+- [x] T091 [US3] `ErrorCode.GUILD_CHAT_TOO_FAST`(B617, 429). `GuildMessageService.send`가 그 회원이 그 길드에 5초 안에 보낸 메시지 수를 세어 5개면 막는다
+- [x] T092 FE: 오류 문구 B617, B618 (`messages/ko.json` `errors`)
+- [x] T093 테스트: `GuildChatAcceptanceTest` US3-AC8, `GuildInviteAcceptanceTest` US4-AC9

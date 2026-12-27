@@ -160,6 +160,23 @@ class GuildInviteAcceptanceTest extends AcceptanceTest {
 		assertThat(steps.invitationStatus(invitation)).isEqualTo("PENDING");
 	}
 
+	@Test
+	@DisplayName("US4-AC9 받은 회원이 24시간 안에 거절했으면 다시 초대할 때 409 B618이고 문구에 거절 이야기가 없으며, 지나면 초대된다")
+	void reinviteAfterDeclineBlockedFor24Hours() {
+		long guildId = steps.openGuild(OWNER, "공개 길드");
+		long invitation = steps.invitationId(guildId, OWNER, INVITEE);
+		assertThat(steps.post(INVITEE, GUILDS + "/invitations/" + invitation + "/decline", "")).hasStatus(204);
+
+		MvcTestResult again = steps.invite(guildId, OWNER, INVITEE);
+
+		assertCode(again, 409, "B618");
+		assertThat(GuildSteps.body(again)).doesNotContain("거절");
+
+		jdbcTemplate.update("update tb_guild_invitation set decided_at = decided_at - interval 25 hour where id = ?",
+			invitation);
+		assertThat(steps.invite(guildId, OWNER, INVITEE)).hasStatus(201);
+	}
+
 	private MvcTestResult accept(long userId, long invitationId) {
 		return steps.post(userId, GUILDS + "/invitations/" + invitationId + "/accept", "{}");
 	}

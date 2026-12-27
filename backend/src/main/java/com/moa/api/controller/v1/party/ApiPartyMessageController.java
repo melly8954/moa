@@ -46,7 +46,8 @@ public class ApiPartyMessageController {
 			partyMessageApplication.getPage(user.userId(), id, before, after, size)));
 	}
 
-	@Operation(summary = "메시지 보내기", description = "1~500자. 커밋 뒤 파티 주소로 보낸다. 멤버가 아니면 A102, 해산했으면 R001")
+	@Operation(summary = "메시지 보내기",
+		description = "1~500자. 커밋 뒤 파티 주소로 보낸다. 멤버가 아니면 A102, 해산했으면 R001, 5초에 5개를 넘으면 B116")
 	@PostMapping
 	public ResponseEntity<PartyMessageResponse> send(@CurrentUser AuthPrincipal user, @PathVariable Long id,
 		@Valid @RequestBody PartyMessageCreateRequest request) {
