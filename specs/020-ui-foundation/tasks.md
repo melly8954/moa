@@ -448,11 +448,11 @@ PR 2: T061(landing), T063(about), T066(social-buttons), T069(theme-mode-field)�
 
 **Independent Test**: 홈·모집·파티 화면·길드 화면·공지 본문을 차례로 열어 본문 폭이 모두 같은지 본다. 메뉴 띠의 "내 길드" 칸에서 길드를 눌러 바로 길드 화면으로 간다
 
-- [ ] T111 `layout-tokens.css`에 `--content-max-width`. `MoaShell`에서 `wide`를 없애고 본문 열을 이 폭 하나로, `UserShell`의 `WIDE_PATHS`·`WIDE_PATTERNS`를 없앤다
-- [ ] T112 메뉴 띠 크루 목록 자리 `components/shell/moa/my-spaces.tsx`: 내 파티·내 길드 칸. 고정 메뉴에서 `/my-party`·`/my-guilds`를 뺀다(메뉴 띠, 서랍, 아래 탭 줄)
-- [ ] T113 프로필 카드에 내 숏폼·고객센터. 홈 머리 줄은 "올리기"만
-- [ ] T114 파티 화면: 멤버면 1024px 이상 두 단(왼쪽 멤버·신청·초대, 오른쪽 채팅)
-- [ ] T115 채팅 묶음 조각 `components/chat/chat-lines.tsx`(같은 사람 5분 안이면 한 묶음). 길드·파티 채팅이 함께 쓰고, 채팅 칸은 화면 높이에 맞춘다
+- [x] T111 `layout-tokens.css`에 `--content-max-width`. `MoaShell`에서 `wide`를 없애고 본문 열을 이 폭 하나로, `UserShell`의 `WIDE_PATHS`·`WIDE_PATTERNS`를 없앤다
+- [x] T112 메뉴 띠 크루 목록 자리 `components/shell/moa/my-spaces.tsx`: 내 파티·내 길드 칸. 고정 메뉴에서 `/my-party`·`/my-guilds`를 뺀다(메뉴 띠, 서랍, 아래 탭 줄)
+- [x] T113 프로필 카드에 내 숏폼·고객센터. 홈 머리 줄은 "올리기"만
+- [x] T114 파티 화면: 멤버면 1024px 이상 두 단(왼쪽 멤버·신청·초대, 오른쪽 채팅)
+- [x] T115 채팅 묶음 조각 `components/chat/chat-lines.tsx`(같은 사람 5분 안이면 한 묶음). 길드·파티 채팅이 함께 쓰고, 채팅 칸은 화면 높이에 맞춘다
 - [ ] T116 테스트: 묶음 나누기 단위 테스트, 셸 단위·e2e에서 바뀐 곳(메뉴 띠 줄, 홈 단추, 채팅 이름 줄)
 
 ## Implementation Strategy

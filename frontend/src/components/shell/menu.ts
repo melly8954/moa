@@ -83,3 +83,14 @@ export function screenTitle(menu: MenuItem[], pathname: string): MenuItem | unde
   }
   return undefined
 }
+
+// moa 020: 메뉴 띠의 크루 목록 자리(내 파티·내 길드 칸)가 제목으로 쓰는 사용자 메뉴 주소 (2026-12-27, contracts/user-shell.md "메뉴 띠" 3)
+export const MY_PARTY_PATH = "/my-party"
+export const MY_GUILDS_PATH = "/my-guilds"
+const SPACE_PATHS: readonly string[] = [MY_PARTY_PATH, MY_GUILDS_PATH]
+
+// 고정 메뉴와 칸 제목 메뉴로 나눈다. 차례는 그대로다. 메뉴 띠·서랍·아래 탭 줄이 함께 쓴다
+export function splitMenu(menu: MenuItem[]): { fixed: MenuItem[]; spaces: MenuItem[] } {
+  const isSpace = (item: MenuItem) => !!item.href && SPACE_PATHS.includes(item.href)
+  return { fixed: menu.filter((item) => !isSpace(item)), spaces: menu.filter(isSpace) }
+}

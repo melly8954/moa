@@ -8,7 +8,7 @@ import { useState } from "react"
 import { Sheet, SheetClose, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { SITE } from "@/lib/site"
 import { cn } from "@/lib/utils"
-import { isActive, menuHref, screenTitle, type MenuItem } from "../menu"
+import { isActive, menuHref, screenTitle, splitMenu, type MenuItem } from "../menu"
 import { CountBadge, NavContent } from "./nav-band"
 import { ProfileRow } from "./profile-row"
 
@@ -38,7 +38,10 @@ export function MobileTabBar({ menu }: { menu: MenuItem[] }) {
   const t = useTranslations("shell")
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
-  const tabs = menu.filter((item) => menuHref(item) && !item.locked).slice(0, TAB_COUNT)
+  // 내 파티·내 길드는 칸 제목이라 탭에 두지 않는다. 서랍의 크루 목록 자리에 있다 (2026-12-27)
+  const tabs = splitMenu(menu)
+    .fixed.filter((item) => menuHref(item) && !item.locked)
+    .slice(0, TAB_COUNT)
   const tab = "relative flex flex-1 flex-col items-center justify-center gap-0.5 text-xs"
   return (
     <>

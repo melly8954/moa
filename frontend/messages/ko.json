@@ -145,7 +145,16 @@
     "profileCard": {
       "open": "{name} 프로필 카드 열기",
       "title": "{name} 프로필",
-      "edit": "프로필 편집"
+      "edit": "프로필 편집",
+      "myShorts": "내 숏폼",
+      "support": "고객센터"
+    },
+    "spaces": {
+      "findParty": "파티 찾기",
+      "findGuild": "길드 찾기",
+      "members": "{count}/{capacity}",
+      "invitations": "받은 초대 {count}개",
+      "owner": "길드장"
     }
   },
   "menu": {
@@ -491,8 +500,6 @@
   "home": {
     "title": "홈",
     "feed": "숏폼 피드",
-    "explore": "탐색",
-    "myShorts": "내 숏폼",
     "upload": "올리기",
     "empty": "아직 올라온 숏폼이 없어요."
   },
