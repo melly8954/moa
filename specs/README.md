@@ -31,7 +31,7 @@ psw-dev-kit admin 프리셋 전체(code, login-history, menu, rbac, user-admin)�
 | 고객센터 | FAQ와 1:1 문의 (관리 화면과 사용자 목록·작성, 답변 알림) | moa | `017-customer-center` | 구현됨 (담당: haily). 사용자 셸의 메뉴 자리는 사용자 쪽 담당과 맞춘다 |
 | 회원 | 탈퇴 계정 복구 | moa | `018-member-withdrawal` | 구현됨: 018 US2(30일 안에 다시 로그인해 복구)에 들어갔다 |
 | 회원 | 회원 제재·해제 (정지: 읽기 전용·접속 차단, 1·3·7·30일·영구, 재가입 제한) | moa | `021-member-suspension` | 구현됨 (담당: jeonggi4007) |
-| 운영 | 금칙어 관리 (욕설 막기·가리기, 닉네임 예약어, 예외 단어, 일괄 등록·내려받기, 작업 이력) | moa | `025-forbidden-words` | 기획 중 (담당: jeonggi4007) |
+| 운영 | 금칙어 관리 (욕설 막기·가리기, 닉네임 예약어, 예외 단어, 일괄 등록·내려받기, 작업 이력) | moa | `025-forbidden-words` | 구현됨 (담당: jeonggi4007) |
 | 신고 | 신고 처리 | moa | - | 미정 |
 | 게임 | 게임·모드·티어 관리 | moa | - | 다른 담당, 추후 |
 
