@@ -17,5 +17,9 @@ public enum AdminActionType {
 	/** 잠긴 계정의 잠금을 풂 */
 	UNLOCK,
 	/** 로그인 실패로 잠긴 계정의 잠금을 관리자가 풂 (specs/019-basic-signup FR-026, 2026-12-27) */
-	LOGIN_FAILURE_UNLOCK
+	LOGIN_FAILURE_UNLOCK,
+	/** 회원이 스스로 탈퇴 신청. 작업자 = 회원 본인 (specs/018-member-withdrawal FR-033, 2026-12-27) */
+	WITHDRAWAL_REQUEST,
+	/** 탈퇴 취소. 회원이 다시 로그인해 복구(작업자 = 본인)하거나 관리자가 복구 (018 FR-032·FR-033, 2026-12-27) */
+	WITHDRAWAL_CANCEL
 }

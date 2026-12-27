@@ -64,6 +64,18 @@ public class AdminDeletionNoticeService {
 			new AccountNotice(null, format(restoredAt), null, supportContact()))));
 	}
 
+	/**
+	 * moa 018 US6: 관리자가 탈퇴 신청을 취소했다는 메일을 요청한다 (FR-032, 2026-12-27). 보낼 주소가 없으면 아무것도 하지 않는다
+	 *
+	 * @param stillLocked 관리자 잠금이 남아 아직 로그인할 수 없으면 true (US6-AC5)
+	 */
+	public void requestWithdrawalCanceled(Long userId, LocalDateTime canceledAt, boolean stillLocked) {
+		AuthMail mail = stillLocked ? AuthMail.ACCOUNT_WITHDRAWAL_CANCELED_STILL_LOCKED
+			: AuthMail.ACCOUNT_WITHDRAWAL_CANCELED_BY_ADMIN;
+		addressOf(userId).ifPresent(to -> eventPublisher.publishEvent(new AccountNoticeRequested(to, mail,
+			new AccountNotice(null, format(canceledAt), null, supportContact()))));
+	}
+
 	/** 안내에 보일 운영 이메일. 없으면 null (FR-025) */
 	public @Nullable String supportContact() {
 		return authMailProperties.supportContact();

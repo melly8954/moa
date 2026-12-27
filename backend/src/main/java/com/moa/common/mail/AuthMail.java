@@ -20,6 +20,10 @@ public enum AuthMail {
 	ACCOUNT_RESTORED_BY_ADMIN,
 	/** moa 018: 복구했지만 관리자 잠금이 남아 아직 로그인할 수 없다는 알림 (018 US5-AC15, 2026-12-13) */
 	ACCOUNT_RESTORED_STILL_LOCKED,
+	/** moa 018 US6: 관리자가 탈퇴 신청을 취소했다 (specs/018-member-withdrawal FR-032, 2026-12-27) */
+	ACCOUNT_WITHDRAWAL_CANCELED_BY_ADMIN,
+	/** moa 018 US6: 관리자가 탈퇴 신청을 취소했지만 관리자 잠금이 남았다 (US6-AC5) */
+	ACCOUNT_WITHDRAWAL_CANCELED_STILL_LOCKED,
 	/** moa 021: 관리자가 계정을 정지했다(바꾸기 포함)는 알림 (specs/021-member-suspension FR-012) */
 	ACCOUNT_SUSPENDED,
 	/** moa 021: 관리자가 정지를 풀었다는 알림. 기간이 지나 저절로 끝날 때는 보내지 않는다 (spec D7) */

@@ -87,17 +87,23 @@ public interface UserRepository extends SoftDeleteRepository<User, Long> {
 	@Query(value = "select * from tb_user where id = :id and " + ADMIN_DELETED + " for update", nativeQuery = true)
 	Optional<User> findAdminDeletedForUpdate(@Param("id") Long id);
 
-	/** 관리자 목록의 "삭제된 계정" 보기. 지운 시각 최신 순 */
-	@Query(value = "select * from tb_user where id <> :systemId and " + ADMIN_DELETED + " and (:keyword is null "
-		+ "or login_id like concat('%', :keyword, '%') or name like concat('%', :keyword, '%')) "
-		+ "and (:role is null or role = :role) order by deleted_at desc, id desc",
-		countQuery = "select count(*) from tb_user where id <> :systemId and " + ADMIN_DELETED
-			+ " and (:keyword is null "
-			+ "or login_id like concat('%', :keyword, '%') or name like concat('%', :keyword, '%')) "
-			+ "and (:role is null or role = :role)",
-		nativeQuery = true)
-	Page<User> findAdminDeleted(@Param("systemId") Long systemId, @Param("keyword") String keyword,
-		@Param("role") String role, Pageable pageable);
+	/**
+	 * moa 018 US6: "파기 예정 계정" 조건과 거르기 (FR-031, 2026-12-27). 파기 전이고 스스로 탈퇴했거나 관리자가 지움.
+	 * pending: WITHDRAWAL(탈퇴 예정), DELETION(관리자가 지움, 탈퇴하지 않음), null(모두)
+	 */
+	String PURGE_PENDING = "id <> :systemId and purged_at is null "
+		+ "and (withdrawn_at is not null or deleted_at is not null) "
+		+ "and (:pending is null or (:pending = 'WITHDRAWAL' and withdrawn_at is not null) "
+		+ "or (:pending = 'DELETION' and withdrawn_at is null)) "
+		+ "and (:keyword is null or login_id like concat('%', :keyword, '%') or name like concat('%', :keyword, '%')) "
+		+ "and (:role is null or role = :role)";
+
+	/** 관리자 목록의 "파기 예정 계정" 보기. 요청 시각(탈퇴한 때, 없으면 지운 때) 최신 순 */
+	@Query(value = "select * from tb_user where " + PURGE_PENDING
+		+ " order by coalesce(withdrawn_at, deleted_at) desc, id desc",
+		countQuery = "select count(*) from tb_user where " + PURGE_PENDING, nativeQuery = true)
+	Page<User> findPurgePending(@Param("systemId") Long systemId, @Param("keyword") String keyword,
+		@Param("role") String role, @Param("pending") String pending, Pageable pageable);
 
 	/** 관리자 복구: 지운 칸 셋을 비운다. 같은 아이디의 계정이 있으면 uk_user_login_id_active_key 위반이다 */
 	@Modifying(flushAutomatically = true, clearAutomatically = true)

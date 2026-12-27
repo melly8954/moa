@@ -11,7 +11,7 @@ import type {
 import { http } from "./client"
 
 // 사용자 관리 (user-admin 헬퍼, 권한 USER_MANAGE). api.v1.userAdmin으로 부른다
-//   늘 최신순이다. 지운 사용자와 시스템 계정은 목록에 없다 (moa 018: deleted="true"면 지운 계정만, 지운 시각 최신순)
+//   늘 최신순이다. 지운 사용자와 시스템 계정은 목록에 없다 (moa 018: deleted="true"면 파기 예정 계정만, 요청 시각 최신순. pending으로 상태를 거른다)
 const base = "/api/v1/admin/users"
 
 export const userAdminApi = {

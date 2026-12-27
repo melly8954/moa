@@ -8,6 +8,7 @@ import java.util.Set;
 import java.util.function.BiFunction;
 
 import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
@@ -19,7 +20,9 @@ import com.moa.api.dto.role.GrantBlock;
 import com.moa.api.dto.role.RoleUserDto;
 import com.moa.api.dto.user.AccountSnapshot;
 import com.moa.api.dto.user.CreatedUserDto;
+import com.moa.api.dto.user.MemberRestoredEvent;
 import com.moa.api.dto.user.NoticeChannel;
+import com.moa.api.dto.user.PurgePendingFilter;
 import com.moa.api.dto.user.SuspensionDto;
 import com.moa.api.dto.user.UserAdminDto;
 import com.moa.api.dto.user.UserAdminRowDto;
@@ -29,6 +32,7 @@ import com.moa.api.service.role.AccessRoleService;
 import com.moa.api.service.role.RoleUserService;
 import com.moa.api.service.user.AccountSnapshotService;
 import com.moa.api.service.user.AdminDeletionNoticeService;
+import com.moa.api.service.user.MemberWithdrawalService;
 import com.moa.api.service.user.SocialAccountService;
 import com.moa.api.service.user.UserAdminService;
 import com.moa.api.service.user.UserSuspensionService;
@@ -70,11 +74,14 @@ public class UserAdminApplication {
 	private final AccountSnapshotService accountSnapshotService;
 	// moa 019 US7: 로그인 실패 잠금 상태·풀기 (specs/019-basic-signup FR-026, 2026-12-27)
 	private final LoginFailureService loginFailureService;
+	// moa 018 US6: 관리자 탈퇴 취소 (specs/018-member-withdrawal FR-032, 2026-12-27)
+	private final MemberWithdrawalService memberWithdrawalService;
+	private final ApplicationEventPublisher eventPublisher;
 
 	@Transactional(readOnly = true)
 	public Page<UserAdminRowDto> search(AuthPrincipal actor, String keyword, Role role, Boolean locked,
-		boolean deleted, boolean suspended, Pageable pageable) {
-		Page<UserAdminDto> users = deleted ? userAdminService.searchDeleted(keyword, role, pageable)
+		boolean deleted, @Nullable PurgePendingFilter pending, boolean suspended, Pageable pageable) {
+		Page<UserAdminDto> users = deleted ? userAdminService.searchDeleted(keyword, role, pending, pageable)
 			: userAdminService.search(keyword, role, locked, suspended, LocalDateTime.now(), pageable);
 		List<RowFacts> facts = rowFacts(actor, users.getContent());
 		Map<Long, RowFacts> byId = new HashMap<>();
@@ -230,6 +237,10 @@ public class UserAdminApplication {
 	@Transactional
 	public UserAdminRowDto restore(AuthPrincipal actor, Long id, boolean unlock) {
 		LocalDateTime now = LocalDateTime.now();
+		// moa 018 US6: 탈퇴 예정 회원이면 탈퇴 취소 (FR-032, 2026-12-27). 행을 먼저 잠가 회원의 스스로 복구·파기와 겹치지 않게 한다
+		if (memberWithdrawalService.lockIfWithdrawn(id)) {
+			return cancelWithdrawal(actor, id, unlock, now);
+		}
 		UserAdminDto restored = userAdminService.restore(actor, id, now);
 		// moa 023: 복구 때 잠금 처리 (FR-005·FR-006). 잠금을 함께 풀어도 "잠금 해제" 기록은 따로 남기지 않는다
 		boolean wasLocked = restored.locked();
@@ -242,6 +253,29 @@ public class UserAdminApplication {
 			: restored.locked() ? RestoreLock.KEPT : RestoreLock.UNLOCKED;
 		recordAction(actor, id,
 			(actorSnapshot, target) -> AdminActionRecord.restore(actorSnapshot, target, restoreLock));
+		return rowFacts(actor, List.of(restored)).getFirst().row();
+	}
+
+	/**
+	 * moa 018 US6: 관리자가 탈퇴 예정 회원의 탈퇴를 취소한다 (specs/018-member-withdrawal FR-032, 2026-12-27).
+	 * 잠금 처리·메일 고르기는 {@link #restore}의 관리자 삭제 복구와 같고, 메일 종류와 작업 이력 종류(탈퇴 취소)만 다르다
+	 */
+	private UserAdminRowDto cancelWithdrawal(AuthPrincipal actor, Long id, boolean unlock, LocalDateTime now) {
+		memberWithdrawalService.cancelByAdmin(id, now);
+		// 회원이 스스로 복구할 때와 같이 남은 토큰을 지우고 "복구됨"을 낸다 (FR-017)
+		authTokenService.revokeAll(id);
+		eventPublisher.publishEvent(new MemberRestoredEvent(id, now));
+		UserAdminDto restored = userAdminService.get(id);
+		boolean wasLocked = restored.locked();
+		if (unlock && restored.locked()) {
+			userAdminService.unlock(actor, id);
+			restored = userAdminService.get(id);
+		}
+		adminDeletionNoticeService.requestWithdrawalCanceled(id, now, restored.locked());
+		RestoreLock restoreLock = !wasLocked ? RestoreLock.NONE
+			: restored.locked() ? RestoreLock.KEPT : RestoreLock.UNLOCKED;
+		recordAction(actor, id,
+			(actorSnapshot, target) -> AdminActionRecord.adminWithdrawalCancel(actorSnapshot, target, restoreLock));
 		return rowFacts(actor, List.of(restored)).getFirst().row();
 	}
 

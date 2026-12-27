@@ -10,7 +10,7 @@
 | 열 | 타입 | NULL | COMMENT |
 |---|---|---|---|
 | `id` | `BIGINT AUTO_INCREMENT` | N | (PK) |
-| `action_type` | `VARCHAR(30)` | N | `'작업 종류 (SUSPEND, SUSPENSION_CHANGE, SUSPENSION_RELEASE, ADMIN_DELETE, RESTORE, LOCK, UNLOCK, LOGIN_FAILURE_UNLOCK)'` (2026-12-27 `V24`에서 COMMENT만 고침, 타입·NULL 그대로) |
+| `action_type` | `VARCHAR(30)` | N | `'작업 종류 (SUSPEND, SUSPENSION_CHANGE, SUSPENSION_RELEASE, ADMIN_DELETE, RESTORE, LOCK, UNLOCK, LOGIN_FAILURE_UNLOCK, WITHDRAWAL_REQUEST, WITHDRAWAL_CANCEL)'` (2026-12-27 `V24`·`V25`에서 COMMENT만 고침, 타입·NULL 그대로) |
 | `actor_user_id` | `BIGINT` | N | `'작업자 계정 ID'` |
 | `actor_login_id` | `VARCHAR(50)` | Y | `'작업 때 작업자 아이디 (NULL: 계정 파기로 지움)'` |
 | `target_user_id` | `BIGINT` | N | `'대상 계정 ID'` |
@@ -23,7 +23,7 @@
 | `suspension_ends_at` | `DATETIME(6)` | Y | `'정지 끝 시각 (NULL: 영구 또는 정지·정지 변경 아님)'` |
 | `previous_suspension_type` | `VARCHAR(20)` | Y | `'바뀌기 전 정지 종류 (READ_ONLY, ACCESS_BLOCKED; NULL: 정지 변경 아님)'` |
 | `previous_suspension_period` | `VARCHAR(20)` | Y | `'바뀌기 전 정지 기간 (DAYS_1, ... PERMANENT; NULL: 정지 변경 아님)'` |
-| `restore_lock` | `VARCHAR(20)` | Y | `'복구 때 잠금 처리 (NONE, UNLOCKED, KEPT; NULL: 복구 아님)'` |
+| `restore_lock` | `VARCHAR(20)` | Y | `'복구 때 잠금 처리 (NONE, UNLOCKED, KEPT; NULL: 복구 아님)'` (2026-12-27: 관리자 탈퇴 취소도 채운다. 회원 스스로 탈퇴 취소는 NULL. COMMENT는 그대로 둔다) |
 | `created_at` | `DATETIME(6)` | N | (작업 시각. 감사 열) |
 | `updated_at` | `DATETIME(6)` | N | (감사 열) |
 
@@ -41,7 +41,8 @@
 | `SUSPENSION_RELEASE` | - | 푼 정지의 종류·기간(끝 시각은 비움) | - | - |
 | `ADMIN_DELETE` | 사유 | - | - | - |
 | `RESTORE` | - | - | - | `NONE`·`UNLOCKED`·`KEPT` |
-| `LOCK`, `UNLOCK`, `LOGIN_FAILURE_UNLOCK` | - | - | - | - |
+| `LOCK`, `UNLOCK`, `LOGIN_FAILURE_UNLOCK`, `WITHDRAWAL_REQUEST` | - | - | - | - |
+| `WITHDRAWAL_CANCEL` | - | - | - | 관리자면 `NONE`·`UNLOCKED`·`KEPT`, 회원 스스로면 - |
 
 `-`는 NULL이다. 이 규칙은 기록 Service 한 곳(작업 종류별 생성 메서드)에서 지킨다.
 
@@ -60,7 +61,7 @@
 
 ## enum (새)
 
-- `AdminActionType`(`api.dto.actionhistory`, 컨트롤러가 쓰므로): `SUSPEND`, `SUSPENSION_CHANGE`, `SUSPENSION_RELEASE`, `ADMIN_DELETE`, `RESTORE`, `LOCK`, `UNLOCK`, `LOGIN_FAILURE_UNLOCK`(2026-12-27, `019` US7·FR-026)
+- `AdminActionType`(`api.dto.actionhistory`, 컨트롤러가 쓰므로): `SUSPEND`, `SUSPENSION_CHANGE`, `SUSPENSION_RELEASE`, `ADMIN_DELETE`, `RESTORE`, `LOCK`, `UNLOCK`, `LOGIN_FAILURE_UNLOCK`(2026-12-27, `019` US7·FR-026), `WITHDRAWAL_REQUEST`·`WITHDRAWAL_CANCEL`(2026-12-27, `018` US6·FR-033)
 - `RestoreLock`: `NONE`(잠금 없음), `UNLOCKED`(함께 풂), `KEPT`(그대로 둠)
 - 정지 종류·기간은 `021`의 `SuspensionType`·`SuspensionPeriod`를 그대로 쓴다
 

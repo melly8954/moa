@@ -121,6 +121,15 @@ export function useNoticeText() {
   }
 }
 
+// moa 018 US6: 파기 예정 계정의 상태 글 (탈퇴 예정, 삭제 예정, 삭제됨 · 파기 안 함). 잠겼으면 "잠김"을 덧붙인다
+export function pendingText(user: AdminUser, t: ReturnType<typeof useTranslations<"userAdmin">>) {
+  const parts = [
+    user.pendingStatus ? t(`deletion.pendingStatus.${user.pendingStatus}`) : "",
+    user.locked ? t("statusLocked") : "",
+  ]
+  return parts.filter(Boolean).join(" · ")
+}
+
 export function DeletedUserDrawer({
   user,
   pending,
@@ -133,6 +142,7 @@ export function DeletedUserDrawer({
   onRestore: () => void
 }) {
   const t = useTranslations("userAdmin")
+  const withdrawal = user?.pendingStatus === "WITHDRAWAL"
   return (
     <SideDrawer
       open={!!user}
@@ -152,23 +162,24 @@ export function DeletedUserDrawer({
           <dd className="break-all">{user.name}</dd>
           <dt className="text-muted-foreground">{t("role")}</dt>
           <dd>{t(`roles.${user.role}`)}</dd>
-          <dt className="text-muted-foreground">{t("deletion.deletedAt")}</dt>
-          <dd>{user.deletedAt ? formatDateTime(user.deletedAt) : ""}</dd>
+          {/* moa 018 US6: 탈퇴 예정은 탈퇴한 시각, 사유 "—" */}
+          <dt className="text-muted-foreground">{t(withdrawal ? "deletion.withdrawnAt" : "deletion.deletedAt")}</dt>
+          <dd>{formatDateTime(user.requestedAt ?? user.deletedAt ?? "")}</dd>
           <dt className="text-muted-foreground">{t("deletion.reason")}</dt>
-          <dd className="[overflow-wrap:anywhere] break-keep whitespace-pre-wrap">{user.deletedReason}</dd>
+          <dd className="[overflow-wrap:anywhere] break-keep whitespace-pre-wrap">
+            {user.deletedReason ?? t("deletion.empty")}
+          </dd>
           <dt className="text-muted-foreground">{t("deletion.purgeAt")}</dt>
-          <dd>{user.purgeAt ? formatDateTime(user.purgeAt) : ""}</dd>
-          {user.locked && (
-            <>
-              <dt className="text-muted-foreground">{t("status")}</dt>
-              <dd>{t("statusLocked")}</dd>
-            </>
-          )}
+          <dd>{user.purgeAt ? formatDateTime(user.purgeAt) : t("deletion.empty")}</dd>
+          <dt className="text-muted-foreground">{t("status")}</dt>
+          <dd>{pendingText(user, t)}</dd>
         </dl>
       )}
       {user && !user.restorable && (
         <Alert className="mt-4">
-          <AlertDescription className="break-keep">{t("deletion.notRestorable")}</AlertDescription>
+          <AlertDescription className="break-keep">
+            {t(withdrawal ? "deletion.withdrawalNotRestorable" : "deletion.notRestorable")}
+          </AlertDescription>
         </Alert>
       )}
     </SideDrawer>
@@ -198,7 +209,14 @@ export function RestoreLockedDialog({
           <DialogTitle className="[overflow-wrap:anywhere] break-keep">
             {t("deletion.restoreTitle", { loginId: user?.loginId ?? "" })}
           </DialogTitle>
-          <DialogDescription className="break-keep">{t("deletion.restoreLockedDescription")}</DialogDescription>
+          {/* moa 018 US6: 탈퇴 예정 회원은 탈퇴 취소 안내 (사유가 없다) */}
+          <DialogDescription className="break-keep">
+            {t(
+              user?.pendingStatus === "WITHDRAWAL"
+                ? "deletion.cancelWithdrawalLockedDescription"
+                : "deletion.restoreLockedDescription",
+            )}
+          </DialogDescription>
         </DialogHeader>
         <Field orientation="horizontal">
           <Checkbox id="restore-unlock" checked={unlock} onCheckedChange={(checked) => setUnlock(checked === true)} />

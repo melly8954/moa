@@ -54,7 +54,8 @@ public class ApiAdminUserController {
 
 	@Operation(summary = "사용자 목록",
 		description = "최신순 페이징. 지운 사용자와 시스템 계정은 빠진다. moa: 역할, 최고 관리자, 요청한 사람이 다룰 수 없는 이유(protection). "
-			+ "moa 018: deleted=true면 관리자가 지운 계정(파기 전)만, 지운 시각 최신순. "
+			+ "moa 018: deleted=true면 파기 예정 계정(스스로 탈퇴했거나 관리자가 지움, 파기 전)만, 요청 시각 최신순. "
+			+ "pending으로 상태를 거른다(WITHDRAWAL·DELETION). "
 			+ "moa 021: suspended=true면 지금 정지 중인 계정만. 행마다 지금 정지(suspension, 없으면 null)")
 	@GetMapping
 	public ResponseEntity<PageResponse<UserAdminResponse>> search(@CurrentUser AuthPrincipal actor,
@@ -62,7 +63,8 @@ public class ApiAdminUserController {
 		@RequestParam(defaultValue = "0") @Min(0) int page,
 		@RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
 		return ResponseEntity.ok(PageResponse.from(userAdminApplication.search(actor, request.keyword(), request.role(),
-			request.locked(), Boolean.TRUE.equals(request.deleted()), Boolean.TRUE.equals(request.suspended()),
+			request.locked(), Boolean.TRUE.equals(request.deleted()), request.pending(),
+			Boolean.TRUE.equals(request.suspended()),
 			PageRequest.of(page, size)),
 			UserAdminResponse::from));
 	}

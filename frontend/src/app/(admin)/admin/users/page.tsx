@@ -15,6 +15,7 @@ import { ListPage } from "@/components/kit/page-header"
 import { ChoiceFilter, KeywordFilter, SearchField, SearchPanel, SearchRow } from "@/components/kit/search-panel"
 import { SegmentedButtons } from "@/components/kit/segmented-buttons"
 import { Button } from "@/components/ui/button"
+import { formatDateTime } from "@/lib/format"
 import { useListSearch } from "@/lib/list-search"
 import { useMe } from "@/lib/me"
 import type { AdminUser } from "@/types/user-admin"
@@ -23,7 +24,7 @@ import { UserExtraDialogs, useUserExtraActions } from "./user-extras"
 import { rolesText } from "./user-roles"
 import { SocialBadges } from "./user-social"
 import { DeletedUserDrawer, DeleteReasonDialog, useNoticeText } from "./user-delete"
-import { RestoreLockedDialog } from "./user-delete"
+import { pendingText, RestoreLockedDialog } from "./user-delete"
 import { isPermanentlySuspended } from "@/components/admin-users/suspension-status"
 import { ROLES, TemporaryPasswordDialog, useInvalidateUsers, useUserErrorText } from "./user-dialogs"
 
@@ -39,8 +40,12 @@ import { ROLES, TemporaryPasswordDialog, useInvalidateUsers, useUserErrorText } 
 // 일괄 처리는 삭제만이다 (2026-11-24, FR-006). 위에서 지울 수 없는 행은 체크 칸이 꺼진다
 // moa 018 (specs/018-member-withdrawal US5): 지우기·한꺼번에 지우기는 사유를 받고(2~200자) 회원에게 알림 메일이 간다.
 //   "계정"·"삭제된 계정" 보기를 바꾼다(deleted=true). 삭제된 계정은 지운 시각·사유·완전 삭제 예정을 보이고 30일 안이면 복구한다
+// moa 018 US6 (2026-12-27): "삭제된 계정"을 "파기 예정 계정"으로 바꿔 탈퇴 예정 회원도 함께 보이고, pending으로 상태를 거른다.
+//   탈퇴 예정 회원도 복구(탈퇴 취소)한다 (specs/018-member-withdrawal FR-031·FR-032)
 // moa 021: suspended="true"면 지금 정지 중인 계정만 (specs/021-member-suspension contracts/screens.md "목록")
-const DEFAULTS = { keyword: "", role: "", locked: "", deleted: "", suspended: "" }
+const DEFAULTS = { keyword: "", role: "", locked: "", deleted: "", suspended: "", pending: "" }
+// moa 018 US6: 파기 예정 계정 상태 거르기 (지운 관리자 계정은 삭제 예정 쪽에 나온다)
+const PENDING_FILTERS = ["WITHDRAWAL", "DELETION"] as const
 
 type Deleting = {
   ids: number[]
@@ -168,17 +173,20 @@ export default function UsersPage() {
 
   // moa 018: 관리자가 지운 지 30일 안의 회원 복구 (FR-026). B508 같은 아이디의 계정, B401 복구할 수 없음
   const restore = useMutation({
-    mutationFn: ({ id, unlock }: { id: number; unlock?: boolean }) => api.v1.userAdmin.restore(id, unlock),
+    mutationFn: ({ id, unlock }: { id: number; unlock?: boolean; withdrawal?: boolean }) =>
+      api.v1.userAdmin.restore(id, unlock),
     onSuccess: () => {
       setRestoringLocked(undefined)
       setDeletedOpenId(undefined)
       toast.success(t("deletion.restored"))
       void invalidate()
     },
-    onError: (error) => {
+    onError: (error, { withdrawal }) => {
       const code = toApiError(error).code
       if (code === "B508") toast.error(t("deletion.restoreLoginIdTaken"))
-      else if (code === "B401") toast.error(t("deletion.restoreUnavailable"))
+      // moa 018 US6-AC6: 탈퇴 예정 회원은 탈퇴한 지 30일이 지났다는 안내
+      else if (code === "B401")
+        toast.error(t(withdrawal ? "deletion.restoreWithdrawalUnavailable" : "deletion.restoreUnavailable"))
       else toast.error(errorText(error))
     },
   })
@@ -190,12 +198,13 @@ export default function UsersPage() {
       setRestoringLocked(u)
       return
     }
+    const withdrawal = u.pendingStatus === "WITHDRAWAL"
     const ok = await confirm({
       title: t("deletion.restoreTitle", { loginId: u.loginId }),
-      description: t("deletion.restoreDescription"),
+      description: t(withdrawal ? "deletion.cancelWithdrawalDescription" : "deletion.restoreDescription"),
       confirmLabel: t("deletion.restore"),
     })
-    if (ok) restore.mutate({ id: u.id })
+    if (ok) restore.mutate({ id: u.id, withdrawal })
   }
 
   const columns: Column<AdminUser>[] = [
@@ -226,7 +235,7 @@ export default function UsersPage() {
     { key: "status", header: t("status"), kind: "status", cell: (u) => <UserStatus user={u} /> },
     { key: "createdAt", header: t("createdAt"), kind: "datetime" },
   ]
-  // moa 018: 삭제된 계정 보기의 열
+  // moa 018: 파기 예정 계정 보기의 열. US6: 요청 시각, 탈퇴 예정은 사유 "—", 지운 관리자 계정은 완전 삭제 예정 "—"
   const deletedColumns: Column<AdminUser>[] = [
     {
       key: "loginId",
@@ -239,15 +248,20 @@ export default function UsersPage() {
     },
     { key: "name", header: t("name") },
     { key: "role", header: t("role"), kind: "status", cell: (u) => t(`roles.${u.role}`) },
-    { key: "deletedAt", header: t("deletion.deletedAt"), kind: "datetime" },
+    { key: "requestedAt", header: t("deletion.requestedAt"), kind: "datetime" },
     {
       key: "deletedReason",
       header: t("deletion.reason"),
-      cell: (u) => <span className="line-clamp-1 max-w-64 break-all">{u.deletedReason}</span>,
+      cell: (u) => <span className="line-clamp-1 max-w-64 break-all">{u.deletedReason ?? t("deletion.empty")}</span>,
     },
-    { key: "purgeAt", header: t("deletion.purgeAt"), kind: "datetime" },
-    // moa 2026-12-13: 잠긴 채 지운 계정을 목록에서 알아본다 (018 US5-AC15)
-    { key: "locked", header: t("status"), kind: "status", cell: (u) => (u.locked ? t("statusLocked") : "") },
+    {
+      key: "purgeAt",
+      header: t("deletion.purgeAt"),
+      kind: "datetime",
+      cell: (u) => (u.purgeAt ? formatDateTime(u.purgeAt) : t("deletion.empty")),
+    },
+    // moa 2026-12-13: 잠긴 채 지운 계정을 목록에서 알아본다 (018 US5-AC15). US6: 탈퇴 예정·삭제 예정·파기 안 함
+    { key: "status", header: t("status"), kind: "status", cell: (u) => pendingText(u, t) },
   ]
   // 드로어는 목록의 최신 값을 본다 (바꾸면 목록을 다시 읽는다)
   const opened = deletedView ? undefined : users.data?.content.find((u) => u.id === openId)
@@ -269,6 +283,14 @@ export default function UsersPage() {
             <SearchField label={t("role")}>
               <ChoiceFilter name="role" options={ROLES.map((r) => ({ value: r, label: t(`roles.${r}`) }))} />
             </SearchField>
+            {deletedView && (
+              <SearchField label={t("status")}>
+                <ChoiceFilter
+                  name="pending"
+                  options={PENDING_FILTERS.map((s) => ({ value: s, label: t(`deletion.pendingStatus.${s}`) }))}
+                />
+              </SearchField>
+            )}
             {!deletedView && (
               <SearchField label={t("status")}>
                 <ChoiceFilter
@@ -293,7 +315,7 @@ export default function UsersPage() {
       }
     >
       <div className="flex flex-col gap-2">
-        {/* moa 018: "계정"·"삭제된 계정" 보기 (US5-AC6) */}
+        {/* moa 018: "계정"·"파기 예정 계정" 보기 (US5-AC6, US6) */}
         <SegmentedButtons
           aria-label={t("views.label")}
           items={[
@@ -301,7 +323,7 @@ export default function UsersPage() {
             { value: "true", label: t("views.deleted") },
           ]}
           value={search.filters.deleted}
-          onChange={(value) => search.submit({ deleted: value, locked: "", suspended: "" })}
+          onChange={(value) => search.submit({ deleted: value, locked: "", suspended: "", pending: "" })}
         />
         {deletedView ? (
           <DataTable
@@ -363,7 +385,7 @@ export default function UsersPage() {
         onCancel={() => setRestoringLocked(undefined)}
         onConfirm={(unlock) => {
           if (!restoringLocked) return
-          restore.mutate({ id: restoringLocked.id, unlock })
+          restore.mutate({ id: restoringLocked.id, unlock, withdrawal: restoringLocked.pendingStatus === "WITHDRAWAL" })
         }}
       />
       <DeletedUserDrawer

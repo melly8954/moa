@@ -6,6 +6,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -14,6 +15,8 @@ import org.springframework.stereotype.Service;
 
 import com.moa.api.dto.role.GrantBlock;
 import com.moa.api.dto.user.CreatedUserDto;
+import com.moa.api.dto.user.PurgePendingFilter;
+import com.moa.api.dto.user.PurgePendingStatus;
 import com.moa.api.dto.user.UserAdminDto;
 import com.moa.api.entity.user.User;
 import com.moa.api.entity.user.UserProfile;
@@ -71,19 +74,29 @@ public class UserAdminService {
 			pageable).map(UserAdminDto::from);
 	}
 
-	/** moa 018 US5: 관리자가 지운 계정(파기 전)만, 지운 시각 최신 순 (specs/018-member-withdrawal FR-026) */
-	public Page<UserAdminDto> searchDeleted(String keyword, Role role, Pageable pageable) {
-		return userAdminReader.findDeletedPage(auditProperties.systemActorId(), keyword, role, pageable)
+	/**
+	 * moa 018 US6 (2026-12-27): 파기 예정 계정(탈퇴 예정, 관리자가 지움, 파기 전), 요청 시각 최신 순 (FR-031).
+	 * 옛 US5 "삭제된 계정" (specs/018-member-withdrawal)
+	 */
+	public Page<UserAdminDto> searchDeleted(String keyword, Role role, @Nullable PurgePendingFilter pending,
+		Pageable pageable) {
+		return userAdminReader.findPurgePendingPage(auditProperties.systemActorId(), keyword, role, pending, pageable)
 			.map(UserAdminDto::from);
 	}
 
-	/** moa 018 US5: 지운 계정의 완전 삭제 예정일. 지우지 않았으면 null */
+	/** moa 018 US5: 지운 계정의 완전 삭제 예정일. 지우지 않았으면 null. US6: 탈퇴 예정은 탈퇴한 때부터, 지운 관리자 계정은 null */
 	public LocalDateTime purgeAtOf(UserAdminDto user) {
-		return user.deletedAt() == null ? null : withdrawalProperties.purgeAt(user.deletedAt());
+		PurgePendingStatus status = user.pendingStatus();
+		return status == null || status == PurgePendingStatus.DELETED_NOT_PURGED ? null
+			: withdrawalProperties.purgeAt(user.requestedAt());
 	}
 
 	/** moa 018 US5: 관리자가 복구할 수 있는지. 회원이고 지운 지 유예 기간이 안 됨 */
 	public boolean isRestorable(UserAdminDto user, LocalDateTime now) {
+		// moa 018 US6: 탈퇴 예정은 탈퇴한 지 유예 기간 안이고 관리자가 지우지 않았을 때 (FR-032)
+		if (user.withdrawnAt() != null) {
+			return user.deletedAt() == null && withdrawalProperties.recoverable(user.withdrawnAt(), now);
+		}
 		return user.deletedAt() != null && user.role() == Role.USER
 			&& withdrawalProperties.recoverable(user.deletedAt(), now);
 	}

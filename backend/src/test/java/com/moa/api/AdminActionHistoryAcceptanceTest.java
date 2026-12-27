@@ -267,7 +267,8 @@ class AdminActionHistoryAcceptanceTest extends SuspensionAcceptanceSupport {
 	}
 
 	@Test
-	@DisplayName("US2-AC3 회원 스스로 복구, 끝 시각이 지난 정지, 사용자 만들기·비밀번호 초기화·역할 바꾸기는 작업 이력을 남기지 않는다")
+	@DisplayName("US2-AC3 회원 스스로 탈퇴·복구는 탈퇴 신청·탈퇴 취소 두 건만 남고(2026-12-27, 018 US6), 끝 시각이 지난 정지, "
+		+ "사용자 만들기·비밀번호 초기화·역할 바꾸기는 작업 이력을 남기지 않는다")
 	void otherActionsLeaveNoHistory() {
 		assertThat(suspend(OTHER_ID, "READ_ONLY", "DAYS_7", REASON)).hasStatus(200);
 		waitForMail(OTHER_EMAIL, AuthMail.ACCOUNT_SUSPENDED);
@@ -281,6 +282,11 @@ class AdminActionHistoryAcceptanceTest extends SuspensionAcceptanceSupport {
 			.exchange()).hasStatus(200);
 		Cookie recovery = login(LOGIN_ID, PASSWORD).getResponse().getCookie(RecoveryCookies.COOKIE);
 		assertThat(mvc.post().uri("/api/v1/auth/recovery").cookie(recovery).exchange()).hasStatus(200);
+		// moa 2026-12-27: 스펙 변경(023 FR-001·FR-007, 018 FR-033)으로 회원 스스로 탈퇴·복구는 두 건을 남긴다
+		assertThat(historyCount()).isEqualTo(before + 2);
+		assertThat(jdbcTemplate.queryForList("select action_type from tb_admin_action_history order by id desc limit 2",
+			String.class)).containsExactly("WITHDRAWAL_CANCEL", "WITHDRAWAL_REQUEST");
+		before = historyCount();
 		expire(OTHER_ID);
 		assertThat(mvc.get().uri(MY_SUSPENSION).header(HttpHeaders.AUTHORIZATION, member(OTHER_ID)).exchange())
 			.hasStatus2xxSuccessful();

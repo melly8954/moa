@@ -167,6 +167,31 @@ describe("관리자 작업 이력", () => {
     expect(within(row).getAllByText("-").length).toBe(2)
   })
 
+  // moa 018 US6-AC9 (2026-12-27): 회원 스스로 한 탈퇴 신청·취소는 작업자 칸이 "본인", 관리자가 한 탈퇴 취소는 잠금 처리를 보인다
+  it('018 US6-AC9 탈퇴 신청·탈퇴 취소가 보이고, 작업자가 대상과 같은 계정이면 작업자 칸이 "본인"이다', async () => {
+    const self = { userId: KIM.userId, loginId: KIM.loginId }
+    adminActionHistory.getPage.mockResolvedValue(
+      page([
+        history(1, { actionType: "WITHDRAWAL_REQUEST", actor: self }),
+        history(2, { actionType: "WITHDRAWAL_CANCEL", actor: self }),
+        history(3, { actionType: "WITHDRAWAL_CANCEL", details: { ...NO_DETAILS, restoreLock: "KEPT" } }),
+      ]),
+    )
+    renderWithIntl(<AdminActionHistoriesPage />)
+
+    await screen.findAllByText("본인")
+    const table = screen.getByRole("table")
+    const request = within(table).getByText("탈퇴 신청").closest("tr")!
+    expect(within(request).getByText("본인")).toBeInTheDocument()
+    const [selfCancel, adminCancel] = within(table)
+      .getAllByText("탈퇴 취소")
+      .map((cell) => cell.closest("tr")!)
+    expect(within(selfCancel).getByText("본인")).toBeInTheDocument()
+    expect(within(adminCancel).getByText("admin")).toBeInTheDocument()
+    expect(within(adminCancel).getByText("잠금은 그대로 둠")).toBeInTheDocument()
+    expect(within(adminCancel).queryByText("본인")).not.toBeInTheDocument()
+  })
+
   it("US4-AC1 드로어 링크는 그 계정과 최근 1년으로 작업 이력을 열고, 목록은 대상 계정 칩을 보이며 지우면 조건이 빠진다", async () => {
     permissions.granted = new Set(["ADMIN_ACTION_HISTORY_READ"])
     const { unmount } = renderDrawer()

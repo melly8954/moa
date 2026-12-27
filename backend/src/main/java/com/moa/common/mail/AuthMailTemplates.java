@@ -32,7 +32,9 @@ public final class AuthMailTemplates {
 					+ "소셜 계정(구글, 네이버)으로 로그인해 왔다면 그 계정으로 로그인해 주세요.\n\n"
 					+ "요청하지 않았다면 이 메일을 무시해 주세요.");
 			case SIGNUP_BLOCKED_DELETED_BY_ADMIN, ACCOUNT_DELETED_BY_ADMIN, ACCOUNT_RESTORED_BY_ADMIN,
-				ACCOUNT_RESTORED_STILL_LOCKED, ACCOUNT_SUSPENDED, ACCOUNT_SUSPENSION_RELEASED ->
+				ACCOUNT_RESTORED_STILL_LOCKED, ACCOUNT_WITHDRAWAL_CANCELED_BY_ADMIN,
+				ACCOUNT_WITHDRAWAL_CANCELED_STILL_LOCKED,
+				ACCOUNT_SUSPENDED, ACCOUNT_SUSPENSION_RELEASED ->
 				throw new IllegalArgumentException("계정 알림은 notice()·suspension()으로 만든다: " + mail);
 		};
 	}
@@ -69,8 +71,24 @@ public final class AuthMailTemplates {
 					+ "처리 시각: " + notice.processedAt() + " (한국 시각)\n\n"
 					+ "계정은 복구됐지만 아직 로그인이 제한돼 있습니다."
 					+ contact(address));
+			// moa 018 US6 (2026-12-27): 관리자 탈퇴 취소. 운영 이메일이 있으면 "직접 요청하지 않았다면" 줄이 문의 줄을 대신한다
+			case ACCOUNT_WITHDRAWAL_CANCELED_BY_ADMIN -> new Message("[moa] 탈퇴 신청이 취소됐어요",
+				"moa 관리자가 회원님의 탈퇴 신청을 취소해 계정을 되돌렸습니다.\n\n"
+					+ "처리 시각: " + notice.processedAt() + " (한국 시각)\n\n"
+					+ "이제 전처럼 로그인할 수 있습니다."
+					+ notRequested(address));
+			case ACCOUNT_WITHDRAWAL_CANCELED_STILL_LOCKED -> new Message("[moa] 탈퇴 신청이 취소됐어요",
+				"moa 관리자가 회원님의 탈퇴 신청을 취소해 계정을 되돌렸습니다.\n\n"
+					+ "처리 시각: " + notice.processedAt() + " (한국 시각)\n\n"
+					+ "계정은 되돌렸지만 아직 로그인이 제한돼 있습니다."
+					+ notRequested(address));
 			default -> throw new IllegalArgumentException("계정 알림이 아니다: " + mail);
 		};
+	}
+
+	/** moa 018 US6: 운영 이메일이 있으면 "직접 요청하지 않았다면 {운영 이메일}로 알려 주세요." 줄, 없으면 빈 글 (US5-AC16과 같은 규칙) */
+	private static String notRequested(@Nullable String address) {
+		return address == null ? "" : "\n\n직접 요청하지 않았다면 " + address + "로 알려 주세요.";
 	}
 
 	/**

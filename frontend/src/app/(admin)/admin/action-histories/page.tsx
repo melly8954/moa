@@ -47,6 +47,9 @@ const ACTION_TYPES: AdminActionType[] = [
   "UNLOCK",
   // moa 019 US7 (2026-12-27): 로그인 실패 잠금 풀기
   "LOGIN_FAILURE_UNLOCK",
+  // moa 018 US6 (2026-12-27): 회원의 탈퇴 신청·탈퇴 취소
+  "WITHDRAWAL_REQUEST",
+  "WITHDRAWAL_CANCEL",
 ]
 const NONE = "-"
 
@@ -84,6 +87,8 @@ export default function AdminActionHistoriesPage() {
       case "SUSPENSION_RELEASE":
         return t("detail.release", { suspension: suspension(d.suspensionType, d.suspensionPeriod) })
       case "RESTORE":
+      // moa 018 US6: 관리자가 한 탈퇴 취소는 복구와 같은 잠금 처리, 회원 스스로 한 것은 없다
+      case "WITHDRAWAL_CANCEL":
         return d.restoreLock ? t(`restoreLocks.${d.restoreLock}`) : NONE
       default:
         return NONE
@@ -103,7 +108,12 @@ export default function AdminActionHistoriesPage() {
       header: t("target"),
       cell: (h) => account(h.target.loginId, h.target.nickname, h.target.nicknameTag),
     },
-    { key: "actor", header: t("actor"), cell: (h) => account(h.actor.loginId) },
+    // moa 018 US6-AC9: 회원 스스로 한 작업(탈퇴 신청·취소)은 작업자가 대상과 같은 계정이라 "본인"
+    {
+      key: "actor",
+      header: t("actor"),
+      cell: (h) => (h.actor.userId === h.target.userId ? t("self") : account(h.actor.loginId)),
+    },
     { key: "reason", header: t("reason"), cell: (h) => h.reason ?? NONE },
     { key: "details", header: t("details"), cell: details },
   ]
