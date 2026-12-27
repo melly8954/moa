@@ -133,6 +133,8 @@ public enum ErrorCode {
 	LOGIN_ID_TAKEN("B508", HttpStatus.CONFLICT, "이미 쓰는 아이디입니다."),
 	// moa 019 FR-026: 관리자 로그인 실패 잠금 풀기 (2026-12-27)
 	LOGIN_FAILURE_NOT_LOCKED("B509", HttpStatus.CONFLICT, "로그인 실패로 잠긴 계정이 아닙니다."),
+	// moa 025: 금칙어 관리 (specs/025-forbidden-words contracts). 맞춘 비교 값이 같은 키워드가 이미 있다
+	FORBIDDEN_WORD_DUPLICATE("B601", HttpStatus.CONFLICT, "이미 있는 키워드입니다."),
 
 	// S: 시스템
 	INTERNAL_ERROR("S001", HttpStatus.INTERNAL_SERVER_ERROR, "처리 중 문제가 발생했습니다.");

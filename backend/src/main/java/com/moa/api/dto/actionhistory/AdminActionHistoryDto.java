@@ -11,8 +11,10 @@ import com.moa.api.entity.actionhistory.AdminActionHistory;
  * 아이디·닉네임·사유는 개인정보라 toString에 넣지 않는다.
  */
 public record AdminActionHistoryDto(Long id, LocalDateTime createdAt, AdminActionType actionType, Long actorUserId,
-	@Nullable String actorLoginId, Long targetUserId, @Nullable String targetLoginId, @Nullable String targetNickname,
-	@Nullable String targetNicknameTag, @Nullable String reason, AdminActionDetails details) {
+	@Nullable String actorLoginId, @Nullable Long targetUserId, @Nullable String targetLoginId,
+	@Nullable String targetNickname,
+	@Nullable String targetNicknameTag, @Nullable String reason, AdminActionDetails details,
+	ForbiddenWordDetails forbiddenWord) {
 
 	public static AdminActionHistoryDto from(AdminActionHistory history) {
 		return new AdminActionHistoryDto(history.getId(), history.getCreatedAt(), history.getActionType(),
@@ -20,7 +22,11 @@ public record AdminActionHistoryDto(Long id, LocalDateTime createdAt, AdminActio
 			history.getTargetNickname(), history.getTargetNicknameTag(), history.getReason(),
 			new AdminActionDetails(history.getSuspensionType(), history.getSuspensionPeriod(),
 				history.getSuspensionEndsAt(), history.getPreviousSuspensionType(),
-				history.getPreviousSuspensionPeriod(), history.getRestoreLock()));
+				history.getPreviousSuspensionPeriod(), history.getRestoreLock()),
+			new ForbiddenWordDetails(history.getForbiddenWord(), history.getForbiddenWordType(),
+				history.getForbiddenWordAction(), history.getPreviousForbiddenWord(),
+				history.getPreviousForbiddenWordType(), history.getPreviousForbiddenWordAction(),
+				history.getBulkCreatedCount(), history.getBulkSkippedCount()));
 	}
 
 	@Override

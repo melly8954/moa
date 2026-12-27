@@ -31,6 +31,8 @@ import { suspensionApi } from "./suspension"
 import { adminSuspensionApi } from "./admin-suspension"
 // moa 023: 관리자 작업 이력
 import { adminActionHistoryApi } from "./admin-action-history"
+// moa 025: 금칙어 관리
+import { forbiddenWordAdminApi } from "./forbidden-word"
 // @helpers:imports
 
 // 백엔드 API 창구. 화면은 이것만 부른다 (axios·fetch를 직접 부르지 않는다)
@@ -88,6 +90,8 @@ export const api = {
     adminSuspension: adminSuspensionApi,
     // moa 023: 관리자 작업 이력 (보기만)
     adminActionHistory: adminActionHistoryApi,
+    // moa 025: 금칙어 관리
+    forbiddenWordAdmin: forbiddenWordAdminApi,
     // @helpers:api
   },
 }

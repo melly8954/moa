@@ -21,6 +21,7 @@ import com.moa.common.security.Role;
 import com.moa.support.AcceptanceTest;
 import com.moa.support.CodeSeed;
 import com.moa.support.DatabaseCleaner;
+import com.moa.support.ForbiddenWordSeed;
 import com.moa.support.TestUsers;
 
 /**
@@ -54,10 +55,15 @@ class MyPageRetryAcceptanceTest extends AcceptanceTest {
 
 	private String member;
 
+	@Autowired
+	private ForbiddenWordSeed forbiddenWordSeed;
+
 	@BeforeEach
 	void setUp() {
 		databaseCleaner.clean();
 		codeSeed.restore();
+		// 금칙어 처음 목록 (025). DatabaseCleaner가 지우므로 되돌린다
+		forbiddenWordSeed.restore();
 		testUsers.create(1L, "system", null, Role.USER);
 		testUsers.create(MEMBER_ID, "moa_kim", null, Role.USER);
 		testUsers.create(OTHER_ID, "other", null, Role.USER);

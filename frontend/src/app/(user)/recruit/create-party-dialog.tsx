@@ -21,6 +21,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { useErrorMessages } from "@/lib/error-messages"
+import { FORBIDDEN_WORD_TEXT_KEY, isForbiddenWordError } from "@/lib/forbidden-word"
 import { emptyPartyInput, type PartyInput, partySchema, toPartySaveRequest } from "@/lib/schemas/party"
 import type { PartyDetail } from "@/types/party"
 
@@ -47,6 +48,9 @@ export function CreatePartyDialog({ open, onOpenChange }: { open: boolean; onOpe
       const apiError = toApiError(error)
       for (const fieldError of apiError.fieldErrors)
         form.setError(fieldError.field as keyof PartyInput, { message: "" })
+      // moa 025 US1-AC2: 금칙어에 걸린 칸(제목·설명)은 그 칸 아래 금칙어 안내. 입력은 지우지 않는다
+      for (const fieldError of apiError.fieldErrors.filter(isForbiddenWordError))
+        form.setError(fieldError.field as keyof PartyInput, { message: FORBIDDEN_WORD_TEXT_KEY })
       setFormError(describeError(apiError).message)
     },
   })

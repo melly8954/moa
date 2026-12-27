@@ -20,6 +20,8 @@ import com.moa.api.application.v1.party.command.CreatePartyCommand;
 import com.moa.api.application.v1.party.command.ModifyPartyCommand;
 import com.moa.api.dto.code.CodeDto;
 import com.moa.api.dto.code.CodeGroupDto;
+import com.moa.api.dto.forbiddenword.CheckedText;
+import com.moa.api.dto.forbiddenword.FilterResult;
 import com.moa.api.dto.notification.NotificationType;
 import com.moa.api.dto.party.AdmitResult;
 import com.moa.api.dto.party.DissolveResult;
@@ -31,6 +33,7 @@ import com.moa.api.dto.party.MyPartySnapshot;
 import com.moa.api.dto.party.MyPartyView;
 import com.moa.api.dto.party.PartyCodeBook;
 import com.moa.api.dto.party.PartyDto;
+import com.moa.api.dto.party.PartyForm;
 import com.moa.api.dto.party.PartyInviteSnapshot;
 import com.moa.api.dto.party.PartyInviteView;
 import com.moa.api.dto.party.PartyMemberDto;
@@ -43,6 +46,7 @@ import com.moa.api.dto.party.PendingRequestCount;
 import com.moa.api.dto.party.ReceivedInvitationDto;
 import com.moa.api.dto.party.ReceivedInvitationView;
 import com.moa.api.service.code.CodeService;
+import com.moa.api.service.forbiddenword.ForbiddenWordFilterService;
 import com.moa.api.service.party.PartyInvitationService;
 import com.moa.api.service.party.PartyJoinRequestService;
 import com.moa.api.service.party.PartyMemberService;
@@ -72,6 +76,8 @@ public class PartyApplication {
 	private final MemberActivityPolicy memberActivityPolicy;
 	private final NotificationApplication notificationApplication;
 	private final ApplicationEventPublisher eventPublisher;
+	// moa 025: 제목·소개의 금칙어 검사 (specs/025-forbidden-words FR-002, 2026-12-27 hyeonchang 승인). 요청 검증(@Size) 뒤에 본다
+	private final ForbiddenWordFilterService forbiddenWordFilterService;
 
 	/** 구독 검사에서 쓴다 (controller/ws/party) */
 	@Transactional(readOnly = true)
@@ -101,6 +107,7 @@ public class PartyApplication {
 	/** 파티를 만든다 (US1, US10). 만든 회원이 방장이자 첫 멤버다 */
 	@Transactional
 	public PartyView create(Long userId, CreatePartyCommand command) {
+		command = new CreatePartyCommand(filterForbiddenWords(command.form()), command.joinPolicy());
 		requireAllowed(userId);
 		PartyDto party = partyService.create(userId, command.form(), command.joinPolicy(),
 			codes(command.form().gameCode()));
@@ -112,6 +119,7 @@ public class PartyApplication {
 	/** 방장이 파티 정보를 고친다 (US7-AC1, US10-AC10) */
 	@Transactional
 	public PartyView modify(Long userId, Long partyId, ModifyPartyCommand command) {
+		command = new ModifyPartyCommand(filterForbiddenWords(command.form()));
 		partyService.modify(partyId, userId, command.form(), codes(command.form().gameCode()));
 		publishPartyUpdated(partyId);
 		publishMembersChanged(partyId);
@@ -390,5 +398,17 @@ public class PartyApplication {
 	private static PartyView.Member member(PartyMemberDto member, Map<Long, String> names) {
 		return new PartyView.Member(new MemberRef(member.userId(), names.get(member.userId())), member.role(),
 			member.positionCode(), member.tierCode(), member.joinedAt());
+	}
+
+	/**
+	 * moa 025: 제목·소개에 막기 욕설이 있으면 V001(칸 title·description), 가리기 욕설은 가린 글로 바꾼 form을 돌려준다
+	 * (specs/025-forbidden-words FR-002·FR-003·FR-006)
+	 */
+	private PartyForm filterForbiddenWords(PartyForm form) {
+		FilterResult filtered = forbiddenWordFilterService.filter(
+			List.of(new CheckedText("title", form.title()), new CheckedText("description", form.description())));
+		return new PartyForm(form.gameCode(), form.modeCode(), form.tierMinCode(), form.tierMaxCode(),
+			filtered.valueOf("title"), filtered.valueOf("description"), form.capacity(), form.positions(),
+			form.hostPositionCode());
 	}
 }
