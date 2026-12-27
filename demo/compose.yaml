@@ -37,6 +37,8 @@ services:
     environment:
       # local 프로필: 시험 계정(db/localdata)을 넣는다. docker compose 자동 실행은 끈다
       SPRING_PROFILES_ACTIVE: local
+      # 시연 전용 서명 키. 따로 주지 않아도 바로 뜨게 기본값을 둔다 (local 프로필에서만 쓴다)
+      JWT_SECRET: ${DEMO_JWT_SECRET:-moa-demo-only-jwt-secret-0123456789abcdef}
       SPRING_DOCKER_COMPOSE_ENABLED: "false"
       DB_URL: jdbc:mariadb://mariadb:3306/moa
       DB_USERNAME: moa
