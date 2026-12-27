@@ -9061,8 +9061,8 @@ export interface operations {
     };
     upload: {
         parameters: {
-            query: {
-                gameCode: string;
+            query?: {
+                gameCode?: string;
                 positionCode?: string;
                 description?: string;
             };
