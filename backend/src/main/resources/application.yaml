@@ -194,3 +194,9 @@ app:
     # 서버 시간대와 상관없이 cleanup-zone 기준 매일 04:55
     cleanup-cron: ${ADMIN_ACTION_HISTORY_CLEANUP_CRON:0 55 4 * * *}
     cleanup-zone: ${ADMIN_ACTION_HISTORY_CLEANUP_ZONE:Asia/Seoul}
+---
+# moa: 금칙어 (specs/025-forbidden-words FR-013, research R6)
+app:
+  forbidden-word:
+    # 금칙어 묶음을 다시 읽는 간격. 바꾼 서버는 커밋 뒤 바로 읽고, 다른 서버는 이 간격으로 따라온다 (SC-003 1분 안)
+    reload-delay: ${FORBIDDEN_WORD_RELOAD_DELAY:30s}

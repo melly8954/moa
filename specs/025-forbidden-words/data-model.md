@@ -58,7 +58,7 @@
 
 ## tb_menu (행 하나)
 
-`parent_id` 10("운영"), 이름 "금칙어 관리", `screen_key` `ADMIN_FORBIDDEN_WORDS`, icon `ban`, `sort_order` 60(작업 이력 50 다음), `audience` `ADMIN`. 023 `V23`의 메뉴 행과 같은 모양이다.
+`parent_id` 10("운영"), 이름 "금칙어 관리", `screen_key` `ADMIN_FORBIDDEN_WORDS`, icon `shield`(프론트 아이콘 목록에 이미 있는 것. 새 아이콘을 더하지 않는다), `sort_order` 60(작업 이력 50 다음), `audience` `ADMIN`. 023 `V23`의 메뉴 행과 같은 모양이다.
 
 ## 메모리 묶음 (DB 아님)
 

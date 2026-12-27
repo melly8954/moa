@@ -21,6 +21,8 @@ import com.moa.api.dto.user.SuspensionType;
 import com.moa.api.dto.user.UserDto;
 import com.moa.api.entity.auth.VerificationPurpose;
 import com.moa.api.service.auth.EmailVerificationService;
+import com.moa.api.service.forbiddenword.ForbiddenWordFilterService;
+import com.moa.api.service.user.NicknamePolicy;
 import com.moa.api.service.user.NicknameTags;
 import com.moa.api.service.user.SocialAccountService;
 import com.moa.api.service.user.SocialConnectService;
@@ -98,6 +100,8 @@ public class SocialLoginApplication {
 	private final UserSuspensionService userSuspensionService;
 	// moa 022: 네이버 가입은 moa 코드 확인 행을 가입 트랜잭션에서 한 번 쓴다 (specs/022-naver-login plan P3)
 	private final EmailVerificationService emailVerificationService;
+	// moa 025: 가입 닉네임의 금칙어 검사 (specs/025-forbidden-words FR-002). 형식이 맞을 때만 본다
+	private final ForbiddenWordFilterService forbiddenWordFilterService;
 
 	/**
 	 * 인가 시작 (contracts "authorize", US1). state·nonce·PKCE를 만들어 oauth_state 쿠키에 담고 제공자 인가 화면 주소를 준다.
@@ -261,6 +265,10 @@ public class SocialLoginApplication {
 					if (pending.verificationId() != null) {
 						emailVerificationService.requireConsumed(pending.verificationId(),
 							VerificationPurpose.SOCIAL_EMAIL);
+					}
+					if (NicknamePolicy.isValid(command.nickname())) {
+						forbiddenWordFilterService.checkNickname(NicknamePolicy.FIELD,
+							NicknamePolicy.normalize(command.nickname()));
 					}
 					return socialAccountService.signUp(pending, command.nickname(), command.agreements(), lastAttempt);
 				});

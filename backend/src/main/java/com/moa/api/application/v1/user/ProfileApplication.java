@@ -18,7 +18,9 @@ import com.moa.api.dto.user.NicknameChangeDto;
 import com.moa.api.dto.user.ProfileDto;
 import com.moa.api.dto.user.ProfileSaveCommand;
 import com.moa.api.service.code.CodeService;
+import com.moa.api.service.forbiddenword.ForbiddenWordFilterService;
 import com.moa.api.service.user.MemberActivityPolicy;
+import com.moa.api.service.user.NicknamePolicy;
 import com.moa.api.service.user.NicknameTags;
 import com.moa.api.service.user.ProfileCreationConflictException;
 import com.moa.api.service.user.ProfileService;
@@ -42,6 +44,8 @@ public class ProfileApplication {
 	private final ProfileService profileService;
 	private final CodeService codeService;
 	private final TransactionTemplate transactionTemplate;
+	// moa 025: 닉네임·소개의 금칙어 검사 (specs/025-forbidden-words FR-002). 형식 검사 뒤에 본다
+	private final ForbiddenWordFilterService forbiddenWordFilterService;
 
 	/** 내 프로필 (US1-AC1·AC4). 꺼진 시간대 코드도 이름과 함께 보인다 (Edge Cases) */
 	@Transactional(readOnly = true)
@@ -55,6 +59,9 @@ public class ProfileApplication {
 	public NicknameChangeDto changeNickname(Long userId, String nickname) {
 		return withRetry(lastAttempt -> {
 			memberActivityPolicy.requireMypageAllowed(userId);
+			if (NicknamePolicy.isValid(nickname)) {
+				forbiddenWordFilterService.checkNickname(NicknamePolicy.FIELD, NicknamePolicy.normalize(nickname));
+			}
 			return profileService.changeNickname(userId, nickname, lastAttempt);
 		});
 	}
@@ -68,8 +75,21 @@ public class ProfileApplication {
 				.filter(CodeDto::enabled)
 				.map(CodeDto::code)
 				.collect(Collectors.toSet());
-			return withPlayTimeNames(profileService.save(userId, command, enabled, lastAttempt), codes);
+			return withPlayTimeNames(profileService.save(userId, filterBio(command), enabled, lastAttempt), codes);
 		});
+	}
+
+	/**
+	 * 소개의 금칙어 검사 (specs/025-forbidden-words FR-002). 길이 검사는 ProfileService가 하므로 500자를 넘으면 보지 않고
+	 * 길이 오류가 먼저 나가게 한다. 가리기면 가린 소개로 바꾼다
+	 */
+	private ProfileSaveCommand filterBio(ProfileSaveCommand command) {
+		String bio = command.bio();
+		if (bio == null || bio.isBlank() || bio.strip().length() > ProfileService.MAX_BIO_LENGTH) {
+			return command;
+		}
+		String filtered = forbiddenWordFilterService.filter("bio", bio);
+		return bio.equals(filtered) ? command : command.withBio(filtered);
 	}
 
 	/** 기본 아바타 키 (US4, research R10). 목록일 뿐이라 관리자 계정도 막지 않는다 */

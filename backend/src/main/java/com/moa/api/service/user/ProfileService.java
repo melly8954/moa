@@ -43,7 +43,7 @@ import lombok.RequiredArgsConstructor;
 public class ProfileService {
 
 	static final int MIN_BIRTH_YEAR = 1900;
-	static final int MAX_BIO_LENGTH = 500;
+	public static final int MAX_BIO_LENGTH = 500;
 	/** 디스코드 사용자 이름: 소문자·숫자·_·. 2~32자, 마침표 연속 불가 (research R6) */
 	static final Pattern DISCORD_TAG = Pattern.compile("^(?!.*\\.\\.)[a-z0-9_.]{2,32}$");
 

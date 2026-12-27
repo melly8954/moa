@@ -6,7 +6,11 @@ import org.jspecify.annotations.Nullable;
 
 import com.moa.api.dto.actionhistory.AdminActionRecord;
 import com.moa.api.dto.actionhistory.AdminActionType;
+import com.moa.api.dto.actionhistory.ForbiddenWordDetails;
 import com.moa.api.dto.actionhistory.RestoreLock;
+import com.moa.api.dto.forbiddenword.ForbiddenWordAction;
+import com.moa.api.dto.forbiddenword.ForbiddenWordType;
+import com.moa.api.dto.user.AccountSnapshot;
 import com.moa.api.dto.user.SuspensionPeriod;
 import com.moa.api.dto.user.SuspensionType;
 import com.moa.common.entity.BaseTimeEntity;
@@ -50,8 +54,9 @@ public class AdminActionHistory extends BaseTimeEntity {
 	@Column(name = "actor_login_id", length = 50)
 	private @Nullable String actorLoginId;
 
-	@Column(name = "target_user_id", nullable = false)
-	private Long targetUserId;
+	/** 대상 계정이 없는 작업(금칙어, specs/025-forbidden-words FR-014)은 null */
+	@Column(name = "target_user_id")
+	private @Nullable Long targetUserId;
 
 	@Column(name = "target_login_id", length = 50)
 	private @Nullable String targetLoginId;
@@ -88,15 +93,47 @@ public class AdminActionHistory extends BaseTimeEntity {
 	@Column(name = "restore_lock", length = 20)
 	private @Nullable RestoreLock restoreLock;
 
+	// moa 025: 금칙어 작업의 세부 (specs/025-forbidden-words data-model). 다른 작업이면 모두 null
+	@Column(name = "forbidden_word", length = 30)
+	private @Nullable String forbiddenWord;
+
+	@Enumerated(EnumType.STRING)
+	@Column(name = "forbidden_word_type", length = 20)
+	private @Nullable ForbiddenWordType forbiddenWordType;
+
+	@Enumerated(EnumType.STRING)
+	@Column(name = "forbidden_word_action", length = 20)
+	private @Nullable ForbiddenWordAction forbiddenWordAction;
+
+	@Column(name = "previous_forbidden_word", length = 30)
+	private @Nullable String previousForbiddenWord;
+
+	@Enumerated(EnumType.STRING)
+	@Column(name = "previous_forbidden_word_type", length = 20)
+	private @Nullable ForbiddenWordType previousForbiddenWordType;
+
+	@Enumerated(EnumType.STRING)
+	@Column(name = "previous_forbidden_word_action", length = 20)
+	private @Nullable ForbiddenWordAction previousForbiddenWordAction;
+
+	@Column(name = "bulk_created_count")
+	private @Nullable Integer bulkCreatedCount;
+
+	@Column(name = "bulk_skipped_count")
+	private @Nullable Integer bulkSkippedCount;
+
 	/** 작업 종류별 칸 규칙은 {@link AdminActionRecord}의 생성 메서드가 지킨다 */
 	public AdminActionHistory(AdminActionRecord record) {
 		this.actionType = record.type();
 		this.actorUserId = record.actor().userId();
 		this.actorLoginId = record.actor().loginId();
-		this.targetUserId = record.target().userId();
-		this.targetLoginId = record.target().loginId();
-		this.targetNickname = record.target().nickname();
-		this.targetNicknameTag = record.target().nicknameTag();
+		AccountSnapshot target = record.target();
+		if (target != null) {
+			this.targetUserId = target.userId();
+			this.targetLoginId = target.loginId();
+			this.targetNickname = target.nickname();
+			this.targetNicknameTag = target.nicknameTag();
+		}
 		this.reason = record.reason();
 		this.suspensionType = record.details().suspensionType();
 		this.suspensionPeriod = record.details().suspensionPeriod();
@@ -104,5 +141,14 @@ public class AdminActionHistory extends BaseTimeEntity {
 		this.previousSuspensionType = record.details().previousSuspensionType();
 		this.previousSuspensionPeriod = record.details().previousSuspensionPeriod();
 		this.restoreLock = record.details().restoreLock();
+		ForbiddenWordDetails word = record.forbiddenWord();
+		this.forbiddenWord = word.keyword();
+		this.forbiddenWordType = word.type();
+		this.forbiddenWordAction = word.action();
+		this.previousForbiddenWord = word.previousKeyword();
+		this.previousForbiddenWordType = word.previousType();
+		this.previousForbiddenWordAction = word.previousAction();
+		this.bulkCreatedCount = word.bulkCreatedCount();
+		this.bulkSkippedCount = word.bulkSkippedCount();
 	}
 }
