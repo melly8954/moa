@@ -1,16 +1,20 @@
 package com.moa.api.repository.writer.party;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.stereotype.Component;
 
+import com.moa.api.dto.party.InvitationStatus;
 import com.moa.api.entity.party.Party;
 import com.moa.api.entity.party.PartyBan;
+import com.moa.api.entity.party.PartyInvitation;
 import com.moa.api.entity.party.PartyJoinRequest;
 import com.moa.api.entity.party.PartyMember;
 import com.moa.api.entity.party.PartyMessage;
 import com.moa.api.entity.party.PartyPosition;
 import com.moa.api.repository.jpa.party.PartyBanRepository;
+import com.moa.api.repository.jpa.party.PartyInvitationRepository;
 import com.moa.api.repository.jpa.party.PartyJoinRequestRepository;
 import com.moa.api.repository.jpa.party.PartyMemberRepository;
 import com.moa.api.repository.jpa.party.PartyMessageRepository;
@@ -29,6 +33,7 @@ public class PartyWriter {
 	private final PartyJoinRequestRepository joinRequestRepository;
 	private final PartyBanRepository banRepository;
 	private final PartyMessageRepository messageRepository;
+	private final PartyInvitationRepository invitationRepository;
 
 	public Party save(Party party) {
 		return partyRepository.save(party);
@@ -63,19 +68,26 @@ public class PartyWriter {
 		return banRepository.save(ban);
 	}
 
+	/** 바로 DB에 넣는다. 대기 초대 하나(pending_key 유니크)를 어기면 그 자리에서 DataIntegrityViolationException이 난다 */
+	public PartyInvitation saveInvitation(PartyInvitation invitation) {
+		return invitationRepository.saveAndFlush(invitation);
+	}
+
 	public PartyMessage saveMessage(PartyMessage message) {
 		return messageRepository.save(message);
 	}
 
-	/** 해산할 때 멤버·포지션 자리·신청을 지운다. 메시지와 참가 제한은 남긴다 (research.md R12) */
+	/** 해산할 때 멤버·포지션 자리·신청을 지우고 대기 초대를 끝낸다. 메시지와 참가 제한은 남긴다 (research.md R12, R16) */
 	public void deleteDissolved(Long partyId) {
 		memberRepository.deleteByPartyId(partyId);
 		positionRepository.deleteByPartyId(partyId);
 		joinRequestRepository.deleteByPartyId(partyId);
+		invitationRepository.updateStatusByPartyId(partyId, InvitationStatus.PENDING, InvitationStatus.CANCELLED,
+			LocalDateTime.now());
 	}
 
 	/**
-	 * 파티를 해산한다. 멤버·포지션 자리·신청을 지우고 파티를 소프트 삭제한다 (research.md R12)
+	 * 파티를 해산한다. 멤버·포지션 자리·신청을 지우고 대기 초대를 끝내고 파티를 소프트 삭제한다 (research.md R12)
 	 *
 	 * @param actorId 해산한 회원 (방장이나 마지막으로 나간 멤버)
 	 */
