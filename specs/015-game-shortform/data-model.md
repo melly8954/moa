@@ -1,6 +1,6 @@
 # Data Model: 게임 플레이 숏폼
 
-마이그레이션 `V26__shortform.sql` 하나. 테이블 4개. 규칙은 `docs/db.md`를 따른다.
+마이그레이션 `V28__shortform.sql` 하나. 테이블 4개. 규칙은 `docs/db.md`를 따른다.
 
 ## tb_shortform (숏폼, 소프트 삭제)
 

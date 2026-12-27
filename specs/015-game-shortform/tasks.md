@@ -10,7 +10,7 @@
 
 ## Phase 1: 기반
 
-- [x] T001 `MIG/V26__shortform.sql`: 테이블 4개(하루 올린 수 포함), 메뉴 "탐색", 알림 종류 COMMENT
+- [x] T001 `MIG/V28__shortform.sql`: 테이블 4개(하루 올린 수 포함), 메뉴 "탐색", 알림 종류 COMMENT
 - [x] T002 [P] `BE/api/entity/shortform/`, `BE/api/dto/shortform/`, `BE/api/repository/{jpa,reader,writer}/shortform/`
 - [x] T003 [P] `ErrorCode` A701·A702·B701~B704, `NotificationType` `SHORTFORM_READY`·`SHORTFORM_FAILED`, `ShortformScreens`(EXPLORE)
 - [x] T004 [P] `BE/common/helper/video/`: `VideoProcessor`, `FfmpegVideoProcessor`(ffprobe·ffmpeg 호출), `VideoProbe`
