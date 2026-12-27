@@ -151,3 +151,14 @@ Technical Context의 미결은 실시간 통신 하나였다. 처음(2026-11-15)
   - 파기(`MemberPurgedEvent`)에도 붙이지 않는다. 파티·메시지는 다른 회원과 엮인 행이라 남기고(`docs/privacy.md`), 탈퇴 때 이미 나갔다
 - **Rationale**: `018` FR-017은 처리를 붙이는 기능이 실패 기록과 다시 시도를 정하게 한다. 탈퇴는 혼자 완료되므로 리스너가 실패해도 탈퇴는 남고, 남은 멤버 행은 정리기가 치운다. 나가기와 같은 메서드를 써서 방장 잇기·해산·알림 규칙이 한 곳에 있다
 - **Alternatives considered**: 유예 중에는 자리를 두고 파기 때 나가기 — 탈퇴한 방장의 파티가 30일 동안 멈춰 버려 고르지 않았다 (spec Session 2026-11-28)
+
+## R16. 회원 직접 초대 (FR-032, FR-033)
+
+- **Decision** (2026-12-26)
+  - 수락은 `PartyMemberService.admit(..., Via.INVITE)`를 그대로 쓴다. 초대 코드 입장과 확인 순서·락이 같아 정원·포지션 동시성(R6)을 다시 짜지 않는다. 멤버가 되면 신청 취소와 함께 그 회원의 PENDING 초대도 CANCELLED로 바꾼다
+  - 만료는 정리기 없이 `expires_at > now` 조건으로 거른다. 목록에서 빠지고 수락은 B107이다. 해산하면 신청과 함께 초대 행을 지운다(R12와 같은 이유)
+  - 회원 찾기는 `api/controller/v1/user/ApiMemberSearchController`(`/api/v1/members/search`)다. 파티와 길드가 함께 쓰므로 파티 패키지에 두지 않는다. `tb_user_profile.nickname_key`(정규화 닉네임) 앞부분 일치로 찾고, `tb_user.role = 'USER'`이고 탈퇴하지 않은 회원만 싣는다
+  - 받은 회원의 내 파티 화면은 007 알림(`/user/queue/notifications`)이 올 때 다시 읽는다. 초대 전용 실시간 이벤트는 두지 않는다
+- **Rationale**: 멤버가 되는 길을 하나 더 늘리지 않고 기존 길에 얹어, 파티 규칙(FR-008·FR-009·FR-013·FR-026)이 한 곳에 남는다
+- **Alternatives considered**: 초대를 받으면 개인용 초대 코드를 만들어 보내기 — 수락·거절과 받은 초대 목록을 보일 수 없어 고르지 않았다
+
