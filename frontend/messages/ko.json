@@ -97,6 +97,7 @@
     "B702": "영상 길이는 3~60초여야 해요.",
     "B703": "영상은 200MB까지 올릴 수 있어요.",
     "B704": "오늘은 더 올릴 수 없어요. 하루에 10개까지 올릴 수 있어요.",
+    "B801": "한 번에 받을 수 있는 줄 수를 넘었어요.",
     "B901": "이미 있는 키워드예요."
   },
   "errorPage": {
@@ -683,7 +684,8 @@
       "FORBIDDEN_WORD_CREATE": "금칙어 추가",
       "FORBIDDEN_WORD_UPDATE": "금칙어 수정",
       "FORBIDDEN_WORD_DELETE": "금칙어 삭제",
-      "FORBIDDEN_WORD_BULK_CREATE": "금칙어 일괄 등록"
+      "FORBIDDEN_WORD_BULK_CREATE": "금칙어 일괄 등록",
+      "HISTORY_EXPORT": "이력 내려받기"
     },
     "suspensionTypes": {
       "READ_ONLY": "읽기 전용",
@@ -707,7 +709,47 @@
       "release": "푼 정지: {suspension}",
       "forbiddenWord": "{type} · {action}",
       "forbiddenWordChange": "{previous} → {next}",
-      "bulkTarget": "{created}개 등록, {skipped}개 건너뜀"
+      "bulkTarget": "{created}개 등록, {skipped}개 건너뜀",
+      "historyExport": "{history} · {format} · {rowCount}줄"
+    }
+  },
+  "historyExport": {
+    "button": "내려받기",
+    "xlsx": "엑셀(.xlsx)",
+    "pdf": "PDF",
+    "pending": "만드는 중…",
+    "done": "내려받았어요",
+    "tooManyRows": "한 번에 받을 수 있는 줄 수를 넘었어요. 엑셀은 {xlsx}줄, PDF는 {pdf}줄까지예요. 기간이나 조건을 좁혀 주세요.",
+    "histories": {
+      "ACTION_HISTORY": "작업 이력",
+      "LOGIN_HISTORY": "접속 이력",
+      "PURGE_LOG": "파기 이력"
+    },
+    "formats": {
+      "XLSX": "엑셀",
+      "PDF": "PDF"
+    },
+    "all": "전체",
+    "header": {
+      "history": "이력",
+      "conditions": "조건",
+      "createdAt": "만든 시각",
+      "createdBy": "만든 관리자",
+      "rowCount": "줄 수"
+    },
+    "condition": "{label} {value}",
+    "period": "{from} ~ {to}",
+    "conditionsLine": "조건: {conditions}",
+    "conditions": {
+      "period": "기간",
+      "actionType": "작업 종류",
+      "actorLoginId": "작업자 아이디",
+      "targetLoginId": "대상 아이디",
+      "targetUserId": "대상 계정 ID",
+      "success": "결과",
+      "loginId": "아이디",
+      "userId": "사용자 ID",
+      "target": "대상"
     }
   },
   "forbiddenWord": {

@@ -4,6 +4,7 @@ import Link from "next/link"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useTranslations } from "next-intl"
 import { api } from "@/api"
+import { ExportMenu } from "@/components/admin/export-menu"
 import { type Column, DataTable } from "@/components/kit/data-table"
 import { ListPage } from "@/components/kit/page-header"
 import { ChoiceFilter, PeriodFilter, SearchField, SearchPanel } from "@/components/kit/search-panel"
@@ -49,6 +50,7 @@ export default function PurgeLogsPage() {
   return (
     <ListPage
       title={t("title")}
+      actions={<ExportMenu history="purge-logs" params={search.params} />}
       description={t.rich("description", { link: (chunks) => <Link href="/admin/login-histories">{chunks}</Link> })}
       search={
         <SearchPanel search={search}>
