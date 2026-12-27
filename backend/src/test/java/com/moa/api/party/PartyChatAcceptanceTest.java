@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 import com.jayway.jsonpath.JsonPath;
@@ -35,6 +36,9 @@ class PartyChatAcceptanceTest extends AcceptanceTest {
 
 	@Autowired
 	private PartyFixtures partyFixtures;
+
+	@Autowired
+	private JdbcTemplate jdbcTemplate;
 
 	@BeforeEach
 	void restoreCodes() {
@@ -173,6 +177,27 @@ class PartyChatAcceptanceTest extends AcceptanceTest {
 		assertThat(after).bodyJson().extractingPath("$.items[*].id").asArray()
 			.containsExactly((int)ids[2], (int)ids[3], (int)ids[4]);
 		assertThat(after).bodyJson().extractingPath("$.hasMore").isEqualTo(false);
+	}
+
+	@Test
+	@DisplayName("US9-AC10 5초 안에 5개를 보낸 멤버의 6번째 메시지는 429 B116으로 보내지지 않고, 5초가 지나면 다시 보낸다")
+	void floodIsLimited() {
+		long partyId = partyFixtures.openParty(HOST, 4);
+		partyFixtures.addMember(partyId, MEMBER);
+		for (int i = 1; i <= 5; i++) {
+			assertThat(send(HOST, partyId, "메시지" + i)).hasStatus(201);
+		}
+
+		assertThat(send(HOST, partyId, "여섯 번째")).hasStatus(429).bodyJson().extractingPath("$.code")
+			.isEqualTo("B116");
+		// 다른 멤버는 따로 센다
+		assertThat(send(MEMBER, partyId, "저는 괜찮죠")).hasStatus(201);
+		assertThat(messages(HOST, partyId, "")).bodyJson().extractingPath("$.items[*].content").asArray()
+			.doesNotContain("여섯 번째");
+
+		jdbcTemplate.update("update tb_party_message set created_at = created_at - interval 6 second "
+			+ "where party_id = ? and sender_user_id = ?", partyId, HOST);
+		assertThat(send(HOST, partyId, "5초 뒤")).hasStatus(201);
 	}
 
 	private MvcTestResult send(long userId, long partyId, String content) {

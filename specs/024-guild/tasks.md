@@ -92,4 +92,4 @@ spec.md Session 2026-12-27. 테스트는 이 단계의 끝에 둔다.
 - [x] T090 [US4] `ErrorCode.GUILD_REINVITE_TOO_SOON`(B618). `GuildInvitationService.invite`가 받은 회원이 24시간 안에 거절했으면 막는다 (`GuildReader.hasDeclinedInvitationSince`)
 - [x] T091 [US3] `ErrorCode.GUILD_CHAT_TOO_FAST`(B617, 429). `GuildMessageService.send`가 그 회원이 그 길드에 5초 안에 보낸 메시지 수를 세어 5개면 막는다
 - [x] T092 FE: 오류 문구 B617, B618 (`messages/ko.json` `errors`)
-- [ ] T093 테스트: `GuildChatAcceptanceTest` US3-AC8, `GuildInviteAcceptanceTest` US4-AC9
+- [x] T093 테스트: `GuildChatAcceptanceTest` US3-AC8, `GuildInviteAcceptanceTest` US4-AC9

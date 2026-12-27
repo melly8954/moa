@@ -417,7 +417,7 @@ description: "파티 (party) 작업 목록"
 
 - [x] T078 [US9] `ErrorCode.PARTY_CHAT_TOO_FAST`(B116, 429). `PartyMessageService.send`가 그 회원이 그 파티에 5초 안에 보낸 메시지 수를 세어 5개면 막는다 (`PartyMessageRepository.countBy...CreatedAtAfter`)
 - [x] T079 [US9] FE: 오류 문구 B116 (`messages/ko.json` `errors`). 채팅 창은 오류일 때 쓴 글을 지우지 않는다(지금 그렇다)
-- [ ] T080 테스트: `PartyChatAcceptanceTest` US9-AC10. T057의 AC 수는 81이 된다
+- [x] T080 테스트: `PartyChatAcceptanceTest` US9-AC10. T057의 AC 수는 81이 된다
 
 ---
 

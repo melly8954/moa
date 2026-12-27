@@ -84,6 +84,24 @@ public class GuildSteps {
 			"{\"content\":\"" + content + "\"}");
 	}
 
+	/**
+	 * 채팅 메시지를 표에 바로 n개 넣는다. 내용은 "메시지1"부터다. API로 보내면 도배 막기(US3-AC8)에 걸리는
+	 * 많은 메시지를 넣을 때 쓴다.
+	 */
+	public void chatMessages(long guildId, long channelId, long senderId, int count) {
+		for (int i = 1; i <= count; i++) {
+			jdbcTemplate.update("insert into tb_guild_message (guild_id, channel_id, type, sender_user_id, content, "
+				+ "created_at, updated_at, created_by, updated_by) values (?, ?, 'CHAT', ?, ?, now(6), now(6), ?, ?)",
+				guildId, channelId, senderId, "메시지" + i, senderId, senderId);
+		}
+	}
+
+	/** 이 회원이 이 길드에 보낸 메시지의 보낸 시각을 그 초만큼 앞당긴다 (도배 막기 시간이 지난 것처럼) */
+	public void ageMessages(long guildId, long senderId, int seconds) {
+		jdbcTemplate.update("update tb_guild_message set created_at = created_at - interval ? second "
+			+ "where guild_id = ? and sender_user_id = ?", seconds, guildId, senderId);
+	}
+
 	// ---------- 표 읽기 ----------
 
 	/** 만든 순서로 첫 채널 ("일반") */
