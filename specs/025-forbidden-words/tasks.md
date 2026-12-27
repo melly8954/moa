@@ -78,13 +78,13 @@ description: "Task list for 025-forbidden-words"
 ## Phase 7: User Story 5 - 관리자가 금칙어 목록을 관리한다 (Priority: P2)
 
 - [x] T023 [P] [US5] …/moa/api/permission/ForbiddenWordPermissions.java(`FORBIDDEN_WORD_MANAGE`, "금칙어 관리", 묶음 "금칙어"), …/moa/api/screen/ForbiddenWordScreens.java(`@Order(47)`, `ScreenDefinition.admin("ADMIN_FORBIDDEN_WORDS", "금칙어 관리", "/admin/forbidden-words", FORBIDDEN_WORD_MANAGE)`)
-- [x] T024 [P] [US5] …/moa/common/exception/ErrorCode.java: `FORBIDDEN_WORD_DUPLICATE("B601", CONFLICT, "이미 있는 키워드입니다.")`
+- [x] T024 [P] [US5] …/moa/common/exception/ErrorCode.java: `FORBIDDEN_WORD_DUPLICATE("B901", CONFLICT, "이미 있는 키워드입니다.")`
 - [x] T025 [P] [US5] …/moa/api/dto/forbiddenword/ForbiddenWordDto.java, ForbiddenWordFilter.java, ForbiddenWordsChangedEvent.java
-- [x] T026 [US5] …/moa/api/service/forbiddenword/ForbiddenWordService.java: 목록, `create`, `update`, `delete`(종류별 처리 방식 규칙 V001 칸 `action`, 키워드 30자·맞춘 뒤 빈 값 V001 칸 `keyword`, 겹침 B601. 저장 때 유일 키 위반도 B601로 바꾼다)
+- [x] T026 [US5] …/moa/api/service/forbiddenword/ForbiddenWordService.java: 목록, `create`, `update`, `delete`(종류별 처리 방식 규칙 V001 칸 `action`, 키워드 30자·맞춘 뒤 빈 값 V001 칸 `keyword`, 겹침 B901. 저장 때 유일 키 위반도 B901로 바꾼다)
 - [x] T027 [US5] …/moa/api/application/v1/forbiddenword/ForbiddenWordAdminApplication.java: `@Transactional` 목록·추가·수정·삭제, `reload()`, 이벤트 발행. 작업 이력은 Phase 9에서 더한다
 - [x] T028 [US5] …/moa/api/controller/v1/admin/forbiddenword/ApiAdminForbiddenWordController.java + 요청·응답 DTO(`OffsetDateTime`): GET 목록, POST, PUT, DELETE (contracts/forbidden-words-api.md)
 - [x] T029 [P] [US5] frontend/src/types/forbidden-word.ts, src/api/forbidden-word.ts, src/api/index.ts 한 줄
-- [x] T030 [US5] frontend/src/app/(admin)/admin/forbidden-words/page.tsx(검색·표·쪽, 줄마다 수정·삭제), forbidden-word-dialog.tsx(종류별 처리 방식, B601 칸 안내, 숫자만 있는 키워드 안내 `forbiddenWord.numberOnlyHint`). messages/ko.json 문구(contracts/screens.md)
+- [x] T030 [US5] frontend/src/app/(admin)/admin/forbidden-words/page.tsx(검색·표·쪽, 줄마다 수정·삭제), forbidden-word-dialog.tsx(종류별 처리 방식, B901 칸 안내, 숫자만 있는 키워드 안내 `forbiddenWord.numberOnlyHint`). messages/ko.json 문구(contracts/screens.md)
 
 ---
 
@@ -122,12 +122,12 @@ description: "Task list for 025-forbidden-words"
 - [x] T043 [US2] 같은 파일 `"US2-AC1 …"`~`"US2-AC5 …"`(채팅 가림 저장·전달, "존 나 좋아" → "*** 좋아", 파티 가림, 닉네임은 막기, 막기 우선)
 - [x] T044 [US3] 같은 파일 `"US3-AC1 …"`~`"US3-AC5 …"`(처음 목록 예약어 9, 대소문자, admin_kim·소개 통과, 추가·삭제 반영, 관리자 이름 바꾸기 `name`)
 - [x] T045 [US4] 같은 파일 `"US4-AC1 …"`, `"US4-AC2 …"`(저장 경로로 예외 단어 확인). AC3~AC7은 T049
-- [x] T046 [US5] 같은 파일 `"US5-AC1 …"`~`"US5-AC7 …"`(목록 칸·순서·거르기, 추가 뒤 바로 막힘, 가리기로 바꾸기, 삭제 뒤 통과, B601과 "!!" V001·"18" 등록, 예약어 막기만, 권한 없음 A005·메뉴 흐리게(accessible=false))
+- [x] T046 [US5] 같은 파일 `"US5-AC1 …"`~`"US5-AC7 …"`(목록 칸·순서·거르기, 추가 뒤 바로 막힘, 가리기로 바꾸기, 삭제 뒤 통과, B901과 "!!" V001·"18" 등록, 예약어 막기만, 권한 없음 A005·메뉴 흐리게(accessible=false))
 - [x] T047 [US6] 같은 파일 `"US6-AC1 …"`~`"US6-AC3 …"`(결과 수, 501줄 V001·아무것도 없음, 내려받기 줄·순서·조건·헤더)
 - [x] T048 [US7] 같은 파일 `"US7-AC1 …"`~`"US7-AC4 …"`(종류별 칸, 일괄 등록 한 줄, 실패는 없음, 처음 목록은 없음). 대상 없는 행이 대상 아이디 검색에 안 나오고 파기 지우기에 안 걸리는지 함께 본다
 - [x] T049 [P] [US4] backend/src/test/java/com/moa/api/service/forbiddenword/ForbiddenWordMatcherTest.java 단위: `"US4-AC3 …"`~`"US4-AC7 …"`, 우회(US1-AC5 형), 가리기 범위·줄바꿈·겹침·코드 포인트, 맞춘 값(`compareKey`), 규모 확인(키워드 2,000 × 1,000자 100회, 1회 평균 20ms 미만, research R7)
 - [x] T050 [P] backend/src/test/java/com/moa/api/service/forbiddenword/ForbiddenWordSeedTest.java 단위: V29 SQL의 처음 목록을 읽어 `compare_key`가 Java 맞추기와 같고 겹침이 없으며 숫자만 있는 키워드가 없는지, research R3 오탐·우회 목록(안 걸림 16개, 걸림 3개)
-- [x] T051 [P] frontend/tests/unit/admin-forbidden-words.dom.test.tsx: `"US5-AC1 …"`(표 칸), `"US5-AC5 …"`(B601 칸 안내), `"US5-AC6 …"`(예약어면 막기 고정), `"US5-AC8 …"`(숫자 안내, 숫자 섞인 키워드는 안내 없음), `"US6-AC1 …"`(결과 알림), `"US6-AC2 …"`(줄 수 안내)
+- [x] T051 [P] frontend/tests/unit/admin-forbidden-words.dom.test.tsx: `"US5-AC1 …"`(표 칸), `"US5-AC5 …"`(B901 칸 안내), `"US5-AC6 …"`(예약어면 막기 고정), `"US5-AC8 …"`(숫자 안내, 숫자 섞인 키워드는 안내 없음), `"US6-AC1 …"`(결과 알림), `"US6-AC2 …"`(줄 수 안내)
 - [x] T052 [P] 기존 dom에 줄을 더한다: frontend/tests/unit/의 프로필 폼(소개 금칙어 안내, 길이 안내는 그대로), 파티 창·채팅(hyeonchang 파일, 금칙어 안내), admin-action-histories.dom.test.tsx(`"US7-AC1 …"` 대상 칸 키워드, `"US7-AC2 …"` 일괄 등록 수)
 - [x] T053 [P] 메뉴·권한 목록을 단언하는 기존 테스트(backend/src/test/java/com/moa/api/AdminMenusAcceptanceTest.java US1-AC1·US1-AC2, AdminRolesAcceptanceTest.java, frontend/e2e 운영 메뉴 확인)를 T037의 001·003 spec에 맞춘다. MyPageAcceptanceTest.java `@BeforeEach`에 `forbiddenWordSeed.restore()` 한 줄(단언은 그대로)
 - [x] T054 backend/에서 `./gradlew spotlessApply`, `./gradlew build`, frontend/에서 `npm run format`, `npm run check`. dev를 병합해 T001 번호를 정하고 `bash scripts/check-migration-numbers.sh`

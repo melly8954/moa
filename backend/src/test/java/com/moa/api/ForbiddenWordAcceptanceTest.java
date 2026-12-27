@@ -382,11 +382,12 @@ class ForbiddenWordAcceptanceTest extends AcceptanceTest {
 	}
 
 	@Test
-	@DisplayName("US5-AC5 맞췄을 때 같은 키워드는 B601, 글자가 없는 키워드는 V001(keyword), 숫자만 있는 키워드는 등록된다")
+	// 2026-12-27: 스펙이 바뀌어 고침 (B601 → B901, 길드 B601과 겹침, contracts/forbidden-words-api.md, 원칙 V)
+	@DisplayName("US5-AC5 맞췄을 때 같은 키워드는 B901, 글자가 없는 키워드는 V001(keyword), 숫자만 있는 키워드는 등록된다")
 	void duplicateAndEmptyKeywords() {
 		for (String keyword : List.of("시발", "시 발", "시.발")) {
 			assertThat(createWord(keyword, "PROFANITY", "BLOCK")).hasStatus(409).bodyJson().extractingPath("$.code")
-				.isEqualTo("B601");
+				.isEqualTo("B901");
 		}
 		assertThat(createWord("ADMIN", "RESERVED", "BLOCK")).hasStatus(409);
 		for (String keyword : List.of("!!", "- -")) {
