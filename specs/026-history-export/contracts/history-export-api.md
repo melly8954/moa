@@ -54,7 +54,7 @@
 
 ### 칸
 
-칸 이름과 값은 화면과 같은 문구다. 괄호는 `ko.json` 키(서버 `HistoryExportLabels`가 같은 값을 갖고 `HistoryExportLabelsTest`가 맞춰 본다, R8). 시각은 `yyyy-MM-dd HH:mm:ss`(Asia/Seoul). PDF 너비는 비율.
+칸 이름과 값은 화면과 같은 문구다. 괄호는 `ko.json` 키(서버 `HistoryExportLabels`가 같은 값을 갖고 `HistoryExportLabelsTest`가 맞춰 본다, R8). 시각은 `yyyy-MM-dd HH:mm:ss`(Asia/Seoul). 숫자 자리표시는 `{이름, number}`로 써 화면과 파일 모두 천 단위 쉼표를 붙인다(2026-12-27, 구현 때 정함). PDF 너비는 비율.
 
 **작업 이력** (`adminActionHistory`)
 
@@ -71,7 +71,7 @@
 
 | 칸 | 값 | PDF 너비 |
 |---|---|---|
-| 시각 (`createdAt`) | 시각 | 16 |
+| 접속 시각 (`createdAt`) | 시각 | 16 |
 | 아이디 (`loginId`) | 입력한 아이디 | 16 |
 | 결과 (`result`) | `succeeded`, 아는 실패 코드면 `failure.{code}`, 모르는 코드면 `failedWithCode`, 코드 없으면 `failed` | 18 |
 | IP (`ip`) | 그대로 | 14 |
@@ -81,8 +81,8 @@
 
 | 칸 | 값 | PDF 너비 |
 |---|---|---|
-| 파기 일시 (`createdAt`) | 시각 | 20 |
-| 대상 종류 (`target`) | `targets.*` | 30 |
+| 파기 시각 (`createdAt`) | 시각 | 20 |
+| 대상 (`target`) | `targets.*` | 30 |
 | 건수 (`count`) | 숫자 (엑셀은 숫자 칸) | 10 |
 | 방법 (`method`) | `methods.*` | 20 |
 | 처리자 (`actor`) | `actors.*` | 20 |

@@ -26,7 +26,7 @@
 
 ## R3. 엑셀 라이브러리: Apache POI `SXSSFWorkbook` (결정 3)
 
-- **Decision**: `org.apache.poi:poi-ooxml`의 `SXSSFWorkbook(100)`으로 쓴다(100줄만 메모리, 나머지는 임시 파일). 끝나면 `dispose()`로 임시 파일을 지운다. 판은 구현 때 Maven Central의 최신 5.5.x를 고른다(2026-11 기준 5.5.1. 6.0이 나왔으면 Spring Boot 4.1과 함께 되는지 보고 고른다)
+- **Decision**: `org.apache.poi:poi-ooxml`의 `SXSSFWorkbook(100)`으로 쓴다(100줄만 메모리, 나머지는 임시 파일). 끝나면 `dispose()`로 임시 파일을 지운다. 판은 구현 때 Maven Central의 최신 5.5.x를 고른다(2026-11 기준 5.5.1. 6.0이 나왔으면 Spring Boot 4.1과 함께 되는지 보고 고른다). 구현(2026-12-27)은 5.5.1을 쓴다. 5.5.x에서 `dispose()`는 폐기 예정이라 `close()`가 임시 파일을 지운다
 - **Rationale**: 엑셀 형식을 가장 넓게 지원하고, 스트리밍으로 10,000줄도 메모리를 거의 쓰지 않는다. 라이선스 Apache-2.0. 대신 의존성이 크다(아래 표)
 
 | 후보 | 라이선스 | 크기(대략, 의존성 포함) | 스트리밍 | 판단 |
@@ -39,7 +39,7 @@
 
 ## R4. PDF 라이브러리: OpenPDF (결정 3)
 
-- **Decision**: `com.github.librepdf:openpdf`. 판은 구현 때 Maven Central의 최신 3.0.x(2026-11 기준 3.0.6)를 고른다. 3.0부터 패키지가 `com.lowagie`에서 `org.openpdf`로 바뀌었다. 표는 `PdfPTable`(`setHeaderRows(1)`로 쪽마다 머리줄 반복), 쪽 번호는 페이지 이벤트(`PdfPageEventHelper`)로 "n / 전체"를 쓴다
+- **Decision**: `com.github.librepdf:openpdf`. 판은 구현 때 Maven Central의 최신 3.0.x(2026-11 기준 3.0.6)를 고른다. 구현(2026-12-27)은 3.0.8을 쓴다(4.x는 Java 25가 필요하다). 3.0부터 패키지가 `com.lowagie`에서 `org.openpdf`로 바뀌었다. 표는 `PdfPTable`(`setHeaderRows(1)`로 쪽마다 머리줄 반복), 쪽 번호는 페이지 이벤트(`PdfPageEventHelper`)로 "n / 전체"를 쓴다
 - **Rationale**: 표·머리줄 반복·쪽 이벤트가 들어 있어 코드가 짧다. 라이선스는 MPL-2.0 또는 LGPL-2.1+ 둘 중 고르는 이중 라이선스로, 고치지 않은 라이브러리를 의존성으로 쓰는 데 걸림이 없다. moa는 MPL-2.0으로 쓴다(바꾼 소스를 배포하지 않으면 공개 의무가 없다). jar가 작다
 - **Alternatives considered**:
 
@@ -53,7 +53,7 @@
 ## R5. PDF 글꼴과 쪽 모양 (결정 4)
 
 - **Decision**: Noto Sans KR 정적 TTF(Regular 한 벌)를 `backend/src/main/resources/fonts/NotoSansKR-Regular.ttf`에 두고, 라이선스 전문을 `fonts/OFL.txt`로 함께 둔다(SIL OFL 1.1은 글꼴과 함께 라이선스를 배포하라고 한다). OpenPDF에 `Identity-H`, 포함(embedded)으로 올리면 쓴 글자만 부분 집합으로 들어간다. 쪽은 가로 A4, 여백 좁게, 글자 8pt, 칸 너비는 이력마다 비율로 정한다(contracts "칸"). 머리 정보는 첫 쪽 위, 칸 이름 줄은 쪽마다 반복, 아래 가운데에 "n / 전체"
-- **Rationale**: 기본 PDF 글꼴에는 한글이 없다. Noto CJK의 OTF(CFF 윤곽)는 OpenPDF에서 부분 집합 포함이 안정적이지 않아 TrueType 윤곽인 TTF를 쓴다. 파일은 수 MB라 저장소·jar가 그만큼 커진다. 굵은 글꼴은 머리줄에도 쓰지 않아(배경색으로 구별) 한 벌만 둔다
+- **Rationale**: 기본 PDF 글꼴에는 한글이 없다. Noto CJK의 OTF(CFF 윤곽)는 OpenPDF에서 부분 집합 포함이 안정적이지 않아 TrueType 윤곽인 TTF를 쓴다. 파일은 수 MB라 저장소·jar가 그만큼 커진다. 굵은 글꼴은 머리줄에도 쓰지 않아(배경색으로 구별) 한 벌만 둔다. 구현(2026-12-27): Google Fonts는 가변 TTF만 주어 fontTools `instancer`로 굵기 400 정적 판을 만들었다. 출처·명령은 `fonts/README.md`. bootJar는 약 80.9MB → 104.8MB
 - **Alternatives considered**: 서버 OS 글꼴 쓰기 → 배포 환경마다 다르다. 가변 글꼴(VF) → OpenPDF가 가변 축을 다루지 못한다. 굵은 글꼴 추가 → 수 MB가 더 늘어난다
 - 구현 때 확인: `PdfTableWriterTest`가 한글이 든 PDF를 만들어 `PdfTextExtractor`로 같은 글이 나오는지, 글꼴이 포함됐는지 본다
 
