@@ -104,7 +104,7 @@ frontend/
 
 ## 다른 담당 코드
 
-[research.md](./research.md) R12 표가 정본이다. 요약:
+[research.md](./research.md) R12 표가 정본이다. haily 파일에 더하는 것은 2026-12-27에 승인받았다. 요약:
 
 | 담당 | 파일 | 바뀌는 줄 |
 |---|---|---|

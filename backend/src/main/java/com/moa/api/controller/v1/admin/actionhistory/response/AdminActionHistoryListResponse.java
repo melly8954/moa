@@ -1,5 +1,6 @@
 package com.moa.api.controller.v1.admin.actionhistory.response;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 
 import org.jspecify.annotations.Nullable;
@@ -8,11 +9,16 @@ import com.moa.api.dto.actionhistory.AdminActionDetails;
 import com.moa.api.dto.actionhistory.AdminActionHistoryDto;
 import com.moa.api.dto.actionhistory.AdminActionType;
 import com.moa.api.dto.actionhistory.ForbiddenWordDetails;
+import com.moa.api.dto.actionhistory.HistoryExportDetails;
 import com.moa.api.dto.actionhistory.RestoreLock;
 import com.moa.api.dto.forbiddenword.ForbiddenWordAction;
 import com.moa.api.dto.forbiddenword.ForbiddenWordType;
+import com.moa.api.dto.historyexport.ExportConditions;
+import com.moa.api.dto.historyexport.ExportFormat;
+import com.moa.api.dto.historyexport.ExportHistory;
 import com.moa.api.dto.user.SuspensionPeriod;
 import com.moa.api.dto.user.SuspensionType;
+import com.moa.common.purgelog.PurgeTarget;
 import com.moa.common.response.ApiTimes;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -31,7 +37,8 @@ public record AdminActionHistoryListResponse(
 	@Schema(description = "사유. 사유 없는 작업이거나 계정 파기로 지웠으면 null") @Nullable String reason,
 	@Schema(description = "세부. 작업 종류마다 쓰는 칸이 다르다") Details details,
 	@Schema(
-		description = "금칙어 세부 (specs/025). 다른 작업이면 null") @Nullable ForbiddenWord forbiddenWord) {
+		description = "금칙어 세부 (specs/025). 다른 작업이면 null") @Nullable ForbiddenWord forbiddenWord,
+	@Schema(description = "이력 내려받기 세부 (specs/026). 다른 작업이면 null") @Nullable HistoryExport historyExport) {
 
 	public static AdminActionHistoryListResponse from(AdminActionHistoryDto dto) {
 		AdminActionDetails details = dto.details();
@@ -43,7 +50,7 @@ public record AdminActionHistoryListResponse(
 			new Details(details.suspensionType(), details.suspensionPeriod(),
 				ApiTimes.of(details.suspensionEndsAt()), details.previousSuspensionType(),
 				details.previousSuspensionPeriod(), details.restoreLock()),
-			ForbiddenWord.from(dto.forbiddenWord()));
+			ForbiddenWord.from(dto.forbiddenWord()), HistoryExport.from(dto.historyExport()));
 	}
 
 	@Override
@@ -103,6 +110,48 @@ public record AdminActionHistoryListResponse(
 			return new ForbiddenWord(details.keyword(), details.type(), details.action(), details.previousKeyword(),
 				details.previousType(), details.previousAction(), details.bulkCreatedCount(),
 				details.bulkSkippedCount());
+		}
+	}
+
+	@Schema(description = "이력 내려받기 세부")
+	public record HistoryExport(
+		@Schema(description = "내려받은 이력") ExportHistory history,
+		@Schema(description = "형식") ExportFormat format,
+		@Schema(description = "내려받을 때의 검색 조건. 쓰지 않은 조건은 null") Conditions conditions,
+		@Schema(description = "파일에 쓴 줄 수 (0 포함)") int rowCount) {
+
+		static @Nullable HistoryExport from(HistoryExportDetails details) {
+			if (details.history() == null || details.format() == null) {
+				return null;
+			}
+			ExportConditions saved = details.conditions() == null ? ExportConditions.purgeLog(null, null, null)
+				: ExportConditions.fromJson(details.conditions());
+			return new HistoryExport(details.history(), details.format(),
+				new Conditions(saved.from(), saved.to(), saved.actionType(), saved.actorLoginId(),
+					saved.targetLoginId(), saved.targetUserId(),
+					saved.success(), saved.loginId(), saved.userId(), saved.target()),
+				details.rowCount() == null ? 0 : details.rowCount());
+		}
+	}
+
+	/** 키는 각 목록 API의 쿼리 이름과 같다. 계정 파기로 바꾼 아이디는 "(파기된 계정)"이다. 아이디는 개인정보라 toString에 넣지 않는다 */
+	@Schema(description = "내려받을 때의 검색 조건")
+	public record Conditions(
+		@Schema(description = "시작일") @Nullable LocalDate from,
+		@Schema(description = "종료일") @Nullable LocalDate to,
+		@Schema(description = "작업 종류 (작업 이력)") @Nullable AdminActionType actionType,
+		@Schema(description = "작업자 아이디 (작업 이력)") @Nullable String actorLoginId,
+		@Schema(description = "대상 아이디 (작업 이력)") @Nullable String targetLoginId,
+		@Schema(description = "대상 계정 ID (작업 이력)") @Nullable Long targetUserId,
+		@Schema(description = "결과. true 성공, false 실패 (접속 이력)") @Nullable Boolean success,
+		@Schema(description = "아이디 (접속 이력)") @Nullable String loginId,
+		@Schema(description = "사용자 ID (접속 이력)") @Nullable Long userId,
+		@Schema(description = "대상 종류 (파기 이력)") @Nullable PurgeTarget target) {
+
+		@Override
+		public String toString() {
+			return "Conditions[from=" + from + ", to=" + to + ", actionType=" + actionType + ", targetUserId="
+				+ targetUserId + ", success=" + success + ", userId=" + userId + ", target=" + target + "]";
 		}
 	}
 }

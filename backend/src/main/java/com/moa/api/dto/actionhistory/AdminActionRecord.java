@@ -15,7 +15,14 @@ import com.moa.api.dto.user.SuspensionDto;
  * 사유·아이디는 개인정보라 toString에 넣지 않는다.
  */
 public record AdminActionRecord(AdminActionType type, AccountSnapshot actor, @Nullable AccountSnapshot target,
-	@Nullable String reason, AdminActionDetails details, ForbiddenWordDetails forbiddenWord) {
+	@Nullable String reason, AdminActionDetails details, ForbiddenWordDetails forbiddenWord,
+	HistoryExportDetails historyExport) {
+
+	/** 이력 내려받기가 아닌 작업 (moa 026 칸은 비운다) */
+	public AdminActionRecord(AdminActionType type, AccountSnapshot actor, @Nullable AccountSnapshot target,
+		@Nullable String reason, AdminActionDetails details, ForbiddenWordDetails forbiddenWord) {
+		this(type, actor, target, reason, details, forbiddenWord, HistoryExportDetails.NONE);
+	}
 
 	public static AdminActionRecord suspend(AccountSnapshot actor, AccountSnapshot target, SuspensionDto suspension) {
 		return new AdminActionRecord(AdminActionType.SUSPEND, actor, target, suspension.reason(),
@@ -103,6 +110,12 @@ public record AdminActionRecord(AdminActionType type, AccountSnapshot actor, @Nu
 		return new AdminActionRecord(AdminActionType.FORBIDDEN_WORD_BULK_CREATE, actor, null, null,
 			AdminActionDetails.NONE,
 			ForbiddenWordDetails.bulk(type, action, result.createdCount(), result.skippedCount()));
+	}
+
+	/** 이력 내려받기 (specs/026-history-export FR-009). 대상 계정·사유 없음. 0줄이어도 남긴다 */
+	public static AdminActionRecord historyExport(AccountSnapshot actor, HistoryExportDetails historyExport) {
+		return new AdminActionRecord(AdminActionType.HISTORY_EXPORT, actor, null, null, AdminActionDetails.NONE,
+			ForbiddenWordDetails.NONE, historyExport);
 	}
 
 	@Override

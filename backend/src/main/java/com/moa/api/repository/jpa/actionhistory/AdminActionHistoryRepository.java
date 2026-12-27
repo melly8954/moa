@@ -29,4 +29,35 @@ public interface AdminActionHistoryRepository extends JpaRepository<AdminActionH
 	@Query("update AdminActionHistory h set h.actorLoginId = null, h.updatedAt = :now where h.actorUserId = :userId "
 		+ "and h.actorLoginId is not null")
 	int eraseActor(@Param("userId") Long userId, @Param("now") LocalDateTime now);
+
+	/*
+	 * moa 026: 이력 내려받기 기록의 검색 조건 JSON에서 그 키의 값이 이 아이디와 같으면 그 값만 바꾼다 (023 FR-013,
+	 * specs/026-history-export research R10). 아이디가 드는 키마다 하나씩(JSON 경로는 글자 그대로 둔다). 바꾼 행 수
+	 */
+	String ERASE_EXPORT_SET = "update tb_admin_action_history set updated_at = :now, "
+		+ "export_conditions = JSON_REPLACE(export_conditions, ";
+	String ERASE_EXPORT_WHERE = " where action_type = 'HISTORY_EXPORT' and export_conditions is not null "
+		+ "and JSON_VALUE(export_conditions, ";
+
+	@Modifying(clearAutomatically = true)
+	@Query(
+		value = ERASE_EXPORT_SET + "'$.actorLoginId', :replacement)" + ERASE_EXPORT_WHERE
+			+ "'$.actorLoginId') = :loginId",
+		nativeQuery = true)
+	int eraseExportActorLoginId(@Param("loginId") String loginId, @Param("replacement") String replacement,
+		@Param("now") LocalDateTime now);
+
+	@Modifying(clearAutomatically = true)
+	@Query(
+		value = ERASE_EXPORT_SET + "'$.targetLoginId', :replacement)" + ERASE_EXPORT_WHERE
+			+ "'$.targetLoginId') = :loginId",
+		nativeQuery = true)
+	int eraseExportTargetLoginId(@Param("loginId") String loginId, @Param("replacement") String replacement,
+		@Param("now") LocalDateTime now);
+
+	@Modifying(clearAutomatically = true)
+	@Query(value = ERASE_EXPORT_SET + "'$.loginId', :replacement)" + ERASE_EXPORT_WHERE + "'$.loginId') = :loginId",
+		nativeQuery = true)
+	int eraseExportLoginId(@Param("loginId") String loginId, @Param("replacement") String replacement,
+		@Param("now") LocalDateTime now);
 }

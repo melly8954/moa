@@ -50,6 +50,10 @@
 
 `V29`가 `action_type`에 `FORBIDDEN_WORD_CREATE`, `FORBIDDEN_WORD_UPDATE`, `FORBIDDEN_WORD_DELETE`, `FORBIDDEN_WORD_BULK_CREATE`를 더하고, `restore_lock` 뒤에 금칙어 칸 8개(`forbidden_word`, `forbidden_word_type`, `forbidden_word_action`, `previous_forbidden_word`, `previous_forbidden_word_type`, `previous_forbidden_word_action`, `bulk_created_count`, `bulk_skipped_count`)를 둔다. 금칙어 작업 행은 `target_*`·`reason`·정지·복구 칸이 모두 NULL이고, 위 표의 다른 작업 행은 금칙어 칸이 모두 NULL이다. 열 정의와 종류별로 채우는 칸은 [025 data-model.md](../025-forbidden-words/data-model.md)가 정본이다
 
+### 2026-12-27 더함: 이력 내려받기 (`026-history-export`)
+
+`V30`이 `action_type` COMMENT에 `HISTORY_EXPORT`를 더하고, `bulk_skipped_count` 뒤에 칸 넷(`export_history`, `export_format`, `export_conditions`, `export_row_count`)을 둔다. 이력 내려받기 행은 `target_*`·`reason`·정지·복구·금칙어 칸이 모두 NULL이고, 다른 작업 행은 `export_*` 칸이 모두 NULL이다. 열 정의와 채우는 칸, 계정 파기 때 조건 속 아이디를 바꾸는 규칙은 [026 data-model.md](../026-history-export/data-model.md)가 정본이다
+
 ### 인덱스
 
 | 이름 | 열 | 쓰는 곳 |

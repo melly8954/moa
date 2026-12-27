@@ -3158,6 +3158,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/purge-logs/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 파기 이력 내려받기
+         * @description 조건에 맞는 결과 전부를 화면과 같은 칸·순서로. 엑셀 10,000줄·PDF 2,000줄을 넘으면 B801(파일·기록 없음). 받으면 작업 이력에 이력 내려받기가 남는다. 파일 이름은 Content-Disposition
+         */
+        get: operations["exportPurgeLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/permissions": {
         parameters: {
             query?: never;
@@ -3190,6 +3210,26 @@ export interface paths {
          * @description 최신순. 조건(userId, loginId, success, from, to)은 모두 선택이고 함께 주면 AND. from이 to보다 늦으면 V001
          */
         get: operations["getPage_7"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/login-histories/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 접속 이력 내려받기
+         * @description 조건에 맞는 결과 전부를 화면과 같은 칸·순서로. 엑셀 10,000줄·PDF 2,000줄을 넘으면 B801(파일·기록 없음). 받으면 작업 이력에 이력 내려받기가 남는다. 파일 이름은 Content-Disposition
+         */
+        get: operations["exportLoginHistories"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3290,6 +3330,26 @@ export interface paths {
          * @description 최신순. 조건(from, to, actionType, actorLoginId, targetLoginId, targetUserId)은 모두 선택이고 함께 주면 AND. 아이디는 작업 때 값과 정확히 같은 것을 찾는다. from이 to보다 늦으면 V001
          */
         get: operations["getPage_8"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/action-histories/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 작업 이력 내려받기
+         * @description 조건에 맞는 결과 전부를 화면과 같은 칸·순서로. 엑셀 10,000줄·PDF 2,000줄을 넘으면 B801(파일·기록 없음). 받으면 작업 이력에 이력 내려받기가 남는다. 파일 이름은 Content-Disposition
+         */
+        get: operations["exportActionHistories"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7619,7 +7679,7 @@ export interface components {
              * @description 작업 종류. 없으면 전체
              * @enum {string}
              */
-            actionType?: "SUSPEND" | "SUSPENSION_CHANGE" | "SUSPENSION_RELEASE" | "ADMIN_DELETE" | "RESTORE" | "LOCK" | "UNLOCK" | "LOGIN_FAILURE_UNLOCK" | "WITHDRAWAL_REQUEST" | "WITHDRAWAL_CANCEL" | "FORBIDDEN_WORD_CREATE" | "FORBIDDEN_WORD_UPDATE" | "FORBIDDEN_WORD_DELETE" | "FORBIDDEN_WORD_BULK_CREATE";
+            actionType?: "SUSPEND" | "SUSPENSION_CHANGE" | "SUSPENSION_RELEASE" | "ADMIN_DELETE" | "RESTORE" | "LOCK" | "UNLOCK" | "LOGIN_FAILURE_UNLOCK" | "WITHDRAWAL_REQUEST" | "WITHDRAWAL_CANCEL" | "FORBIDDEN_WORD_CREATE" | "FORBIDDEN_WORD_UPDATE" | "FORBIDDEN_WORD_DELETE" | "FORBIDDEN_WORD_BULK_CREATE" | "HISTORY_EXPORT";
             /** @description 작업 때 작업자 아이디 (정확히 같음) */
             actorLoginId?: string;
             /** @description 작업 때 대상 아이디 (정확히 같음) */
@@ -7656,7 +7716,7 @@ export interface components {
              * @description 작업 종류
              * @enum {string}
              */
-            actionType: "SUSPEND" | "SUSPENSION_CHANGE" | "SUSPENSION_RELEASE" | "ADMIN_DELETE" | "RESTORE" | "LOCK" | "UNLOCK" | "LOGIN_FAILURE_UNLOCK" | "WITHDRAWAL_REQUEST" | "WITHDRAWAL_CANCEL" | "FORBIDDEN_WORD_CREATE" | "FORBIDDEN_WORD_UPDATE" | "FORBIDDEN_WORD_DELETE" | "FORBIDDEN_WORD_BULK_CREATE";
+            actionType: "SUSPEND" | "SUSPENSION_CHANGE" | "SUSPENSION_RELEASE" | "ADMIN_DELETE" | "RESTORE" | "LOCK" | "UNLOCK" | "LOGIN_FAILURE_UNLOCK" | "WITHDRAWAL_REQUEST" | "WITHDRAWAL_CANCEL" | "FORBIDDEN_WORD_CREATE" | "FORBIDDEN_WORD_UPDATE" | "FORBIDDEN_WORD_DELETE" | "FORBIDDEN_WORD_BULK_CREATE" | "HISTORY_EXPORT";
             /** @description 작업자 */
             actor: components["schemas"]["Actor"];
             /** @description 대상 계정. 대상 계정이 없는 작업(금칙어)은 null */
@@ -7667,6 +7727,49 @@ export interface components {
             details: components["schemas"]["Details"];
             /** @description 금칙어 세부 (specs/025). 다른 작업이면 null */
             forbiddenWord?: components["schemas"]["ForbiddenWord"];
+            /** @description 이력 내려받기 세부 (specs/026). 다른 작업이면 null */
+            historyExport?: components["schemas"]["HistoryExport"];
+        };
+        /** @description 내려받을 때의 검색 조건 */
+        Conditions: {
+            /**
+             * Format: date
+             * @description 시작일
+             */
+            from?: string;
+            /**
+             * Format: date
+             * @description 종료일
+             */
+            to?: string;
+            /**
+             * @description 작업 종류 (작업 이력)
+             * @enum {string}
+             */
+            actionType?: "SUSPEND" | "SUSPENSION_CHANGE" | "SUSPENSION_RELEASE" | "ADMIN_DELETE" | "RESTORE" | "LOCK" | "UNLOCK" | "LOGIN_FAILURE_UNLOCK" | "WITHDRAWAL_REQUEST" | "WITHDRAWAL_CANCEL" | "FORBIDDEN_WORD_CREATE" | "FORBIDDEN_WORD_UPDATE" | "FORBIDDEN_WORD_DELETE" | "FORBIDDEN_WORD_BULK_CREATE" | "HISTORY_EXPORT";
+            /** @description 작업자 아이디 (작업 이력) */
+            actorLoginId?: string;
+            /** @description 대상 아이디 (작업 이력) */
+            targetLoginId?: string;
+            /**
+             * Format: int64
+             * @description 대상 계정 ID (작업 이력)
+             */
+            targetUserId?: number;
+            /** @description 결과. true 성공, false 실패 (접속 이력) */
+            success?: boolean;
+            /** @description 아이디 (접속 이력) */
+            loginId?: string;
+            /**
+             * Format: int64
+             * @description 사용자 ID (접속 이력)
+             */
+            userId?: number;
+            /**
+             * @description 대상 종류 (파기 이력)
+             * @enum {string}
+             */
+            target?: "LOGIN_HISTORY" | "NOTIFICATION" | "REFRESH_TOKEN" | "RICH_TEXT_IMAGE" | "MEMBER" | "INQUIRY" | "EMAIL_VERIFICATION" | "LOGIN_FAILURE" | "ADMIN_ACTION_HISTORY";
         };
         /** @description 세부 */
         Details: {
@@ -7737,6 +7840,26 @@ export interface components {
              * @description 건너뛴 수 (일괄 등록)
              */
             bulkSkippedCount?: number;
+        };
+        /** @description 이력 내려받기 세부 */
+        HistoryExport: {
+            /**
+             * @description 내려받은 이력
+             * @enum {string}
+             */
+            history: "ACTION_HISTORY" | "LOGIN_HISTORY" | "PURGE_LOG";
+            /**
+             * @description 형식
+             * @enum {string}
+             */
+            format: "XLSX" | "PDF";
+            /** @description 내려받을 때의 검색 조건. 쓰지 않은 조건은 null */
+            conditions: components["schemas"]["Conditions"];
+            /**
+             * Format: int32
+             * @description 파일에 쓴 줄 수 (0 포함)
+             */
+            rowCount: number;
         };
         /** @description 페이징 응답 */
         PageResponseAdminActionHistoryListResponse: {
@@ -12824,6 +12947,31 @@ export interface operations {
             };
         };
     };
+    exportPurgeLogs: {
+        parameters: {
+            query: {
+                search: components["schemas"]["PurgeLogSearchRequest"];
+                /** @description 형식 (xlsx, pdf) */
+                format: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 엑셀 또는 PDF 파일 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
     getPermissions: {
         parameters: {
             query?: never;
@@ -12866,6 +13014,31 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResponseLoginHistoryListResponse"];
+                };
+            };
+        };
+    };
+    exportLoginHistories: {
+        parameters: {
+            query: {
+                search: components["schemas"]["LoginHistorySearchRequest"];
+                /** @description 형식 (xlsx, pdf) */
+                format: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 엑셀 또는 PDF 파일 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    "application/pdf": string;
                 };
             };
         };
@@ -12980,6 +13153,31 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResponseAdminActionHistoryListResponse"];
+                };
+            };
+        };
+    };
+    exportActionHistories: {
+        parameters: {
+            query: {
+                search: components["schemas"]["AdminActionHistorySearchRequest"];
+                /** @description 형식 (xlsx, pdf) */
+                format: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 엑셀 또는 PDF 파일 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    "application/pdf": string;
                 };
             };
         };

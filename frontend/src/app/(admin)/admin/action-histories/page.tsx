@@ -5,6 +5,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { X } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { api } from "@/api"
+import { ExportMenu } from "@/components/admin/export-menu"
 import { type Column, DataTable } from "@/components/kit/data-table"
 import { ListPage } from "@/components/kit/page-header"
 import {
@@ -23,6 +24,7 @@ import type {
   ActionSuspensionType,
   AdminActionHistory,
   AdminActionType,
+  HistoryExportDetail,
 } from "@/types/admin-action-history"
 import type { ForbiddenWordAction, ForbiddenWordType } from "@/types/forbidden-word"
 
@@ -56,12 +58,17 @@ const ACTION_TYPES: AdminActionType[] = [
   "FORBIDDEN_WORD_UPDATE",
   "FORBIDDEN_WORD_DELETE",
   "FORBIDDEN_WORD_BULK_CREATE",
+  // moa 026 (2026-12-27): 이력 내려받기. 대상 계정이 없다
+  "HISTORY_EXPORT",
 ]
 const NONE = "-"
 
 export default function AdminActionHistoriesPage() {
   const t = useTranslations("adminActionHistory")
   const tw = useTranslations("forbiddenWord")
+  const te = useTranslations("historyExport")
+  const tl = useTranslations("loginHistory")
+  const tp = useTranslations("purgeLog")
   const search = useListSearch({ defaults: DEFAULTS })
   const { targetLabel, ...params } = search.params
   const histories = useQuery({
@@ -110,9 +117,51 @@ export default function AdminActionHistoriesPage() {
           next: `${w.keyword ?? ""} · ${forbiddenWordKind(w.type, w.action)}`,
         })
       }
+      // moa 026 US2-AC1: 이력·형식·줄 수, 둘째 줄에 조건 (파일 머리 정보의 조건 글과 같다)
+      case "HISTORY_EXPORT": {
+        const e = h.historyExport
+        if (!e) return NONE
+        return (
+          <>
+            <span className="block">
+              {t("detail.historyExport", {
+                history: te(`histories.${e.history}`),
+                format: te(`formats.${e.format}`),
+                rowCount: e.rowCount,
+              })}
+            </span>
+            <span className="block text-muted-foreground">
+              {te("conditionsLine", { conditions: exportConditions(e) })}
+            </span>
+          </>
+        )
+      }
       default:
         return NONE
     }
+  }
+  // moa 026: 내려받을 때의 조건 글. 서버 HistoryExportService.conditionsText와 같은 순서·문구
+  const exportConditions = (e: HistoryExportDetail) => {
+    const c = e.conditions
+    const parts: string[] = []
+    const add = (key: string, value?: string | number | null) => {
+      if (value === undefined || value === null || value === "") return
+      parts.push(te("condition", { label: te(`conditions.${key}` as "conditions.period"), value: String(value) }))
+    }
+    if (c.from || c.to) add("period", te("period", { from: c.from ?? "", to: c.to ?? "" }).trim())
+    if (e.history === "ACTION_HISTORY") {
+      if (c.actionType) add("actionType", t(`actionTypes.${c.actionType}`))
+      add("actorLoginId", c.actorLoginId)
+      add("targetLoginId", c.targetLoginId)
+      add("targetUserId", c.targetUserId)
+    } else if (e.history === "LOGIN_HISTORY") {
+      if (c.success !== undefined && c.success !== null) add("success", c.success ? tl("succeeded") : tl("failed"))
+      add("loginId", c.loginId)
+      add("userId", c.userId)
+    } else if (c.target) {
+      add("target", tp(`targets.${c.target}`))
+    }
+    return parts.length > 0 ? parts.join(", ") : te("all")
   }
   // moa 025: 예외 단어는 처리 방식이 없다
   const forbiddenWordKind = (type?: ForbiddenWordType | null, action?: ForbiddenWordAction | null) =>
@@ -157,6 +206,7 @@ export default function AdminActionHistoriesPage() {
   return (
     <ListPage
       title={t("title")}
+      actions={<ExportMenu history="action-histories" params={params} />}
       description={t.rich("description", { link: (chunks) => <Link href="/admin/users">{chunks}</Link> })}
       search={
         <SearchPanel search={search}>
