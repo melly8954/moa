@@ -25,7 +25,7 @@ description: "길드 (guild) 작업 목록"
 
 ## Phase 1: Setup
 
-- [x] T001 `MIG/V25__guild.sql`: data-model.md의 테이블 7개, 메뉴 시드 2줄, `tb_notification.type` COMMENT
+- [x] T001 `MIG/V27__guild.sql`: data-model.md의 테이블 7개, 메뉴 시드 2줄, `tb_notification.type` COMMENT
 - [x] T002 [P] `BE/api/entity/guild/`: 엔터티 7개와 `GuildLimits`(`app.guild.capacity=100`, `max-per-user=5`, `max-channels=20`, `invitation-days=7`, 기본값은 레코드에 둔다)
 - [x] T003 [P] `BE/api/dto/guild/`: `GuildJoinPolicy`, `GuildRole`, `GuildRelation`, `GuildRequestStatus`, `GuildInvitationStatus`, `GuildMessageType`, `GuildSystemEvent`와 서비스 간 DTO
 - [x] T004 [P] `BE/api/repository/{jpa,reader,writer}/guild/`: 저장소, 길드 찾기 QueryDSL(`GuildReader.search`), 락 조회(`findForUpdate`)
