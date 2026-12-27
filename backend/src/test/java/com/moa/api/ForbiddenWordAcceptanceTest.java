@@ -406,7 +406,9 @@ class ForbiddenWordAcceptanceTest extends AcceptanceTest {
 		testUsers.grant(OPERATOR_ID, "OPERATOR", "USER_MANAGE");
 		String operator = bearer(OPERATOR_ID, "ADMIN");
 
-		assertThat(get(operator, "/api/v1/menus/me")).bodyJson().extractingPath("$..name").asArray()
+		// 권한 없는 메뉴도 accessible: false로 함께 오므로 들어갈 수 있는 메뉴만 본다 (AdminActionHistoryAcceptanceTest US3-AC4와 같다)
+		assertThat(get(operator, "/api/v1/menus/me")).bodyJson()
+			.extractingPath("$..[?(@.accessible == true)].name").asArray()
 			.doesNotContain("금칙어 관리");
 		for (MvcTestResult result : List.of(get(operator, WORDS), get(operator, WORDS + "/download"),
 			post(operator, WORDS, "{\"keyword\":\"새욕설\",\"type\":\"PROFANITY\",\"action\":\"BLOCK\"}"),

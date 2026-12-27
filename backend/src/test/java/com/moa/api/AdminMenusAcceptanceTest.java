@@ -78,6 +78,7 @@ class AdminMenusAcceptanceTest extends AcceptanceTest {
 				"/admin/login-histories",
 				"/admin/purge-logs",
 				"/admin/action-histories",
+				"/admin/forbidden-words",
 				"/admin/banners", "/admin/popups",
 				"/admin/roles",
 				"/admin/menus",
