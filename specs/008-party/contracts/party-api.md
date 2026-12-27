@@ -114,7 +114,7 @@
 |---|---|---|---|---|
 | `GET /parties/{id}/messages?before={id}&size=50` | 멤버 | 200 `{items: [Message], hasMore}`. 오래된 것부터. `before`도 `after`도 없으면 마지막 `size`개 | A102, R001 (해산), V001 (`before`와 `after`를 함께 줌) | US9-AC2, US9-AC4, US9-AC6 |
 | `GET /parties/{id}/messages?after={id}` | 멤버 | 200 `{items, hasMore}`. 그 id 뒤의 것 (다시 연결된 뒤) | A102 | FR-018 |
-| `POST /parties/{id}/messages` `{content}` | 멤버 | 201 Message. 커밋 뒤 `/topic/parties/{id}`로 보낸다 | A102, V001 (빈 값, 500자 넘음), R001 | US9-AC1, US9-AC5 |
+| `POST /parties/{id}/messages` `{content}` | 멤버 | 201 Message. 커밋 뒤 `/topic/parties/{id}`로 보낸다 | A102, V001 (빈 값, 500자 넘음), R001, B116 (5초에 5개 넘음) | US9-AC1, US9-AC5, US9-AC10 |
 
 `size`는 1~100이고 기본 50이다. `hasMore`는 그 방향(`before`면 더 오래된 쪽, `after`면 더 새 쪽)으로 더 있는지다.
 
@@ -144,5 +144,6 @@ Message의 항목은 id, type(`CHAT`·`SYSTEM`), sender(`{userId, displayName}`)
 | B113 | 409 | 자기 자신을 내보낼 수 없다 |
 | B114 | 409 | 이미 이 파티의 멤버이거나 대기 중인 초대가 있는 회원이다 (US11-AC4) |
 | B115 | 409 | 지금은 이 회원을 초대할 수 없다. 받은 회원이 24시간 안에 이 파티의 초대를 거절했다. 문구에는 거절했다는 말을 넣지 않는다 (US11-AC13) |
+| B116 | 429 | 메시지를 너무 빨리 보내고 있다. 같은 파티에 5초 동안 5개까지다 (US9-AC10) |
 
 US1-AC3·US9-AC5처럼 칸이 잘못된 경우는 기존 V001에 `errors[]`(칸별 이유)를 붙여 알린다.

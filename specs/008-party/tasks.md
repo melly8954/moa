@@ -409,6 +409,16 @@ description: "파티 (party) 작업 목록"
 - [x] T076 [US11] FE: "회원 초대" 단추는 방장이거나 공개 파티의 멤버에게만 보인다. 오류 문구 B115, `npm run gen:api`로 API 타입
 - [x] T077 테스트: `PartyInviteAcceptanceTest` US4-AC1(방장만 보임)·US4-AC3(링크), `PartyMemberInviteAcceptanceTest` US11-AC1·US11-AC11~AC13, 프론트 단위 테스트(`party-live.test.ts`)와 e2e(`party.spec.ts`)의 초대 코드 부분. T057의 AC 수는 80이 된다
 
+## Phase 12d: 채팅 도배 막기 (2026-12-27)
+
+**Goal**: 한 회원이 한 파티 채팅에 5초 동안 5개까지 보낸다 (spec.md Session 2026-12-27, FR-017)
+
+**Independent Test**: 파티 채팅에 빠르게 여섯 번 보내면 여섯 번째가 막히고 글이 입력 칸에 남는다. 자동 테스트는 T080
+
+- [ ] T078 [US9] `ErrorCode.PARTY_CHAT_TOO_FAST`(B116, 429). `PartyMessageService.send`가 그 회원이 그 파티에 5초 안에 보낸 메시지 수를 세어 5개면 막는다 (`PartyMessageRepository.countBy...CreatedAtAfter`)
+- [ ] T079 [US9] FE: 오류 문구 B116 (`messages/ko.json` `errors`). 채팅 창은 오류일 때 쓴 글을 지우지 않는다(지금 그렇다)
+- [ ] T080 테스트: `PartyChatAcceptanceTest` US9-AC10. T057의 AC 수는 81이 된다
+
 ---
 
 ## Phase 13: 테스트 (PR 직전)
