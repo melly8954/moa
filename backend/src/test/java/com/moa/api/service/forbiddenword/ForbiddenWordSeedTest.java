@@ -20,12 +20,12 @@ import com.moa.api.dto.forbiddenword.ForbiddenWordAction;
 import com.moa.api.dto.forbiddenword.ForbiddenWordType;
 
 /**
- * 처음 목록 (V26 마이그레이션, specs/025-forbidden-words FR-015·research R3) 확인.
+ * 처음 목록 (V29 마이그레이션, specs/025-forbidden-words FR-015·research R3) 확인.
  * SQL에 적은 비교 값이 Java 맞추기와 같고, 오탐·우회 목록대로 걸리고 안 걸리는지 본다.
  */
 class ForbiddenWordSeedTest {
 
-	private static final String MIGRATION = "/db/migration/V26__forbidden_words.sql";
+	private static final String MIGRATION = "/db/migration/V29__forbidden_words.sql";
 	private static final Pattern ROW = Pattern.compile(
 		"\\('([^']*)', '([^']*)', '(PROFANITY|RESERVED|EXCEPTION)', (?:'(BLOCK|MASK)'|NULL), NOW\\(6\\)");
 
