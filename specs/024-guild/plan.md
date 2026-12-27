@@ -16,13 +16,13 @@
 
 **Primary Dependencies**: 더하는 의존성은 없다. 백엔드는 기존 골격(JPA + QueryDSL, Flyway, 키트 websocket), 프론트는 기존(TanStack Query, next-intl, `@stomp/stompjs`, shadcn)
 
-**Storage**: MariaDB 11.4. 새 테이블 7개(`tb_guild`, `tb_guild_member`, `tb_guild_join_request`, `tb_guild_invitation`, `tb_guild_ban`, `tb_guild_channel`, `tb_guild_message`). 마이그레이션 `V25__guild.sql` 하나 ([data-model.md](./data-model.md))
+**Storage**: MariaDB 11.4. 새 테이블 7개(`tb_guild`, `tb_guild_member`, `tb_guild_join_request`, `tb_guild_invitation`, `tb_guild_ban`, `tb_guild_channel`, `tb_guild_message`). 마이그레이션 `V27__guild.sql` 하나 ([data-model.md](./data-model.md))
 
 **Testing**: 기능 코드를 모두 만든 뒤 PR 직전에 쓴다. AC마다 `@DisplayName("US<n>-AC<m> ...")` 인수 테스트(`@Tag("db")`, MockMvc + Testcontainers MariaDB). 실시간 AC는 API 테스트에서 "저장됨"과 커밋 뒤 이벤트 발행을, 전달은 파티 실시간 테스트와 같은 방식으로 본다
 
 **Target Platform**: 웹 (넓은 화면, 좁은 화면)
 
-**Constraints**: 길드원 100명, 회원당 5개, 채널 20개, 메시지 1000자, 초대 7일. 값은 `GuildSettings`(설정 `moa.guild.*`) 하나에 둔다
+**Constraints**: 길드원 100명, 회원당 5개, 채널 20개, 메시지 1000자, 초대 7일. 값은 `GuildLimits`(설정 `app.guild.*`, 다른 설정과 같은 `app.` 아래) 하나에 둔다
 
 ## Constitution Check
 
@@ -43,13 +43,13 @@ backend/src/main/java/com/moa/api/
 │                               GuildInvitationApplication, GuildChannelApplication, GuildRealtimeEvent,
 │                               GuildRealtimeNotifier, GuildSubscriptionRegistry, GuildWithdrawalListener
 ├── service/guild/              GuildService, GuildMemberService, GuildJoinRequestService,
-│                               GuildInvitationService, GuildChannelService
+│                               GuildInvitationService, GuildChannelService, GuildMessageService, GuildLimits
 ├── repository/{jpa,reader,writer}/guild/
 ├── entity/guild/               Guild, GuildMember, GuildJoinRequest, GuildInvitation, GuildBan, GuildChannel,
-│                               GuildMessage, GuildSettings
+│                               GuildMessage
 ├── dto/guild/                  enum과 서비스 간 전달 객체
 └── screen/GuildScreens.java    연결 화면 GUILDS, MY_GUILDS
-backend/src/main/resources/db/migration/V25__guild.sql
+backend/src/main/resources/db/migration/V27__guild.sql
 
 frontend/src/
 ├── app/(user)/guilds/page.tsx              길드 찾기

@@ -21,6 +21,22 @@ public enum NotificationType {
 	PARTY_DISSOLVED,
 	/** 멤버가 파티에 초대함. 받는 사람: 초대받은 회원 (specs/008-party US11) */
 	PARTY_INVITED,
+	/** 길드장·운영진이 길드에 초대함. 받는 사람: 초대받은 회원 (specs/024-guild FR-020) */
+	GUILD_INVITED,
+	/** 승인 길드에 가입 신청이 옴. 받는 사람: 길드장과 운영진 */
+	GUILD_APPLIED,
+	/** 가입 신청을 받음. 받는 사람: 신청한 회원 */
+	GUILD_APPROVED,
+	/** 가입 신청을 거절함. 받는 사람: 신청한 회원 */
+	GUILD_REJECTED,
+	/** 길드에서 내보냄. 받는 사람: 내보내진 회원 */
+	GUILD_KICKED,
+	/** 길드장이 역할을 바꿈. 받는 사람: 그 회원 */
+	GUILD_ROLE_CHANGED,
+	/** 길드장을 넘기거나 잇게 됨. 받는 사람: 새 길드장 */
+	GUILD_OWNER_CHANGED,
+	/** 길드장이 해산함. 받는 사람: 길드장을 뺀 길드원과 대기 신청자 */
+	GUILD_DISBANDED,
 	/** 1:1 문의에 처음 답변했다 (specs/017-customer-center FR-012) */
 	INQUIRY_ANSWERED
 }
