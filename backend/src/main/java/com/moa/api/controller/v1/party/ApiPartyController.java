@@ -112,7 +112,7 @@ public class ApiPartyController {
 		return ResponseEntity.ok(PartyDetailResponse.from(partyApplication.reopen(user.userId(), id)));
 	}
 
-	@Operation(summary = "초대 코드 새로 만들기", description = "방장만(A101). 이전 코드와 링크는 더 쓰지 못한다")
+	@Operation(summary = "초대 링크 새로 만들기", description = "방장만(A101). 이전 링크는 더 쓰지 못한다")
 	@PostMapping("/{id}/invite-code")
 	public ResponseEntity<PartyInviteResponse> regenerateInviteCode(@CurrentUser AuthPrincipal user,
 		@PathVariable Long id) {

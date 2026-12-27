@@ -92,6 +92,7 @@ public enum ErrorCode {
 	PARTY_JOIN_POLICY_MISMATCH("B112", HttpStatus.CONFLICT, "이 참가 방식으로는 들어올 수 없습니다."),
 	PARTY_KICK_SELF("B113", HttpStatus.CONFLICT, "자기 자신을 내보낼 수 없습니다."),
 	PARTY_ALREADY_INVITED("B114", HttpStatus.CONFLICT, "이미 이 파티의 멤버이거나 초대를 받은 회원입니다."),
+	PARTY_REINVITE_TOO_SOON("B115", HttpStatus.CONFLICT, "지금은 이 회원을 초대할 수 없습니다."),
 	// 길드 (specs/024-guild contracts/guild-api.md "오류 코드")
 	GUILD_NAME_IN_USE("B601", HttpStatus.CONFLICT, "이미 쓰는 길드 이름입니다."),
 	GUILD_FULL("B602", HttpStatus.CONFLICT, "길드 정원이 찼습니다."),

@@ -56,7 +56,7 @@ final class PartyPayloads {
 	}
 
 	/**
-	 * PartyDetail의 파티 정보 부분 (PARTY_UPDATED). 파티 주소는 멤버만 구독하므로 초대 코드도 싣는다 (US4-AC1)
+	 * PartyDetail의 파티 정보 부분 (PARTY_UPDATED). 초대 링크는 방장만 보는 값이라 멤버 모두가 받는 이 주소에 싣지 않는다 (US4-AC1)
 	 */
 	static Map<String, Object> partyUpdated(PartyView view) {
 		PartyDto party = view.party();
@@ -84,10 +84,6 @@ final class PartyPayloads {
 				return open;
 			})
 			.toList());
-		Map<String, Object> invite = new LinkedHashMap<>();
-		invite.put("code", party.inviteCode());
-		invite.put("url", party.inviteUrl());
-		payload.put("invite", invite);
 		return payload;
 	}
 

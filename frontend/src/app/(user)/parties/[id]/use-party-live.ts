@@ -14,7 +14,8 @@ export const RECRUIT_PATH = "/recruit"
 
 // 파티 화면의 실시간 반영 (T025, contracts/party-realtime.md "이벤트")
 //   멤버일 때만 /topic/parties/{id}를 구독한다. 아니면 null (막힌 구독이 알림과 함께 쓰는 연결을 끊을 수 있다, research.md R3)
-//   MESSAGE: 채팅 끝에 붙인다 / MEMBERS_CHANGED·PARTY_UPDATED: 파티 캐시를 고친다 (PARTY_UPDATED에는 초대 코드도 온다)
+//   MESSAGE: 채팅 끝에 붙인다 / MEMBERS_CHANGED·PARTY_UPDATED: 파티 캐시를 고친다
+//   초대 링크는 방장만 받는다(이벤트에는 없다). 내가 방장이 되면 파티를 다시 읽어 링크를 받고, 방장이 아니게 되면 링크를 지운다
 //   PARTY_DISSOLVED, 개인 KICKED: 알리고 모집 페이지로 보낸다. 해산은 방장이 한 일이라 방장 화면에는 알리지 않는다(방장 동작이 옮겨 보낸다)
 //   개인 JOIN_REQUESTS_CHANGED: 방장의 신청 목록을 다시 읽는다
 //   신청 대기 중이면 개인 알림(승인·거절, 007 /user/queue/notifications)이 올 때 파티 화면을 다시 읽는다
@@ -46,6 +47,11 @@ export function usePartyLive(id: number, party: PartyDetail | undefined) {
           void queryClient.invalidateQueries({ queryKey: partyDetailKey(id), exact: true })
           return
         }
+        const nowHost = myId != null && payload.hostUserId === myId
+        if (nowHost && relation !== "HOST") {
+          void queryClient.invalidateQueries({ queryKey: partyDetailKey(id), exact: true })
+          return
+        }
         queryClient.setQueryData<PartyDetail>(partyDetailKey(id), (old) =>
           old
             ? {
@@ -59,7 +65,8 @@ export function usePartyLive(id: number, party: PartyDetail | undefined) {
                   .filter((p) => p.filled < p.slots)
                   .map((p) => ({ positionCode: p.positionCode, remaining: p.slots - p.filled })),
                 host: payload.members.find((m) => m.userId === payload.hostUserId) ?? old.host,
-                me: { ...old.me, relation: payload.hostUserId === myId ? "HOST" : "MEMBER" },
+                me: { ...old.me, relation: nowHost ? "HOST" : "MEMBER" },
+                invite: nowHost ? old.invite : null,
               }
             : old,
         )

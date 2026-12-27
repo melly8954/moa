@@ -14,34 +14,26 @@ export function inviteUrlOf(invite: PartyInvite): string {
   return typeof window === "undefined" ? path : `${window.location.origin}${path}`
 }
 
-// 초대 코드·링크 복사 (specs/008-party US4). 만들기 창(비공개)과 파티 화면이 함께 쓴다
+// 초대 링크 복사 (specs/008-party US4). 방장만 본다. 만들기 창(비공개)과 파티 화면이 함께 쓴다
+// 링크 끝의 코드는 따로 보이지 않는다: 링크와 같은 값이라 하는 일이 겹친다 (spec.md Session 2026-12-27)
 export function InviteLinkCopy({ invite }: { invite: PartyInvite }) {
   const t = useTranslations("party.invite")
   const url = inviteUrlOf(invite)
-  const copy = async (value: string) => {
+  const copy = async () => {
     try {
-      await navigator.clipboard.writeText(value)
+      await navigator.clipboard.writeText(url)
       toast.success(t("copied"))
     } catch {
       toast.error(t("copyFailed"))
     }
   }
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-2">
-        <Input readOnly value={url} aria-label={t("link")} className="min-w-0" />
-        <Button variant="outline" onClick={() => void copy(url)}>
-          <Copy />
-          {t("copyLink")}
-        </Button>
-      </div>
-      <div className="flex items-center gap-2">
-        <Input readOnly value={invite.code} aria-label={t("code")} className="min-w-0 font-mono" />
-        <Button variant="outline" onClick={() => void copy(invite.code)}>
-          <Copy />
-          {t("copyCode")}
-        </Button>
-      </div>
+    <div className="flex items-center gap-2">
+      <Input readOnly value={url} aria-label={t("link")} className="min-w-0" />
+      <Button variant="outline" onClick={() => void copy()}>
+        <Copy />
+        {t("copyLink")}
+      </Button>
     </div>
   )
 }

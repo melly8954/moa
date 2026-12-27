@@ -35,6 +35,7 @@ import com.moa.api.dto.party.PartyInviteSnapshot;
 import com.moa.api.dto.party.PartyInviteView;
 import com.moa.api.dto.party.PartyMemberDto;
 import com.moa.api.dto.party.PartyMessageDto;
+import com.moa.api.dto.party.PartyRelation;
 import com.moa.api.dto.party.PartySnapshot;
 import com.moa.api.dto.party.PartySummarySnapshot;
 import com.moa.api.dto.party.PartySummaryView;
@@ -373,12 +374,10 @@ public class PartyApplication {
 			.map(member -> member(member, names))
 			.toList();
 		Long hostId = snapshot.party().hostUserId();
-		boolean member = switch (snapshot.relation()) {
-			case MEMBER, HOST -> true;
-			default -> false;
-		};
+		// 초대 링크는 참가 방식을 건너뛰므로 방장만 본다 (US4-AC1, FR-007)
+		boolean inviteVisible = snapshot.relation() == PartyRelation.HOST;
 		return new PartyView(snapshot.party(), new MemberRef(hostId, names.get(hostId)), snapshot.positions(), members,
-			snapshot.relation(), snapshot.joinRequestId(), member);
+			snapshot.relation(), snapshot.joinRequestId(), inviteVisible);
 	}
 
 	private static PartySummaryView summaryView(PartySummarySnapshot summary, Map<Long, String> names) {

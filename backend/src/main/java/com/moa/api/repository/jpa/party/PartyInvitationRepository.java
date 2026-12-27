@@ -25,6 +25,10 @@ public interface PartyInvitationRepository extends JpaRepository<PartyInvitation
 	Optional<PartyInvitation> findByPartyIdAndInviteeUserIdAndStatus(Long partyId, Long inviteeUserId,
 		InvitationStatus status);
 
+	/** 이 파티의 초대를 그 시각 뒤에 그 상태로 끝냈는지 (거절 뒤 다시 초대 막기, US11-AC13) */
+	boolean existsByPartyIdAndInviteeUserIdAndStatusAndDecidedAtAfter(Long partyId, Long inviteeUserId,
+		InvitationStatus status, LocalDateTime since);
+
 	/**
 	 * 해산한 파티의 대기 초대를 끝낸다. 행은 남겨 수락하면 B107로 알린다 (US11-AC8). 해산은 이어서 파티 엔터티를 고치므로
 	 * 영속성 컨텍스트를 비우지 않는다
