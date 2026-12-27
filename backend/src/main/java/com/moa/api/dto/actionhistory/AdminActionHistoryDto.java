@@ -14,7 +14,7 @@ public record AdminActionHistoryDto(Long id, LocalDateTime createdAt, AdminActio
 	@Nullable String actorLoginId, @Nullable Long targetUserId, @Nullable String targetLoginId,
 	@Nullable String targetNickname,
 	@Nullable String targetNicknameTag, @Nullable String reason, AdminActionDetails details,
-	ForbiddenWordDetails forbiddenWord) {
+	ForbiddenWordDetails forbiddenWord, HistoryExportDetails historyExport) {
 
 	public static AdminActionHistoryDto from(AdminActionHistory history) {
 		return new AdminActionHistoryDto(history.getId(), history.getCreatedAt(), history.getActionType(),
@@ -26,7 +26,9 @@ public record AdminActionHistoryDto(Long id, LocalDateTime createdAt, AdminActio
 			new ForbiddenWordDetails(history.getForbiddenWord(), history.getForbiddenWordType(),
 				history.getForbiddenWordAction(), history.getPreviousForbiddenWord(),
 				history.getPreviousForbiddenWordType(), history.getPreviousForbiddenWordAction(),
-				history.getBulkCreatedCount(), history.getBulkSkippedCount()));
+				history.getBulkCreatedCount(), history.getBulkSkippedCount()),
+			new HistoryExportDetails(history.getExportHistory(), history.getExportFormat(),
+				history.getExportConditions(), history.getExportRowCount()));
 	}
 
 	@Override

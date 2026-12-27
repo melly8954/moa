@@ -7,9 +7,12 @@ import org.jspecify.annotations.Nullable;
 import com.moa.api.dto.actionhistory.AdminActionRecord;
 import com.moa.api.dto.actionhistory.AdminActionType;
 import com.moa.api.dto.actionhistory.ForbiddenWordDetails;
+import com.moa.api.dto.actionhistory.HistoryExportDetails;
 import com.moa.api.dto.actionhistory.RestoreLock;
 import com.moa.api.dto.forbiddenword.ForbiddenWordAction;
 import com.moa.api.dto.forbiddenword.ForbiddenWordType;
+import com.moa.api.dto.historyexport.ExportFormat;
+import com.moa.api.dto.historyexport.ExportHistory;
 import com.moa.api.dto.user.AccountSnapshot;
 import com.moa.api.dto.user.SuspensionPeriod;
 import com.moa.api.dto.user.SuspensionType;
@@ -122,6 +125,22 @@ public class AdminActionHistory extends BaseTimeEntity {
 	@Column(name = "bulk_skipped_count")
 	private @Nullable Integer bulkSkippedCount;
 
+	// moa 026: 이력 내려받기의 세부 (specs/026-history-export data-model). 다른 작업이면 모두 null
+	@Enumerated(EnumType.STRING)
+	@Column(name = "export_history", length = 20)
+	private @Nullable ExportHistory exportHistory;
+
+	@Enumerated(EnumType.STRING)
+	@Column(name = "export_format", length = 10)
+	private @Nullable ExportFormat exportFormat;
+
+	/** 검색 조건 JSON 글. 계정 파기 때 조건 속 같은 아이디는 바꿔 둔다 (023 FR-013) */
+	@Column(name = "export_conditions", length = 1000)
+	private @Nullable String exportConditions;
+
+	@Column(name = "export_row_count")
+	private @Nullable Integer exportRowCount;
+
 	/** 작업 종류별 칸 규칙은 {@link AdminActionRecord}의 생성 메서드가 지킨다 */
 	public AdminActionHistory(AdminActionRecord record) {
 		this.actionType = record.type();
@@ -150,5 +169,10 @@ public class AdminActionHistory extends BaseTimeEntity {
 		this.previousForbiddenWordAction = word.previousAction();
 		this.bulkCreatedCount = word.bulkCreatedCount();
 		this.bulkSkippedCount = word.bulkSkippedCount();
+		HistoryExportDetails export = record.historyExport();
+		this.exportHistory = export.history();
+		this.exportFormat = export.format();
+		this.exportConditions = export.conditions();
+		this.exportRowCount = export.rowCount();
 	}
 }

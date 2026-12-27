@@ -29,5 +29,7 @@ public enum AdminActionType {
 	/** 금칙어 삭제. 대상 계정 없음 (025 FR-014) */
 	FORBIDDEN_WORD_DELETE,
 	/** 금칙어 일괄 등록. 대상 계정 없음 (025 FR-014) */
-	FORBIDDEN_WORD_BULK_CREATE
+	FORBIDDEN_WORD_BULK_CREATE,
+	/** 이력 내려받기 (엑셀·PDF). 대상 계정 없음 (specs/026-history-export FR-009, 2026-12-27) */
+	HISTORY_EXPORT
 }

@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 
 import org.springframework.stereotype.Component;
 
+import com.moa.api.dto.historyexport.ExportConditions;
 import com.moa.api.entity.actionhistory.AdminActionHistory;
 import com.moa.api.repository.jpa.actionhistory.AdminActionHistoryRepository;
 
@@ -32,5 +33,19 @@ public class AdminActionHistoryWriter {
 	public int eraseAccount(Long userId, LocalDateTime now) {
 		return adminActionHistoryRepository.eraseTarget(userId, now)
 			+ adminActionHistoryRepository.eraseActor(userId, now);
+	}
+
+	/**
+	 * moa 026: 위에 더해, 이력 내려받기 기록의 검색 조건에 든 그 계정의 아이디를 "(파기된 계정)"으로 바꾼다
+	 * (023 FR-013, specs/026-history-export research R10). 계정 번호 조건은 남긴다.
+	 *
+	 * @return 값을 지우거나 바꾼 행 수 (한 행의 여러 칸이 바뀌면 칸마다 센다)
+	 */
+	public int eraseAccount(Long userId, String loginId, LocalDateTime now) {
+		String replacement = ExportConditions.PURGED_LOGIN_ID;
+		return eraseAccount(userId, now)
+			+ adminActionHistoryRepository.eraseExportActorLoginId(loginId, replacement, now)
+			+ adminActionHistoryRepository.eraseExportTargetLoginId(loginId, replacement, now)
+			+ adminActionHistoryRepository.eraseExportLoginId(loginId, replacement, now);
 	}
 }
