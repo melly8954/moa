@@ -24,6 +24,7 @@ import { emailSignupApi, passwordResetApi } from "./email-auth"
 import { partyApi } from "./party"
 // moa 024: 길드
 import { guildApi } from "./guild"
+import { shortformApi } from "./shortform"
 import { memberApi } from "./member"
 import { socialAccountsApi } from "./social-accounts"
 import { suspensionApi } from "./suspension"
@@ -72,6 +73,7 @@ export const api = {
     withdrawal: withdrawalApi,
     party: partyApi,
     guild: guildApi,
+    shortform: shortformApi,
     // 회원 찾기 (008 FR-033, 파티·길드 초대)
     member: memberApi,
     faq: faqApi,
