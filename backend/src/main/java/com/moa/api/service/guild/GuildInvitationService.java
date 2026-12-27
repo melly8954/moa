@@ -1,5 +1,6 @@
 package com.moa.api.service.guild;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -23,6 +24,9 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class GuildInvitationService {
 
+	/** 받은 회원이 거절하면 이 시간 동안 같은 길드가 다시 초대하지 못한다 (US4-AC9) */
+	private static final Duration REINVITE_AFTER_DECLINE = Duration.ofHours(24);
+
 	private final GuildReader guildReader;
 	private final GuildWriter guildWriter;
 	private final GuildLimits limits;
@@ -32,7 +36,8 @@ public class GuildInvitationService {
 	 * 내보내진 회원도 초대할 수 있다 (US4-AC6).
 	 *
 	 * @return 초대 ID와 알림에 쓸 길드 이름
-	 * @throws ServiceException 없는 길드 R001, 길드장·운영진이 아니면 A602, 이미 길드원이거나 대기 초대가 있으면 B610
+	 * @throws ServiceException 없는 길드 R001, 길드장·운영진이 아니면 A602, 이미 길드원이거나 대기 초대가 있으면 B610,
+	 *     24시간 안에 거절했으면 B618
 	 */
 	public Invited invite(Long guildId, Long inviterId, Long inviteeId) {
 		Guild guild = GuildRules.requireGuild(guildReader, guildId);
@@ -41,6 +46,9 @@ public class GuildInvitationService {
 			throw new ServiceException(ErrorCode.GUILD_ALREADY_INVITED);
 		}
 		LocalDateTime now = LocalDateTime.now();
+		if (guildReader.hasDeclinedInvitationSince(guildId, inviteeId, now.minus(REINVITE_AFTER_DECLINE))) {
+			throw new ServiceException(ErrorCode.GUILD_REINVITE_TOO_SOON);
+		}
 		GuildInvitation pending = guildReader.findPendingInvitation(guildId, inviteeId).orElse(null);
 		if (pending != null) {
 			if (pending.isUsable(now)) {

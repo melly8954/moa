@@ -31,7 +31,9 @@ public class ApiGuildInvitationController {
 
 	private final GuildInvitationApplication guildInvitationApplication;
 
-	@Operation(summary = "회원 초대", description = "길드장·운영진만(A602). 없거나 탈퇴했거나 관리자 계정이면 R001, 이미 길드원이거나 대기 초대가 있으면 B610")
+	@Operation(summary = "회원 초대",
+		description = "길드장·운영진만(A602). 없거나 탈퇴했거나 관리자 계정이면 R001, 이미 길드원이거나 대기 초대가 있으면 B610, "
+			+ "24시간 안에 거절당함 B618")
 	@PostMapping("/{id}/invitations")
 	public ResponseEntity<GuildInvitationCreatedResponse> invite(@CurrentUser AuthPrincipal user,
 		@PathVariable Long id, @Valid @RequestBody GuildInvitationCreateRequest request) {

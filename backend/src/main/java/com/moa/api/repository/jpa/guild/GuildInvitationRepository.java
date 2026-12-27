@@ -19,6 +19,10 @@ public interface GuildInvitationRepository extends JpaRepository<GuildInvitation
 
 	List<GuildInvitation> findByInviteeUserIdAndStatus(Long inviteeUserId, GuildInvitationStatus status);
 
+	/** 이 회원이 그 시각 뒤에 이 길드의 초대를 그 상태로 끝냈는지 (거절 뒤 재초대 막기, US4-AC9) */
+	boolean existsByGuildIdAndInviteeUserIdAndStatusAndDecidedAtAfter(Long guildId, Long inviteeUserId,
+		GuildInvitationStatus status, LocalDateTime since);
+
 	Optional<GuildInvitation> findByGuildIdAndInviteeUserIdAndStatus(Long guildId, Long inviteeUserId,
 		GuildInvitationStatus status);
 

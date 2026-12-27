@@ -172,6 +172,11 @@ public class PartyReader {
 		return messageRepository.findByPartyIdAndIdGreaterThanOrderByIdAsc(partyId, after, PageRequest.of(0, limit));
 	}
 
+	/** 이 회원이 그 시각 뒤에 이 파티에 보낸 메시지 수 (US9-AC10) */
+	public long countMessagesSentSince(Long partyId, Long senderUserId, LocalDateTime since) {
+		return messageRepository.countByPartyIdAndSenderUserIdAndCreatedAtAfter(partyId, senderUserId, since);
+	}
+
 	/** 탈퇴했는데 멤버 행이나 대기 신청이 남은 회원 (FR-031, research R15) */
 	public List<Long> findWithdrawnUserIdsWithLeftovers() {
 		return memberRepository.findWithdrawnUserIdsWithLeftovers();

@@ -1,5 +1,7 @@
 package com.moa.api.service.party;
 
+import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -21,6 +23,11 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class PartyMessageService {
+
+	/** 도배 막기: 한 회원은 한 파티에 이 시간 동안 */
+	static final Duration CHAT_WINDOW = Duration.ofSeconds(5);
+	/** 이만큼까지 보낸다 (US9-AC10, FR-017) */
+	static final int CHAT_MAX_IN_WINDOW = 5;
 
 	private final PartyReader partyReader;
 	private final PartyWriter partyWriter;
@@ -52,10 +59,14 @@ public class PartyMessageService {
 	/**
 	 * 메시지를 보낸다 (US9-AC1). 글자 수는 요청 검증이 본다 (US9-AC5).
 	 *
-	 * @throws ServiceException 해산했거나 없는 파티 R001, 멤버가 아니면 A102
+	 * @throws ServiceException 해산했거나 없는 파티 R001, 멤버가 아니면 A102, 5초에 5개를 넘으면 B116 (US9-AC10)
 	 */
 	public PartyMessageDto send(Long partyId, Long userId, String content) {
 		requireMember(partyId, userId);
+		LocalDateTime since = LocalDateTime.now().minus(CHAT_WINDOW);
+		if (partyReader.countMessagesSentSince(partyId, userId, since) >= CHAT_MAX_IN_WINDOW) {
+			throw new ServiceException(ErrorCode.PARTY_CHAT_TOO_FAST);
+		}
 		return PartyMessageDto.from(partyWriter.saveMessage(PartyMessage.chat(partyId, userId, content)));
 	}
 

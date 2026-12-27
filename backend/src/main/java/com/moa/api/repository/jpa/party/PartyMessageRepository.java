@@ -1,5 +1,6 @@
 package com.moa.api.repository.jpa.party;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.data.domain.Pageable;
@@ -21,4 +22,7 @@ public interface PartyMessageRepository extends JpaRepository<PartyMessage, Long
 
 	/** after보다 뒤의 메시지들 (다시 연결된 뒤). 작은 id부터다 */
 	List<PartyMessage> findByPartyIdAndIdGreaterThanOrderByIdAsc(Long partyId, Long after, Pageable pageable);
+
+	/** 이 회원이 그 시각 뒤에 이 파티에 보낸 메시지 수 (도배 막기, US9-AC10) */
+	long countByPartyIdAndSenderUserIdAndCreatedAtAfter(Long partyId, Long senderUserId, LocalDateTime since);
 }
