@@ -156,8 +156,8 @@ class Backend {
       positions: party.positions,
       members: party.members,
       me: { relation },
-      // 멤버에게만 온다 (US4-AC1)
-      invite: relation === "NONE" ? null : { code: party.inviteCode, url: `/invite/${party.inviteCode}` },
+      // 방장에게만 온다 (US4-AC1)
+      invite: relation === "HOST" ? { code: party.inviteCode, url: `/invite/${party.inviteCode}` } : null,
     }
   }
 
@@ -517,17 +517,17 @@ test("US1-AC2·US4-AC1·US4-AC2 비공개 파티를 만들면 초대 링크가 �
   await create.getByRole("radio", { name: "비공개" }).click()
   await create.getByRole("button", { name: "만들기" }).click()
 
-  // 만든 뒤 초대 링크와 코드를 먼저 보인다 (US1-AC2)
+  // 만든 뒤 초대 링크를 먼저 보인다. 코드는 따로 보이지 않는다 (US1-AC2)
   const created = dialog(page, "비공개 파티를 만들었어요")
   await expect(created).toBeVisible()
   const link = await created.getByLabel("초대 링크").inputValue()
   expect(link).toMatch(/\/invite\/INV00001$/)
-  await expect(created.getByLabel("초대 코드")).toHaveValue("INV00001")
+  await expect(created.getByLabel("초대 코드")).toHaveCount(0)
   await expectNoSeriousA11yViolations(page)
   await created.getByRole("button", { name: "파티 화면으로" }).click()
   await expect(page).toHaveURL(/\/parties\/1$/)
-  // 멤버의 파티 화면에도 초대가 보인다 (US4-AC1)
-  await expect(page.getByRole("region", { name: "초대" }).getByLabel("초대 코드")).toHaveValue("INV00001")
+  // 방장의 파티 화면에도 초대 링크가 보인다 (US4-AC1)
+  await expect(page.getByRole("region", { name: "초대" }).getByLabel("초대 링크")).toHaveValue(/\/invite\/INV00001$/)
 
   // 다른 회원이 링크를 열어 들어온다 (US4-AC2)
   const guestContext = await browser.newContext({ baseURL, viewport })
@@ -543,6 +543,8 @@ test("US1-AC2·US4-AC1·US4-AC2 비공개 파티를 만들면 초대 링크가 �
   await expect(guest).toHaveURL(/\/parties\/1$/)
   await expect(guest.getByRole("heading", { level: 1, name: "친구끼리 스쿼드" })).toBeVisible()
   await expect(guest.getByRole("region", { name: "채팅", exact: true })).toBeVisible()
+  // 비공개 파티의 방장이 아닌 멤버에게는 초대 링크도 회원 초대도 없다 (US4-AC1, US11-AC11)
+  await expect(guest.getByRole("region", { name: "초대" })).toHaveCount(0)
   await expect(guest.getByRole("region", { name: "멤버" }).getByRole("listitem")).toHaveText([/방장모아/, /회원모아/])
   await expect(page.getByRole("region", { name: "멤버" }).getByRole("listitem")).toHaveText([/방장모아/, /회원모아/])
   await expectNoSeriousA11yViolations(guest)

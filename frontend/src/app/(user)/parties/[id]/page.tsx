@@ -38,6 +38,7 @@ function PartyView({ party }: { party: PartyDetail }) {
   const t = useTranslations("party.detail")
   const member = isMember(party)
   const host = party.me.relation === "HOST"
+  const canInvite = host || (member && party.joinPolicy === "OPEN")
 
   return (
     <>
@@ -59,12 +60,13 @@ function PartyView({ party }: { party: PartyDetail }) {
         <div className="flex min-w-0 flex-col gap-6">
           <MemberList party={party} action={host ? (m) => <KickButton party={party} member={m} /> : undefined} />
           {host && party.joinPolicy === "APPROVAL" && <JoinRequests party={party} />}
-          {member && party.invite && (
+          {/* 참가 방식을 건너뛰는 초대(링크, 승인·비공개 파티의 회원 초대)는 방장만 한다 (FR-007, FR-032) */}
+          {canInvite && (
             <section aria-labelledby="party-invite" className="flex flex-col gap-2">
               <h2 id="party-invite" className="font-medium">
                 {t("invite")}
               </h2>
-              <InviteLinkCopy invite={party.invite} />
+              {host && party.invite && <InviteLinkCopy invite={party.invite} />}
               <div>
                 <InviteMemberButton party={party} />
               </div>

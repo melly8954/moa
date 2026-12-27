@@ -14,7 +14,6 @@ import { PartyRow, PartyRowHeader } from "@/components/party/party-card"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader } from "@/components/ui/empty"
 import { Field, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
 import { signInPath } from "@/lib/next-path"
 import { modeGroupOf } from "@/lib/schemas/party"
 import { useAuthStore } from "@/stores/auth"
@@ -33,7 +32,6 @@ export default function RecruitPage() {
   const signedIn = useAuthStore((s) => s.status === "signedIn")
   const [gameCode, setGameCode] = useState("")
   const [modeCode, setModeCode] = useState("")
-  const [inviteCode, setInviteCode] = useState("")
   const [creating, setCreating] = useState(false)
 
   const parties = useInfiniteQuery({
@@ -74,36 +72,11 @@ export default function RecruitPage() {
     </Button>
   )
 
-  const submitInvite = (e: React.FormEvent) => {
-    e.preventDefault()
-    const code = inviteCode.trim().toUpperCase()
-    if (code) router.push(`/invite/${encodeURIComponent(code)}`)
-  }
-
   return (
     <div className="flex flex-col gap-(--page-gap)">
       <PageHeader title={t("title")} description={t("description")} actions={createButton} />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start">
-        <form onSubmit={submitInvite} className="flex items-end gap-2">
-          <Field>
-            <FieldLabel htmlFor="recruit-invite-code">{t("inviteCode")}</FieldLabel>
-            <Input
-              id="recruit-invite-code"
-              value={inviteCode}
-              onChange={(e) => setInviteCode(e.target.value)}
-              placeholder={t("inviteCodePlaceholder")}
-              autoComplete="off"
-              autoCapitalize="characters"
-              spellCheck={false}
-              maxLength={20}
-              className="font-mono placeholder:font-sans"
-            />
-          </Field>
-          <Button type="submit" variant="outline" className="h-10" disabled={!inviteCode.trim()}>
-            {t("enterInvite")}
-          </Button>
-        </form>
         <Field className="w-auto">
           <FieldLabel id="recruit-game-label" htmlFor="recruit-game">
             {t("game")}

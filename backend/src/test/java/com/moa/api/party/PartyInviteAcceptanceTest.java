@@ -53,17 +53,16 @@ class PartyInviteAcceptanceTest extends AcceptanceTest {
 	}
 
 	@Test
-	@DisplayName("US4-AC1 멤버가 파티를 열면 초대 코드(8자)와 초대 링크(/invite/{code})가 보인다")
-	void memberSeesInvite() {
+	@DisplayName("US4-AC1 방장이 파티를 열면 초대 링크(/invite/{8자})가 보이고, 방장이 아닌 멤버에게는 보이지 않는다")
+	void onlyHostSeesInvite() {
 		long partyId = create(host, "OPEN", 4);
 		assertThat(join(guest, partyId)).hasStatus(200);
 
-		for (String viewer : new String[] {host, guest}) {
-			String body = body(get(viewer, PARTIES + "/" + partyId));
-			String code = JsonPath.read(body, "$.invite.code");
-			assertThat(code).hasSize(8).matches("[A-HJ-NP-Z2-9]{8}");
-			assertThat((String)JsonPath.read(body, "$.invite.url")).isEqualTo("/invite/" + code);
-		}
+		String body = body(get(host, PARTIES + "/" + partyId));
+		String code = JsonPath.read(body, "$.invite.code");
+		assertThat(code).hasSize(8).matches("[A-HJ-NP-Z2-9]{8}");
+		assertThat((String)JsonPath.read(body, "$.invite.url")).isEqualTo("/invite/" + code);
+		assertThat(get(guest, PARTIES + "/" + partyId)).bodyJson().extractingPath("$.invite").isNull();
 	}
 
 	@Test
@@ -81,8 +80,8 @@ class PartyInviteAcceptanceTest extends AcceptanceTest {
 	}
 
 	@Test
-	@DisplayName("US4-AC3 초대 코드를 입력해 들어오면 곧바로 멤버가 된다. 코드는 대소문자를 가리지 않는다")
-	void byCode() {
+	@DisplayName("US4-AC3 자리가 남은 공개 파티의 초대 링크로 들어오면 곧바로 멤버가 된다. 링크 끝 값은 대소문자를 가리지 않는다")
+	void openByLink() {
 		long partyId = create(host, "OPEN", 3);
 
 		MvcTestResult result = joinByInvite(guest, inviteCode(host, partyId).toLowerCase());

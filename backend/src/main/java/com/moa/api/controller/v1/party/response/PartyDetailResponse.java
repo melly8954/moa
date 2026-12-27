@@ -33,7 +33,7 @@ public record PartyDetailResponse(
 	@Schema(description = "포지션 자리와 차지한 수") List<PartyPositionResponse> positions,
 	@Schema(description = "멤버. 들어온 순서") List<PartyMemberResponse> members,
 	@Schema(description = "보는 회원과의 관계") PartyMeResponse me,
-	@Schema(description = "초대 코드와 링크. 멤버에게만 있다") PartyInviteResponse invite) {
+	@Schema(description = "초대 링크. 방장에게만 있다") PartyInviteResponse invite) {
 
 	public static PartyDetailResponse from(PartyView view) {
 		PartyDto party = view.party();

@@ -1108,8 +1108,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * 초대 코드 새로 만들기
-         * @description 방장만(A101). 이전 코드와 링크는 더 쓰지 못한다
+         * 초대 링크 새로 만들기
+         * @description 방장만(A101). 이전 링크는 더 쓰지 못한다
          */
         post: operations["regenerateInviteCode"];
         delete?: never;
@@ -1129,7 +1129,7 @@ export interface paths {
         put?: never;
         /**
          * 회원 초대
-         * @description 멤버만(A102). R001 해산·없는 회원·관리자 계정, B114 이미 멤버이거나 대기 초대가 있음, B104 참가 제한
+         * @description 방장, 공개 파티면 멤버도. A102 멤버 아님, A101 승인·비공개 파티의 방장 아닌 멤버, R001 해산·없는 회원·관리자 계정, B114 이미 멤버이거나 대기 초대가 있음, B104 참가 제한, B115 24시간 안에 거절당함
          */
         post: operations["invite"];
         delete?: never;
@@ -1168,7 +1168,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * 초대 코드로 입장
+         * 초대 링크로 입장
          * @description 참가 방식과 상관없이 바로 멤버가 된다. B107 유효하지 않은 초대, 그 밖의 오류는 참가와 같다
          */
         post: operations["joinByInvite"];
@@ -1209,7 +1209,7 @@ export interface paths {
         put?: never;
         /**
          * 받은 초대 수락
-         * @description 참가 방식과 상관없이 바로 멤버가 된다. R001 없거나 남의 초대, B107 끝났거나 만료·해산, 그 밖의 오류는 초대 코드 입장과 같다
+         * @description 참가 방식과 상관없이 바로 멤버가 된다. R001 없거나 남의 초대, B107 끝났거나 만료·해산이거나 방장 아닌 멤버의 초대인데 파티가 공개가 아님, 그 밖의 오류는 초대 링크 입장과 같다
          */
         post: operations["accept"];
         delete?: never;
@@ -2582,7 +2582,7 @@ export interface paths {
         };
         /**
          * 초대 미리보기
-         * @description 로그인 없이 연다. 없는 코드, 바뀐 코드, 해산한 파티면 B107
+         * @description 로그인 없이 연다. 없는 링크, 바뀐 링크, 해산한 파티면 B107
          */
         get: operations["getInvite"];
         put?: never;
@@ -3845,10 +3845,10 @@ export interface components {
             members: components["schemas"]["PartyMemberResponse"][];
             /** @description 보는 회원과의 관계 */
             me: components["schemas"]["PartyMeResponse"];
-            /** @description 초대 코드와 링크. 멤버에게만 있다 */
+            /** @description 초대 링크. 방장에게만 있다 */
             invite: components["schemas"]["PartyInviteResponse"];
         };
-        /** @description 초대 코드와 링크 (specs/008-party US4-AC1). 멤버에게만 보인다 */
+        /** @description 초대 링크 (specs/008-party US4-AC1). 방장에게만 보인다 */
         PartyInviteResponse: {
             /**
              * @description 초대 코드 8자

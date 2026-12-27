@@ -402,12 +402,12 @@ description: "파티 (party) 작업 목록"
 
 **Independent Test**: 승인 파티에서 방장이 아닌 멤버로 열어 초대 링크와 "회원 초대"가 없는지 본다. 공개 파티로 바꾸면 "회원 초대"가 보인다. 자동 테스트는 T077
 
-- [ ] T072 [US4] 초대 링크를 방장에게만 싣는다: `PartyView.inviteVisible`을 방장일 때만 참으로, `PARTY_UPDATED`(`PartyPayloads.partyUpdated`)에서 `invite`를 뺀다
-- [ ] T073 [US11] `ErrorCode.PARTY_REINVITE_TOO_SOON`(B115)을 더한다
-- [ ] T074 [US11] `PartyInvitationService`: 방장이 아닌 멤버는 공개 파티에서만 초대한다(A101). 수락 때 초대한 회원이 지금 방장이 아니고 파티가 공개가 아니면 B107. 받은 회원이 24시간 안에 거절했으면 B115
-- [ ] T075 [US4] FE: 모집 페이지의 초대 코드 입력 칸을 없앤다. 초대 상자(`invite-link-copy.tsx`)는 링크만 보인다. 문구를 "초대 링크 새로 만들기"로 바꾼다. 내가 방장이 되면 파티를 다시 읽고(링크를 받으려고), 방장이 아니게 되면 링크를 지운다(`use-party-live.ts`)
-- [ ] T076 [US11] FE: "회원 초대" 단추는 방장이거나 공개 파티의 멤버에게만 보인다. 오류 문구 B115, `npm run gen:api`로 API 타입
-- [ ] T077 테스트: `PartyInviteAcceptanceTest` US4-AC1(방장만 보임)·US4-AC3(링크), `PartyMemberInviteAcceptanceTest` US11-AC1·US11-AC11~AC13, 프론트 단위 테스트(`party-live.test.ts`)와 e2e(`party.spec.ts`)의 초대 코드 부분. T057의 AC 수는 80이 된다
+- [x] T072 [US4] 초대 링크를 방장에게만 싣는다: `PartyView.inviteVisible`을 방장일 때만 참으로, `PARTY_UPDATED`(`PartyPayloads.partyUpdated`)에서 `invite`를 뺀다
+- [x] T073 [US11] `ErrorCode.PARTY_REINVITE_TOO_SOON`(B115)을 더한다
+- [x] T074 [US11] `PartyInvitationService`: 방장이 아닌 멤버는 공개 파티에서만 초대한다(A101). 수락 때 초대한 회원이 지금 방장이 아니고 파티가 공개가 아니면 B107. 받은 회원이 24시간 안에 거절했으면 B115
+- [x] T075 [US4] FE: 모집 페이지의 초대 코드 입력 칸을 없앤다. 초대 상자(`invite-link-copy.tsx`)는 링크만 보인다. 문구를 "초대 링크 새로 만들기"로 바꾼다. 내가 방장이 되면 파티를 다시 읽고(링크를 받으려고), 방장이 아니게 되면 링크를 지운다(`use-party-live.ts`)
+- [x] T076 [US11] FE: "회원 초대" 단추는 방장이거나 공개 파티의 멤버에게만 보인다. 오류 문구 B115, `npm run gen:api`로 API 타입
+- [x] T077 테스트: `PartyInviteAcceptanceTest` US4-AC1(방장만 보임)·US4-AC3(링크), `PartyMemberInviteAcceptanceTest` US11-AC1·US11-AC11~AC13, 프론트 단위 테스트(`party-live.test.ts`)와 e2e(`party.spec.ts`)의 초대 코드 부분. T057의 AC 수는 80이 된다
 
 ---
 

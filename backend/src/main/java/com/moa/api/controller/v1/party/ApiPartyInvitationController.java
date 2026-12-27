@@ -34,7 +34,8 @@ public class ApiPartyInvitationController {
 	private final PartyInvitationApplication partyInvitationApplication;
 
 	@Operation(summary = "회원 초대",
-		description = "멤버만(A102). R001 해산·없는 회원·관리자 계정, B114 이미 멤버이거나 대기 초대가 있음, B104 참가 제한")
+		description = "방장, 공개 파티면 멤버도. A102 멤버 아님, A101 승인·비공개 파티의 방장 아닌 멤버,"
+			+ " R001 해산·없는 회원·관리자 계정, B114 이미 멤버이거나 대기 초대가 있음, B104 참가 제한, B115 24시간 안에 거절당함")
 	@PostMapping("/{id}/invitations")
 	public ResponseEntity<PartyInvitationCreatedResponse> invite(@CurrentUser AuthPrincipal user, @PathVariable Long id,
 		@Valid @RequestBody PartyInvitationCreateRequest request) {
@@ -51,7 +52,8 @@ public class ApiPartyInvitationController {
 	}
 
 	@Operation(summary = "받은 초대 수락",
-		description = "참가 방식과 상관없이 바로 멤버가 된다. R001 없거나 남의 초대, B107 끝났거나 만료·해산, 그 밖의 오류는 초대 코드 입장과 같다")
+		description = "참가 방식과 상관없이 바로 멤버가 된다. R001 없거나 남의 초대,"
+			+ " B107 끝났거나 만료·해산이거나 방장 아닌 멤버의 초대인데 파티가 공개가 아님, 그 밖의 오류는 초대 링크 입장과 같다")
 	@PostMapping("/invitations/{invitationId}/accept")
 	public ResponseEntity<PartyDetailResponse> accept(@CurrentUser AuthPrincipal user,
 		@PathVariable Long invitationId, @Valid @RequestBody(required = false) PartyMemberCreateRequest request) {

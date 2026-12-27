@@ -45,7 +45,7 @@ public class ApiPartyMemberController {
 			partyApplication.join(user.userId(), id, body.positionCode(), body.tierCode())));
 	}
 
-	@Operation(summary = "초대 미리보기", description = "로그인 없이 연다. 없는 코드, 바뀐 코드, 해산한 파티면 B107")
+	@Operation(summary = "초대 미리보기", description = "로그인 없이 연다. 없는 링크, 바뀐 링크, 해산한 파티면 B107")
 	@PermitAll
 	@SecurityRequirements
 	@GetMapping("/invites/{code}")
@@ -55,7 +55,7 @@ public class ApiPartyMemberController {
 			partyApplication.getInvite(code, user == null ? null : user.userId())));
 	}
 
-	@Operation(summary = "초대 코드로 입장",
+	@Operation(summary = "초대 링크로 입장",
 		description = "참가 방식과 상관없이 바로 멤버가 된다. B107 유효하지 않은 초대, 그 밖의 오류는 참가와 같다")
 	@PostMapping("/invites/{code}/members")
 	public ResponseEntity<PartyDetailResponse> joinByInvite(@CurrentUser AuthPrincipal user,

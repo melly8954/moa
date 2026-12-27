@@ -8,7 +8,7 @@ import java.util.List;
  *
  * @param members 들어온 순서
  * @param joinRequestId 보는 회원의 대기 신청 ID (relation이 PENDING일 때만)
- * @param inviteVisible 초대 코드를 보일지 (멤버에게만, US4-AC1)
+ * @param inviteVisible 초대 링크를 보일지 (방장에게만, US4-AC1)
  */
 public record PartyView(PartyDto party, MemberRef host, List<PartyPositionDto> positions, List<Member> members,
 	PartyRelation relation, Long joinRequestId, boolean inviteVisible) {

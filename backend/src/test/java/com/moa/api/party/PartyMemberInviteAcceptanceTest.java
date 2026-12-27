@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.UnsupportedEncodingException;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -54,7 +55,7 @@ class PartyMemberInviteAcceptanceTest extends AcceptanceTest {
 	}
 
 	@Test
-	@DisplayName("US11-AC1 멤버가 회원 찾기로 찾은 회원을 초대하면 PARTY_INVITED 알림이 가고 받은 초대에 보인다")
+	@DisplayName("US11-AC1 방장이 회원 찾기로 찾은 회원을 초대하면 PARTY_INVITED 알림이 가고 받은 초대에 보인다")
 	void inviteNotifiesAndListsInvitation() {
 		long partyId = partyFixtures.approvalParty(HOST, 4);
 
@@ -216,6 +217,52 @@ class PartyMemberInviteAcceptanceTest extends AcceptanceTest {
 		assertThat(invitationStatus(invitation)).isEqualTo("PENDING");
 	}
 
+	@Test
+	@DisplayName("US11-AC11 승인·비공개 파티에서 방장이 아닌 멤버가 초대하면 403 A101이다. 방장은 초대한다")
+	void nonHostCannotInviteToRestrictedParty() {
+		long approval = partyFixtures.approvalParty(HOST, 4);
+		partyFixtures.addMember(approval, GUEST);
+		assertCode(invite(guest, approval, OTHER), 403, "A101");
+		assertThat(invite(host, approval, OTHER)).hasStatus(201);
+
+		// 회원은 파티 하나에만 속하므로 비공개 파티에는 다른 회원을 멤버로 넣는다
+		long secretMember = 13L;
+		partyFixtures.member(secretMember);
+		long secret = partyFixtures.privateParty(OTHER, 4);
+		partyFixtures.addMember(secret, secretMember);
+		assertCode(invite(bearer(secretMember, "USER"), secret, GUEST), 403, "A101");
+	}
+
+	@Test
+	@DisplayName("US11-AC12 공개 파티일 때 멤버가 보낸 초대는 파티가 승인으로 바뀌면 받은 초대에 없고 수락하면 404 B107이다")
+	void memberInvitationVoidWhenPartyStopsBeingOpen() {
+		long partyId = partyFixtures.openParty(HOST, 4);
+		partyFixtures.addMember(partyId, GUEST);
+		long invitation = invitationId(invite(guest, partyId, OTHER));
+
+		assertThat(put(host, PARTIES + "/" + partyId + "/join-policy", "{\"joinPolicy\":\"APPROVAL\"}")).hasStatus(200);
+
+		assertThat(get(other, PARTIES + "/me")).bodyJson().extractingPath("$.invitations").asArray().isEmpty();
+		assertCode(accept(other, invitation), 404, "B107");
+		assertThat(partyFixtures.memberCount(partyId)).isEqualTo(2);
+	}
+
+	@Test
+	@DisplayName("US11-AC13 거절한 지 24시간이 안 된 회원을 같은 파티가 다시 초대하면 409 B115이고, 문구에 거절했다는 말이 없다")
+	void reinviteAfterDeclineBlockedFor24Hours() {
+		long partyId = partyFixtures.privateParty(HOST, 4);
+		long invitation = invitationId(invite(host, partyId, GUEST));
+		assertThat(post(guest, PARTIES + "/invitations/" + invitation + "/decline", "")).hasStatus(204);
+
+		MvcTestResult again = invite(host, partyId, GUEST);
+		assertCode(again, 409, "B115");
+		assertThat(body(again)).doesNotContain("거절");
+
+		jdbcTemplate.update("update tb_party_invitation set decided_at = ? where id = ?",
+			LocalDateTime.now().minusHours(25), invitation);
+		assertThat(invite(host, partyId, GUEST)).hasStatus(201);
+	}
+
 	// ---------- 도우미 ----------
 
 	private MvcTestResult invite(String bearer, long partyId, long userId) {
@@ -242,6 +289,11 @@ class PartyMemberInviteAcceptanceTest extends AcceptanceTest {
 
 	private MvcTestResult post(String bearer, String uri, String json) {
 		return mvc.post().uri(uri).header(HttpHeaders.AUTHORIZATION, bearer).contentType(MediaType.APPLICATION_JSON)
+			.content(json).exchange();
+	}
+
+	private MvcTestResult put(String bearer, String uri, String json) {
+		return mvc.put().uri(uri).header(HttpHeaders.AUTHORIZATION, bearer).contentType(MediaType.APPLICATION_JSON)
 			.content(json).exchange();
 	}
 

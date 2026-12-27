@@ -192,6 +192,12 @@ public class PartyReader {
 		return invitationRepository.findByInviteeUserIdAndStatus(inviteeUserId, InvitationStatus.PENDING);
 	}
 
+	/** 이 회원이 그 시각 뒤에 이 파티의 초대를 거절했는지 (US11-AC13) */
+	public boolean hasDeclinedInvitationSince(Long partyId, Long inviteeUserId, LocalDateTime since) {
+		return invitationRepository.existsByPartyIdAndInviteeUserIdAndStatusAndDecidedAtAfter(partyId, inviteeUserId,
+			InvitationStatus.DECLINED, since);
+	}
+
 	/** 이 파티가 이 회원에게 보낸 대기 초대. 만료된 것도 돌려준다 */
 	public Optional<PartyInvitation> findPendingInvitation(Long partyId, Long inviteeUserId) {
 		return invitationRepository.findByPartyIdAndInviteeUserIdAndStatus(partyId, inviteeUserId,
