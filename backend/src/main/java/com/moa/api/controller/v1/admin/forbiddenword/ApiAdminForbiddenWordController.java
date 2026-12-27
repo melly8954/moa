@@ -34,6 +34,9 @@ import com.moa.common.security.CurrentUser;
 import com.moa.common.security.permission.RequirePermission;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -102,8 +105,11 @@ public class ApiAdminForbiddenWordController {
 	}
 
 	@Operation(summary = "금칙어 내려받기",
-		description = "조건에 맞는 키워드를 바꾼 시각 최신 순으로 한 줄에 하나씩 쓴 UTF-8 txt. 종류·처리 방식은 넣지 않는다")
-	@GetMapping(value = "/download", produces = "text/plain;charset=UTF-8")
+		description = "조건에 맞는 키워드를 바꾼 시각 최신 순으로 한 줄에 하나씩 쓴 UTF-8 txt. 종류·처리 방식은 넣지 않는다",
+		responses = @ApiResponse(responseCode = "200", description = "txt 파일",
+			content = @Content(mediaType = "text/plain;charset=UTF-8", schema = @Schema(type = "string"))))
+	// produces를 두지 않는다: 두면 권한 오류(A005)·V001의 JSON 응답을 만들지 못한다. Content-Type은 아래에서 정한다
+	@GetMapping("/download")
 	public ResponseEntity<String> download(@Valid @ModelAttribute ForbiddenWordSearchRequest search) {
 		StringBuilder body = new StringBuilder();
 		forbiddenWordAdminApplication.getKeywords(search.toFilter())

@@ -406,11 +406,14 @@ class ForbiddenWordAcceptanceTest extends AcceptanceTest {
 	}
 
 	@Test
-	@DisplayName("US5-AC7 금칙어 관리 권한이 없는 운영자에게는 메뉴가 안 보이고 API는 A005다")
+	// 2026-12-27: 스펙이 바뀌어 고침 (spec US5-AC7, 001 FR-002 흐리게 보임, 원칙 V)
+	@DisplayName("US5-AC7 금칙어 관리 권한이 없는 운영자에게는 메뉴가 흐리게 보이고(accessible=false) API는 403 A005다")
 	void operatorWithoutPermission() {
 		String operator = operator(OPERATOR_ID, "operator", "USER_MANAGE");
 
-		assertThat(get(operator, "/api/v1/menus/me")).bodyJson().extractingPath("$..name").asArray()
+		MvcTestResult menus = get(operator, "/api/v1/menus/me");
+		assertThat(menus).bodyJson().extractingPath("$..name").asArray().contains("금칙어 관리");
+		assertThat(menus).bodyJson().extractingPath("$..[?(@.accessible == true)].name").asArray()
 			.doesNotContain("금칙어 관리");
 		for (MvcTestResult result : List.of(get(operator, WORDS), get(operator, WORDS + "/download"),
 			post(operator, WORDS, "{\"keyword\":\"새욕설\",\"type\":\"PROFANITY\",\"action\":\"BLOCK\"}"),
