@@ -75,7 +75,8 @@ const CODES: Record<string, ReturnType<typeof code>[]> = {
 type Stomp = { send: (destination: string, body: unknown) => Promise<void> }
 
 async function mockStomp(page: Page): Promise<Stomp> {
-  const subscriptions = new Map<string, string>()
+  // 주소마다 구독 번호들. 실제 브로커처럼 한 주소를 여러 곳이 구독하면 모두에게 보낸다
+  const subscriptions = new Map<string, Set<string>>()
   let socket: { send: (message: string) => void } | undefined
   let messageId = 0
   await page.routeWebSocket("**/ws", (ws) => {
@@ -91,17 +92,27 @@ async function mockStomp(page: Page): Promise<Stomp> {
             .split("\n")
             .find((line) => line.startsWith(`${name}:`))
             ?.slice(name.length + 1) ?? ""
-        subscriptions.set(header("destination"), header("id"))
+        const ids = subscriptions.get(header("destination")) ?? new Set<string>()
+        subscriptions.set(header("destination"), ids.add(header("id")))
+      } else if (command === "UNSUBSCRIBE") {
+        const id =
+          frame
+            .split("\n")
+            .find((line) => line.startsWith("id:"))
+            ?.slice(3) ?? ""
+        for (const ids of subscriptions.values()) ids.delete(id)
       }
     })
   })
   return {
     send: async (destination, body) => {
-      await expect.poll(() => subscriptions.has(destination)).toBe(true)
-      messageId += 1
-      socket?.send(
-        `MESSAGE\ndestination:${destination}\nsubscription:${subscriptions.get(destination)}\nmessage-id:${messageId}\ncontent-type:application/json\n\n${JSON.stringify(body)}\0`,
-      )
+      await expect.poll(() => subscriptions.get(destination)?.size ?? 0).toBeGreaterThan(0)
+      for (const id of subscriptions.get(destination) ?? []) {
+        messageId += 1
+        socket?.send(
+          `MESSAGE\ndestination:${destination}\nsubscription:${id}\nmessage-id:${messageId}\ncontent-type:application/json\n\n${JSON.stringify(body)}\0`,
+        )
+      }
     },
   }
 }

@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test"
-import { beforeSignIn, signedIn, USER_MENU_NAMES } from "./support/api"
+import { beforeSignIn, signedIn, USER_MENUS } from "./support/api"
 import { keyboardMoveUp } from "./support/drag"
 import { expectNoHorizontalOverflow, expectNoSeriousA11yViolations } from "./support/layout"
 
@@ -185,8 +185,13 @@ async function signIn(page: Page, menus: unknown[]) {
 
 const menuLinks = (page: Page) => page.getByRole("navigation", { name: "메뉴" }).getByRole("link")
 // 사용자 셸 메뉴 띠의 고정 메뉴 (moa 020: 표지 moa와 프로필 줄은 목록 밖이다)
+//   첫 목록이 고정 메뉴다. 그 아래 내 파티·내 길드 칸의 줄 목록은 보지 않는다 (2026-12-27)
 const userMenuLinks = (page: Page) =>
-  page.getByRole("navigation", { name: "메뉴" }).filter({ visible: true }).getByRole("list").getByRole("link")
+  page.getByRole("navigation", { name: "메뉴" }).filter({ visible: true }).getByRole("list").first().getByRole("link")
+// moa 020: 주소가 /my-party·/my-guilds인 메뉴는 고정 메뉴가 아니라 칸 제목이다 (2026-12-27)
+const SPACE_PATHS = ["/my-party", "/my-guilds"]
+const USER_FIXED_MENU_NAMES = USER_MENUS.filter((m) => !SPACE_PATHS.includes(m.path)).map((m) => m.name)
+const USER_SPACE_MENU_NAMES = USER_MENUS.filter((m) => SPACE_PATHS.includes(m.path)).map((m) => m.name)
 // 사이드바 묶음 행 (눌러 펴고 접는다, FR-005)
 const menuGroup = (page: Page, name: string) =>
   page.getByRole("navigation", { name: "메뉴" }).getByRole("button", { name, exact: true })
@@ -308,7 +313,12 @@ test("US2-AC1 일반 회원 사이드바에는 관리 메뉴가 없다 @wide", a
   await page.route("**/api/v1/notices/new", (route) => route.fulfill({ json: { hasNew: false } }))
   await page.goto("/")
   // moa 020: 사용자 셸은 메뉴 띠다. 표지·프로필 줄을 빼고 고정 메뉴 목록만 본다 (specs/020-ui-foundation FR-006)
-  await expect(userMenuLinks(page)).toHaveText(USER_MENU_NAMES)
+  await expect(userMenuLinks(page)).toHaveText(USER_FIXED_MENU_NAMES)
+  for (const name of USER_SPACE_MENU_NAMES) {
+    await expect(
+      page.getByRole("navigation", { name: "메뉴" }).filter({ visible: true }).getByRole("link", { name }),
+    ).toBeVisible()
+  }
 })
 
 test("US2-AC4 일반 회원은 로그인하면 사용자 셸 첫 화면이 열리고 메뉴 띠에 사용자 메뉴가 있다 @wide", async ({
@@ -316,7 +326,12 @@ test("US2-AC4 일반 회원은 로그인하면 사용자 셸 첫 화면이 열�
 }) => {
   await signIn(page, [])
   await expect(page).toHaveURL(/\/$/)
-  await expect(userMenuLinks(page)).toHaveText(USER_MENU_NAMES)
+  await expect(userMenuLinks(page)).toHaveText(USER_FIXED_MENU_NAMES)
+  for (const name of USER_SPACE_MENU_NAMES) {
+    await expect(
+      page.getByRole("navigation", { name: "메뉴" }).filter({ visible: true }).getByRole("link", { name }),
+    ).toBeVisible()
+  }
 })
 
 // moa (specs/001-admin-menus FR-005·FR-006, research R27·R28, 2026-11-21): 셸은 계정 종류로 고른다
