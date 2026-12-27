@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/message-scroller"
 import { Textarea } from "@/components/ui/textarea"
 import { useErrorMessages } from "@/lib/error-messages"
+import { isForbiddenWordError } from "@/lib/forbidden-word"
 import { formatDateTime } from "@/lib/format"
 import { useMe } from "@/lib/me"
 import { useRealtimeConnected } from "@/providers/realtime-provider"
@@ -148,6 +149,8 @@ function ChatMessage({ message, mine }: { message: PartyMessage; mine: boolean }
 
 function ChatInput({ partyId }: { partyId: number }) {
   const t = useTranslations("party.chat")
+  // moa 025: 금칙어 안내 문구
+  const tWord = useTranslations("forbiddenWord")
   const queryClient = useQueryClient()
   const { describeError } = useErrorMessages()
   const [content, setContent] = useState("")
@@ -167,7 +170,14 @@ function ChatInput({ partyId }: { partyId: number }) {
       setContent("")
     } catch (e) {
       const apiError = toApiError(e)
-      setError(apiError.fieldErrors[0]?.message ? t("invalid") : describeError(apiError).message)
+      // moa 025 US1-AC3: 금칙어에 걸리면 금칙어 안내. 입력은 지우지 않는다
+      setError(
+        isForbiddenWordError(apiError.fieldErrors[0])
+          ? tWord("blocked")
+          : apiError.fieldErrors[0]?.message
+            ? t("invalid")
+            : describeError(apiError).message,
+      )
     } finally {
       setSending(false)
     }

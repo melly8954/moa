@@ -648,7 +648,11 @@
       "UNLOCK": "잠금 해제",
       "LOGIN_FAILURE_UNLOCK": "로그인 실패 잠금 풀기",
       "WITHDRAWAL_REQUEST": "탈퇴 신청",
-      "WITHDRAWAL_CANCEL": "탈퇴 취소"
+      "WITHDRAWAL_CANCEL": "탈퇴 취소",
+      "FORBIDDEN_WORD_CREATE": "금칙어 추가",
+      "FORBIDDEN_WORD_UPDATE": "금칙어 수정",
+      "FORBIDDEN_WORD_DELETE": "금칙어 삭제",
+      "FORBIDDEN_WORD_BULK_CREATE": "금칙어 일괄 등록"
     },
     "suspensionTypes": {
       "READ_ONLY": "읽기 전용",
@@ -669,7 +673,63 @@
     "detail": {
       "suspendUntil": "{suspension} · {endsAt}까지",
       "change": "{previous} → {next}",
-      "release": "푼 정지: {suspension}"
+      "release": "푼 정지: {suspension}",
+      "forbiddenWord": "{type} · {action}",
+      "forbiddenWordChange": "{previous} → {next}",
+      "bulkTarget": "{created}개 등록, {skipped}개 건너뜀"
+    }
+  },
+  "forbiddenWord": {
+    "blocked": "사용할 수 없는 말이 있어요",
+    "numberOnlyHint": "평범한 숫자 표현(나이·날짜·시간)도 걸릴 수 있어요",
+    "duplicate": "이미 있는 키워드예요",
+    "bulkResult": "{created}개 등록, {skipped}개 이미 있음",
+    "bulkLimit": "한 번에 500줄까지 등록할 수 있어요",
+    "types": {
+      "PROFANITY": "욕설",
+      "RESERVED": "예약어",
+      "EXCEPTION": "예외 단어"
+    },
+    "actions": {
+      "BLOCK": "막기",
+      "MASK": "가리기"
+    },
+    "admin": {
+      "title": "금칙어 관리",
+      "description": "회원이 쓰는 소개·파티·채팅·닉네임에서 거를 말을 정해요. 막기 욕설은 저장되지 않고, 가리기 욕설은 *로 가려 저장돼요. 예약어는 닉네임 전체가 같을 때만 막고, 예외 단어 안에서 걸린 욕설은 통과해요. 바꾼 내용은 30초 안에 모든 서버에 반영돼요.",
+      "keyword": "키워드",
+      "keywordPlaceholder": "키워드 글자",
+      "type": "종류",
+      "action": "처리 방식",
+      "updatedAt": "바꾼 시각",
+      "manage": "관리",
+      "create": "추가",
+      "bulk": "일괄 등록",
+      "download": "내려받기",
+      "edit": "수정",
+      "remove": "삭제",
+      "cancel": "취소",
+      "save": "저장",
+      "register": "등록",
+      "createTitle": "금칙어 추가",
+      "editTitle": "금칙어 수정",
+      "dialogDescription": "키워드와 종류, 처리 방식을 정해요. 띄어쓰기·특수문자·대소문자는 맞춰서 비교해요.",
+      "keywordHint": "30자까지. 띄어쓰기·특수문자를 끼운 글도 함께 걸려요.",
+      "keywordRequired": "키워드를 입력해 주세요.",
+      "keywordMax": "키워드는 30자까지예요.",
+      "reservedActionHint": "예약어는 막기만 써요.",
+      "bulkTitle": "금칙어 일괄 등록",
+      "bulkDescription": "한 줄에 키워드 하나씩 붙여 넣어요. 빈 줄은 세지 않고, 이미 있는 키워드는 건너뛰어요.",
+      "bulkText": "키워드",
+      "bulkHint": "한 줄에 하나, 500줄까지 ({count}줄)",
+      "bulkRequired": "등록할 키워드를 입력해 주세요.",
+      "created": "금칙어를 추가했어요.",
+      "modified": "금칙어를 저장했어요.",
+      "removed": "금칙어를 지웠어요.",
+      "removeTitle": "‘{keyword}’를 지울까요?",
+      "removeDescription": "지운 뒤에는 그 말을 쓸 수 있어요. 이미 가려 저장된 글은 그대로예요.",
+      "downloaded": "키워드 {count}개를 내려받았어요.",
+      "empty": "금칙어가 없어요."
     }
   },
   "menuAdmin": {
