@@ -154,10 +154,10 @@ describe("파티 화면 실시간 반영", () => {
     expect(cached()?.title).toBe("같이 해요")
   })
 
-  it("MEMBERS_CHANGED: 멤버·인원·상태·포지션·빈 포지션·방장을 고치고, 내가 방장이 되면 relation이 HOST다", () => {
+  it("MEMBERS_CHANGED: 멤버·인원·상태·포지션·빈 포지션·방장을 고친다", () => {
     mount()
     const payload: PartyMembersChanged = {
-      members: [member(2, "HOST"), member(3)],
+      members: [member(3, "HOST"), member(2)],
       positions: [
         { positionCode: "MID", slots: 1, filled: 1 },
         { positionCode: "TOP", slots: 2, filled: 1 },
@@ -165,21 +165,35 @@ describe("파티 화면 실시간 반영", () => {
       memberCount: 2,
       capacity: 3,
       status: "CLOSED",
-      hostUserId: 2,
+      hostUserId: 3,
     }
 
     channel(event("MEMBERS_CHANGED", payload))
 
     const party = cached()
-    expect(party?.members.map((m) => m.userId)).toEqual([2, 3])
+    expect(party?.members.map((m) => m.userId)).toEqual([3, 2])
     expect(party?.positions).toEqual(payload.positions)
     expect(party?.memberCount).toBe(2)
     expect(party?.status).toBe("CLOSED")
     expect(party?.openPositions).toEqual([{ positionCode: "TOP", remaining: 1 }])
-    expect(party?.host).toEqual(member(2, "HOST"))
-    expect(party?.me.relation).toBe("HOST")
-    // 멤버에게만 오는 초대는 그대로 남는다
-    expect(party?.invite?.code).toBe("ABCD1234")
+    expect(party?.host).toEqual(member(3, "HOST"))
+    expect(party?.me.relation).toBe("MEMBER")
+  })
+
+  it("MEMBERS_CHANGED: 내가 방장이 되면 초대 링크를 받으려고 파티를 다시 읽는다", () => {
+    mount(detail("MEMBER"))
+    const invalidate = vi.spyOn(h.queryClient, "invalidateQueries")
+    channel(
+      event<PartyMembersChanged>("MEMBERS_CHANGED", {
+        members: [member(2, "HOST")],
+        positions: [],
+        memberCount: 1,
+        capacity: 3,
+        status: "RECRUITING",
+        hostUserId: 2,
+      }),
+    )
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: partyDetailKey(ID), exact: true })
   })
 
   it("MEMBERS_CHANGED: 방장이 아니면 relation은 MEMBER다", () => {
@@ -197,6 +211,8 @@ describe("파티 화면 실시간 반영", () => {
     )
     expect(cached()?.me.relation).toBe("MEMBER")
     expect(cached()?.host.userId).toBe(2)
+    // 초대 링크는 방장만 본다 (US4-AC1)
+    expect(cached()?.invite).toBeNull()
   })
 
   it("MEMBERS_CHANGED: 멤버 목록에 내가 없으면 캐시를 고치지 않고 다시 읽게 한다", () => {
@@ -216,20 +232,19 @@ describe("파티 화면 실시간 반영", () => {
     expect(cached()?.members).toHaveLength(2)
   })
 
-  it("PARTY_UPDATED: 받은 칸(초대 코드 포함)을 덮어쓰고 me는 그대로 둔다", () => {
-    mount()
+  it("PARTY_UPDATED: 받은 칸을 덮어쓰고 me와 초대 링크(이벤트에 없음)는 그대로 둔다", () => {
+    mount(detail("HOST"))
     channel(
       event("PARTY_UPDATED", {
         title: "새 제목",
         capacity: 5,
-        invite: { code: "NEWCODE1", url: "/invite/NEWCODE1" },
         me: { relation: "NONE" },
       }),
     )
     expect(cached()?.title).toBe("새 제목")
     expect(cached()?.capacity).toBe(5)
-    expect(cached()?.invite?.code).toBe("NEWCODE1")
-    expect(cached()?.me.relation).toBe("MEMBER")
+    expect(cached()?.invite?.code).toBe("ABCD1234")
+    expect(cached()?.me.relation).toBe("HOST")
   })
 
   it("PARTY_DISSOLVED: 멤버는 알림을 보고 모집 페이지로 가며 파티 캐시를 지운다", () => {
