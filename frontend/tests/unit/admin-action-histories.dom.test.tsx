@@ -192,6 +192,80 @@ describe("관리자 작업 이력", () => {
     expect(within(adminCancel).queryByText("본인")).not.toBeInTheDocument()
   })
 
+  // moa 025 US7 (2026-12-27): 금칙어 작업은 대상 계정이 없어 대상 칸에 키워드(일괄 등록은 수)를 보인다
+  const word = (patch: Partial<NonNullable<AdminActionHistory["forbiddenWord"]>>) => ({
+    keyword: null,
+    type: "PROFANITY" as const,
+    action: null,
+    previousKeyword: null,
+    previousType: null,
+    previousAction: null,
+    bulkCreatedCount: null,
+    bulkSkippedCount: null,
+    ...patch,
+  })
+
+  it("025 US7-AC1 금칙어 추가·수정·삭제는 대상 칸에 키워드, 세부에 종류·처리 방식(수정은 바뀌기 전 → 바뀐 뒤)을 보인다", async () => {
+    adminActionHistory.getPage.mockResolvedValue(
+      page([
+        history(1, {
+          actionType: "FORBIDDEN_WORD_CREATE",
+          target: null,
+          forbiddenWord: word({ keyword: "새욕설", action: "BLOCK" }),
+        }),
+        history(2, {
+          actionType: "FORBIDDEN_WORD_UPDATE",
+          target: null,
+          forbiddenWord: word({
+            keyword: "고친말",
+            action: "MASK",
+            previousKeyword: "고칠말",
+            previousType: "PROFANITY",
+            previousAction: "BLOCK",
+          }),
+        }),
+        history(3, {
+          actionType: "FORBIDDEN_WORD_DELETE",
+          target: null,
+          forbiddenWord: word({ keyword: "시발점", type: "EXCEPTION" }),
+        }),
+      ]),
+    )
+    renderWithIntl(<AdminActionHistoriesPage />)
+
+    await screen.findByText("새욕설")
+    const table = screen.getByRole("table")
+    const created = within(table).getByText("금칙어 추가").closest("tr")!
+    expect(within(created).getByText("새욕설")).toBeInTheDocument()
+    expect(within(created).getByText("욕설 · 막기")).toBeInTheDocument()
+    expect(within(created).getByText("admin")).toBeInTheDocument()
+    const updated = within(table).getByText("금칙어 수정").closest("tr")!
+    expect(within(updated).getByText("고친말")).toBeInTheDocument()
+    expect(within(updated).getByText("고칠말 · 욕설 · 막기 → 고친말 · 욕설 · 가리기")).toBeInTheDocument()
+    const deleted = within(table).getByText("금칙어 삭제").closest("tr")!
+    expect(within(deleted).getByText("시발점")).toBeInTheDocument()
+    expect(within(deleted).getByText("예외 단어")).toBeInTheDocument()
+    expect(screen.queryByText("파기된 계정")).not.toBeInTheDocument()
+  })
+
+  it("025 US7-AC2 금칙어 일괄 등록은 대상 칸에 등록 수·건너뛴 수, 세부에 종류·처리 방식을 보인다", async () => {
+    adminActionHistory.getPage.mockResolvedValue(
+      page([
+        history(1, {
+          actionType: "FORBIDDEN_WORD_BULK_CREATE",
+          target: null,
+          forbiddenWord: word({ action: "MASK", bulkCreatedCount: 2, bulkSkippedCount: 0 }),
+        }),
+      ]),
+    )
+    renderWithIntl(<AdminActionHistoriesPage />)
+
+    await screen.findByText("2개 등록, 0개 건너뜀")
+    const row = within(screen.getByRole("table")).getByText("금칙어 일괄 등록").closest("tr")!
+    expect(within(row).getByText("2개 등록, 0개 건너뜀")).toBeInTheDocument()
+    expect(within(row).getByText("욕설 · 가리기")).toBeInTheDocument()
+  })
+
   it("US4-AC1 드로어 링크는 그 계정과 최근 1년으로 작업 이력을 열고, 목록은 대상 계정 칩을 보이며 지우면 조건이 빠진다", async () => {
     permissions.granted = new Set(["ADMIN_ACTION_HISTORY_READ"])
     const { unmount } = renderDrawer()

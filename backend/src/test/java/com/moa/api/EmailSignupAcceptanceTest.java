@@ -35,6 +35,7 @@ import com.moa.common.security.Role;
 import com.moa.support.AcceptanceTest;
 import com.moa.support.DatabaseCleaner;
 import com.moa.support.FakeOAuthProviderClient;
+import com.moa.support.ForbiddenWordSeed;
 import com.moa.support.TestUsers;
 
 import jakarta.servlet.http.Cookie;
@@ -69,6 +70,9 @@ class EmailSignupAcceptanceTest extends AcceptanceTest {
 	@Autowired
 	private DatabaseCleaner databaseCleaner;
 
+	@Autowired
+	private ForbiddenWordSeed forbiddenWordSeed;
+
 	// moa 019 US5: 소셜 회원을 만들 때 쓴다 (2026-12-04 연동)
 	@Autowired
 	private FakeOAuthProviderClient provider;
@@ -77,6 +81,7 @@ class EmailSignupAcceptanceTest extends AcceptanceTest {
 	void setUp() {
 		databaseCleaner.clean();
 		mailSender.clear();
+		forbiddenWordSeed.restore();
 		testUsers.create(1L, "system", null, Role.USER);
 	}
 

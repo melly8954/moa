@@ -13,7 +13,7 @@
 | `action_type` | `VARCHAR(30)` | N | `'작업 종류 (SUSPEND, SUSPENSION_CHANGE, SUSPENSION_RELEASE, ADMIN_DELETE, RESTORE, LOCK, UNLOCK, LOGIN_FAILURE_UNLOCK, WITHDRAWAL_REQUEST, WITHDRAWAL_CANCEL)'` (2026-12-27 `V24`·`V25`에서 COMMENT만 고침, 타입·NULL 그대로) |
 | `actor_user_id` | `BIGINT` | N | `'작업자 계정 ID'` |
 | `actor_login_id` | `VARCHAR(50)` | Y | `'작업 때 작업자 아이디 (NULL: 계정 파기로 지움)'` |
-| `target_user_id` | `BIGINT` | N | `'대상 계정 ID'` |
+| `target_user_id` | `BIGINT` | Y | `'대상 계정 ID (NULL: 대상 계정이 없는 작업, 금칙어 작업)'` (2026-12-27 `V29`에서 NULL 허용, `025-forbidden-words`) |
 | `target_login_id` | `VARCHAR(50)` | Y | `'작업 때 대상 아이디 (NULL: 계정 파기로 지움)'` |
 | `target_nickname` | `VARCHAR(50)` | Y | `'작업 때 대상 닉네임 (NULL: 프로필 없음 또는 계정 파기로 지움)'` |
 | `target_nickname_tag` | `CHAR(4)` | Y | `'작업 때 대상 닉네임 태그 (NULL: 프로필 없음 또는 계정 파기로 지움)'` |
@@ -45,6 +45,10 @@
 | `WITHDRAWAL_CANCEL` | - | - | - | 관리자면 `NONE`·`UNLOCKED`·`KEPT`, 회원 스스로면 - |
 
 `-`는 NULL이다. 이 규칙은 기록 Service 한 곳(작업 종류별 생성 메서드)에서 지킨다.
+
+### 2026-12-27 더함: 금칙어 작업 (`025-forbidden-words`)
+
+`V29`가 `action_type`에 `FORBIDDEN_WORD_CREATE`, `FORBIDDEN_WORD_UPDATE`, `FORBIDDEN_WORD_DELETE`, `FORBIDDEN_WORD_BULK_CREATE`를 더하고, `restore_lock` 뒤에 금칙어 칸 8개(`forbidden_word`, `forbidden_word_type`, `forbidden_word_action`, `previous_forbidden_word`, `previous_forbidden_word_type`, `previous_forbidden_word_action`, `bulk_created_count`, `bulk_skipped_count`)를 둔다. 금칙어 작업 행은 `target_*`·`reason`·정지·복구 칸이 모두 NULL이고, 위 표의 다른 작업 행은 금칙어 칸이 모두 NULL이다. 열 정의와 종류별로 채우는 칸은 [025 data-model.md](../025-forbidden-words/data-model.md)가 정본이다
 
 ### 인덱스
 

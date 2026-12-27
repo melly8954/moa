@@ -23,6 +23,7 @@ import com.moa.common.mail.AuthMail;
 import com.moa.common.mail.FakeAuthMailSender.OutboxMail;
 import com.moa.common.security.Role;
 import com.moa.support.FakeNaverOAuthProviderClient;
+import com.moa.support.ForbiddenWordSeed;
 
 import jakarta.servlet.http.Cookie;
 
@@ -52,8 +53,13 @@ class NaverLoginAcceptanceTest extends SuspensionAcceptanceSupport {
 	@Autowired
 	private FakeNaverOAuthProviderClient naver;
 
+	@Autowired
+	private ForbiddenWordSeed forbiddenWordSeed;
+
 	@BeforeEach
 	void enableNaver() {
+		// 금칙어 처음 목록 (025). DatabaseCleaner가 지우므로 되돌린다
+		forbiddenWordSeed.restore();
 		naver.setEnabled(true);
 		// 코드 연동 안내의 닉네임 태그 (US3-AC2). 기본 회원(kim_user)에 프로필을 둔다
 		jdbcTemplate.update("insert into tb_user_profile (user_id, nickname_key, nickname_tag, created_at, updated_at) "
