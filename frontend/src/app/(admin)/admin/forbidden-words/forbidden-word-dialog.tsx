@@ -25,7 +25,7 @@ import type { ForbiddenWord, ForbiddenWordAction, ForbiddenWordType } from "@/ty
 
 // 금칙어 추가·수정 창 (moa, specs/025-forbidden-words contracts/screens.md "추가·수정 창")
 //   예약어를 고르면 처리 방식은 막기로 고정·꺼짐, 예외 단어면 처리 방식 칸이 숨는다 (US5-AC6)
-//   409 B601이면 키워드 칸 아래 "이미 있는 키워드예요" (US5-AC5). 숫자만 있으면 안내만 하고 막지 않는다 (US5-AC8)
+//   409 B901이면 키워드 칸 아래 "이미 있는 키워드예요" (US5-AC5). 숫자만 있으면 안내만 하고 막지 않는다 (US5-AC8)
 export const TYPES: ForbiddenWordType[] = ["PROFANITY", "RESERVED", "EXCEPTION"]
 export const ACTIONS: ForbiddenWordAction[] = ["BLOCK", "MASK"]
 export const KEYWORD_MAX = 30
@@ -125,7 +125,7 @@ export function ForbiddenWordDialog({
     },
     onError: (error) => {
       const apiError = toApiError(error)
-      if (apiError.code === "B601") {
+      if (apiError.code === "B901") {
         setKeywordError(t("duplicate"))
         return
       }

@@ -51,7 +51,7 @@ public class ForbiddenWordService {
 	}
 
 	/**
-	 * @throws ServiceException 칸 오류 V001(keyword, action), 겹침 B601
+	 * @throws ServiceException 칸 오류 V001(keyword, action), 겹침 B901
 	 */
 	public ForbiddenWordDto create(@Nullable String rawKeyword, ForbiddenWordType type,
 		@Nullable ForbiddenWordAction action) {
@@ -68,7 +68,7 @@ public class ForbiddenWordService {
 	}
 
 	/**
-	 * @throws ServiceException 없으면 R001, 칸 오류 V001, 겹침 B601
+	 * @throws ServiceException 없으면 R001, 칸 오류 V001, 겹침 B901
 	 */
 	public ForbiddenWordUpdate update(Long id, @Nullable String rawKeyword, ForbiddenWordType type,
 		@Nullable ForbiddenWordAction action) {
@@ -102,7 +102,7 @@ public class ForbiddenWordService {
 	 * 여러 줄을 한 번에 등록한다 (FR-011). 줄마다 앞뒤 공백을 지우고 빈 줄은 세지 않는다.
 	 * 이미 있음·요청 안 겹침·맞춘 뒤 빈 줄·30자 넘는 줄은 건너뛴다.
 	 *
-	 * @throws ServiceException 줄이 없거나 500줄을 넘으면 V001(text), 처리 방식 규칙 V001(action), 동시에 같은 키워드가 들어오면 B601
+	 * @throws ServiceException 줄이 없거나 500줄을 넘으면 V001(text), 처리 방식 규칙 V001(action), 동시에 같은 키워드가 들어오면 B901
 	 */
 	public ForbiddenWordBulkResult bulkCreate(@Nullable String text, ForbiddenWordType type,
 		@Nullable ForbiddenWordAction action) {
