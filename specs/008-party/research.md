@@ -156,7 +156,7 @@ Technical Context의 미결은 실시간 통신 하나였다. 처음(2026-11-15)
 
 - **Decision** (2026-12-26)
   - 수락은 `PartyMemberService.admit(..., Via.INVITE)`를 그대로 쓴다. 초대 코드 입장과 확인 순서·락이 같아 정원·포지션 동시성(R6)을 다시 짜지 않는다. 멤버가 되면 신청 취소와 함께 그 회원의 PENDING 초대도 CANCELLED로 바꾼다
-  - 만료는 정리기 없이 `expires_at > now` 조건으로 거른다. 목록에서 빠지고 수락은 B107이다. 해산하면 신청과 함께 초대 행을 지운다(R12와 같은 이유)
+  - 만료는 정리기 없이 `expires_at > now` 조건으로 거른다. 목록에서 빠지고 수락은 B107이다. 해산하면 대기 초대를 CANCELLED로 바꿔 남긴다. 행을 지우면 수락이 B107 대신 R001이 되기 때문이다
   - 회원 찾기는 `api/controller/v1/user/ApiMemberSearchController`(`/api/v1/members/search`)다. 파티와 길드가 함께 쓰므로 파티 패키지에 두지 않는다. `tb_user_profile.nickname_key`(정규화 닉네임) 앞부분 일치로 찾고, `tb_user.role = 'USER'`이고 탈퇴하지 않은 회원만 싣는다
   - 받은 회원의 내 파티 화면은 007 알림(`/user/queue/notifications`)이 올 때 다시 읽는다. 초대 전용 실시간 이벤트는 두지 않는다
 - **Rationale**: 멤버가 되는 길을 하나 더 늘리지 않고 기존 길에 얹어, 파티 규칙(FR-008·FR-009·FR-013·FR-026)이 한 곳에 남는다

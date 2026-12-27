@@ -52,6 +52,18 @@ public class MemberActivityPolicy {
 	}
 
 	/**
+	 * 파티·길드 초대를 받을 수 있는 회원인지 본다 (specs/008-party FR-032, US11-AC9). 관리자 계정은 회원 찾기에 나오지 않으므로
+	 * 없는 회원과 같게 알린다.
+	 *
+	 * @throws ServiceException 없거나 탈퇴했거나 관리자 계정이면 R001
+	 */
+	public void requireInvitableMember(Long userId) {
+		if (isManagerAccount(userId)) {
+			throw new ServiceException(ErrorCode.NOT_FOUND);
+		}
+	}
+
+	/**
 	 * 회원 문의 API 앞에서 부른다 (specs/017-customer-center FR-011·research R4). 관리자 계정은 사용자 셸을 열 수 없어
 	 * 이 오류를 화면에서 볼 일이 없으므로 따로 코드를 두지 않고 A005로 막는다.
 	 *

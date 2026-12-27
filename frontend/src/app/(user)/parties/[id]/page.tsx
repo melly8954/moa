@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl"
 import type { PartyDetail } from "@/types/party"
 import { ChatPanel } from "./chat-panel"
 import { HostActions, KickButton } from "./host-actions"
+import { InviteMemberButton } from "./invite-member-button"
 import { JoinButton } from "./join-button"
 import { JoinRequests } from "./join-requests"
 import { LeaveButton } from "./leave-button"
@@ -18,7 +19,7 @@ import { usePartyLive } from "./use-party-live"
 
 // 파티 화면 (specs/008-party T020, spec.md 화면 "파티 화면"). 로그인 없이도 공개·승인 파티를 본다
 //   없는 파티·해산·비멤버의 비공개(R001)는 not-found로 보낸다
-//   보는 사람에 따라: 비멤버는 참가·신청, 멤버는 채팅·초대·나가기, 방장은 방장 동작·신청 목록·내보내기를 더 본다
+//   보는 사람에 따라: 비멤버는 참가·신청, 멤버는 채팅·초대(링크·회원 초대 US11)·나가기, 방장은 방장 동작·신청 목록·내보내기를 더 본다
 export default function PartyPage() {
   const id = Number(useParams<{ id: string }>().id)
   const party = useParty(id)
@@ -64,6 +65,9 @@ function PartyView({ party }: { party: PartyDetail }) {
                 {t("invite")}
               </h2>
               <InviteLinkCopy invite={party.invite} />
+              <div>
+                <InviteMemberButton party={party} />
+              </div>
             </section>
           )}
         </div>
