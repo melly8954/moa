@@ -26,6 +26,7 @@ import com.moa.common.security.Role;
 import com.moa.support.AcceptanceTest;
 import com.moa.support.DatabaseCleaner;
 import com.moa.support.FakeOAuthProviderClient;
+import com.moa.support.ForbiddenWordSeed;
 import com.moa.support.TestUsers;
 
 import jakarta.servlet.http.Cookie;
@@ -59,9 +60,14 @@ class SocialAccountConnectAcceptanceTest extends AcceptanceTest {
 	@Autowired
 	private DatabaseCleaner databaseCleaner;
 
+	@Autowired
+	private ForbiddenWordSeed forbiddenWordSeed;
+
 	@BeforeEach
 	void setUp() {
 		databaseCleaner.clean();
+		// 금칙어 처음 목록 (025). DatabaseCleaner가 지우므로 되돌린다
+		forbiddenWordSeed.restore();
 		testUsers.create(1L, "system", null, Role.USER);
 		basicMember(MEMBER_ID, "kim_user", MEMBER_EMAIL);
 		basicMember(OTHER_ID, "park_user", OTHER_EMAIL);

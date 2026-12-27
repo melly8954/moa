@@ -19,6 +19,7 @@ import com.jayway.jsonpath.JsonPath;
 import com.moa.common.security.Role;
 import com.moa.support.AcceptanceTest;
 import com.moa.support.CodeSeed;
+import com.moa.support.ForbiddenWordSeed;
 import com.moa.support.PartyFixtures;
 
 /**
@@ -41,8 +42,13 @@ class PartyCreateAcceptanceTest extends AcceptanceTest {
 	@Autowired
 	private JdbcTemplate jdbcTemplate;
 
+	@Autowired
+	private ForbiddenWordSeed forbiddenWordSeed;
+
 	@BeforeEach
 	void restoreCodes() {
+		// 금칙어 처음 목록 (025). DatabaseCleaner가 지우므로 되돌린다
+		forbiddenWordSeed.restore();
 		codeSeed.restore();
 	}
 

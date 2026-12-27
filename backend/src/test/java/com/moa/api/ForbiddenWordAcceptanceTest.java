@@ -26,6 +26,7 @@ import com.moa.common.mail.FakeAuthMailSender.OutboxMail;
 import com.moa.common.security.Role;
 import com.moa.support.AcceptanceTest;
 import com.moa.support.CodeSeed;
+import com.moa.support.DatabaseCleaner;
 import com.moa.support.FakeOAuthProviderClient;
 import com.moa.support.ForbiddenWordSeed;
 import com.moa.support.MenuSeed;
@@ -62,6 +63,9 @@ class ForbiddenWordAcceptanceTest extends AcceptanceTest {
 	private CodeSeed codeSeed;
 
 	@Autowired
+	private DatabaseCleaner databaseCleaner;
+
+	@Autowired
 	private MenuSeed menuSeed;
 
 	@Autowired
@@ -90,6 +94,8 @@ class ForbiddenWordAcceptanceTest extends AcceptanceTest {
 
 	@BeforeEach
 	void setUp() {
+		// 앞서 돈 테스트의 계정·역할이 남으면(같은 ID 30이 최고 관리자 등) 권한 단언이 틀어진다
+		databaseCleaner.clean();
 		codeSeed.restore();
 		menuSeed.restore();
 		forbiddenWordSeed.restore();
@@ -402,9 +408,7 @@ class ForbiddenWordAcceptanceTest extends AcceptanceTest {
 	@Test
 	@DisplayName("US5-AC7 금칙어 관리 권한이 없는 운영자에게는 메뉴가 안 보이고 API는 A005다")
 	void operatorWithoutPermission() {
-		testUsers.create(OPERATOR_ID, "operator", "operator123!", Role.ADMIN);
-		testUsers.grant(OPERATOR_ID, "OPERATOR", "USER_MANAGE");
-		String operator = bearer(OPERATOR_ID, "ADMIN");
+		String operator = operator(OPERATOR_ID, "operator", "USER_MANAGE");
 
 		assertThat(get(operator, "/api/v1/menus/me")).bodyJson().extractingPath("$..name").asArray()
 			.doesNotContain("금칙어 관리");
@@ -509,11 +513,11 @@ class ForbiddenWordAcceptanceTest extends AcceptanceTest {
 	@Test
 	@DisplayName("US7-AC3 막힌 요청(겹치는 키워드, 권한 없음, 줄 수 초과)은 작업 이력을 남기지 않는다")
 	void noHistoryForFailures() {
-		testUsers.create(OPERATOR_ID, "operator", "operator123!", Role.ADMIN);
+		String operator = operator(OPERATOR_ID, "operator");
 		String lines = IntStream.rangeClosed(1, 501).mapToObj(i -> "새말" + i + "가").collect(Collectors.joining("\\n"));
 
 		assertThat(createWord("시발", "PROFANITY", "BLOCK")).hasStatus(409);
-		assertThat(post(bearer(OPERATOR_ID, "ADMIN"), WORDS,
+		assertThat(post(operator, WORDS,
 			"{\"keyword\":\"새욕설\",\"type\":\"PROFANITY\",\"action\":\"BLOCK\"}")).hasStatus(403);
 		assertThat(bulk(lines, "PROFANITY", "BLOCK")).hasStatus(400);
 
