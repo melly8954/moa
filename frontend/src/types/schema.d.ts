@@ -598,6 +598,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/forbidden-words/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 금칙어 수정
+         * @description 오류는 추가와 같다. 없으면 R001
+         */
+        put: operations["update"];
+        post?: never;
+        /**
+         * 금칙어 삭제
+         * @description 하드 삭제. 작업 이력에 키워드가 남는다. 없으면 R001
+         */
+        delete: operations["delete_7"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/faqs/{id}": {
         parameters: {
             query?: never;
@@ -620,7 +644,7 @@ export interface paths {
          * FAQ 지우기
          * @description 소프트 삭제. 답 이미지는 임시로 돌아가 정리된다. 없으면 R001
          */
-        delete: operations["delete_7"];
+        delete: operations["delete_8"];
         options?: never;
         head?: never;
         patch?: never;
@@ -772,7 +796,7 @@ export interface paths {
          * 배너 지우기
          * @description 소프트 삭제. 이미지는 임시로 돌아가 정리된다. 없으면 R001
          */
-        delete: operations["delete_8"];
+        delete: operations["delete_9"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2155,6 +2179,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/forbidden-words": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 금칙어 목록
+         * @description 바꾼 시각 최신 순. 조건(keyword, type, action)은 모두 선택이고 함께 주면 AND
+         */
+        get: operations["getPage_3"];
+        put?: never;
+        /**
+         * 금칙어 추가
+         * @description 키워드가 비었거나 30자를 넘거나 맞춘 뒤 글자가 없으면 V001(keyword), 처리 방식 규칙에 안 맞으면 V001(action), 맞춘 값이 같은 키워드가 있으면 B901
+         */
+        post: operations["create_9"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/forbidden-words/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 금칙어 일괄 등록
+         * @description 한 줄에 하나. 이미 있는 키워드·겹친 줄·글자가 없는 줄·30자 넘는 줄은 건너뛴다. 줄이 없거나 500줄을 넘으면 V001(text)이고 아무것도 등록하지 않는다
+         */
+        post: operations["bulkCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/faqs": {
         parameters: {
             query?: never;
@@ -2172,7 +2240,7 @@ export interface paths {
          * FAQ 등록
          * @description 답은 걸러 저장한다. 200개면 B301, 고를 수 없는 분류면 V001 (칸 categoryCode)
          */
-        post: operations["create_9"];
+        post: operations["create_10"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2258,7 +2326,7 @@ export interface paths {
          * 배너 등록
          * @description 이미지는 rich-text 이미지 올리기로 받은 주소. GIF, 없는 이미지, 끝 일시가 시작보다 앞이면 V001
          */
-        post: operations["create_10"];
+        post: operations["create_11"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2556,7 +2624,7 @@ export interface paths {
          * 내 알림 목록
          * @description 최신순 페이징. 벨 펼침은 size=10
          */
-        get: operations["getPage_3"];
+        get: operations["getPage_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2613,7 +2681,7 @@ export interface paths {
          * 공지 목록
          * @description 게시한 공지만. 고정 먼저, 그다음 게시 최신순
          */
-        get: operations["getPage_4"];
+        get: operations["getPage_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2780,7 +2848,7 @@ export interface paths {
          * 내 문의 지우기
          * @description 답변 대기만 지운다(답변 완료면 B001). 없거나 남의 문의면 R001
          */
-        delete: operations["delete_9"];
+        delete: operations["delete_10"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3081,7 +3149,27 @@ export interface paths {
          * 파기 이력 목록
          * @description 최신순. 조건(target, from, to)은 모두 선택이고 함께 주면 AND. from이 to보다 늦으면 V001
          */
-        get: operations["getPage_5"];
+        get: operations["getPage_6"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/purge-logs/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 파기 이력 내려받기
+         * @description 조건에 맞는 결과 전부를 화면과 같은 칸·순서로. 엑셀 10,000줄·PDF 2,000줄을 넘으면 B801(파일·기록 없음). 받으면 작업 이력에 이력 내려받기가 남는다. 파일 이름은 Content-Disposition
+         */
+        get: operations["exportPurgeLogs"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3121,7 +3209,27 @@ export interface paths {
          * 접속 이력 목록
          * @description 최신순. 조건(userId, loginId, success, from, to)은 모두 선택이고 함께 주면 AND. from이 to보다 늦으면 V001
          */
-        get: operations["getPage_6"];
+        get: operations["getPage_7"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/login-histories/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 접속 이력 내려받기
+         * @description 조건에 맞는 결과 전부를 화면과 같은 칸·순서로. 엑셀 10,000줄·PDF 2,000줄을 넘으면 B801(파일·기록 없음). 받으면 작업 이력에 이력 내려받기가 남는다. 파일 이름은 Content-Disposition
+         */
+        get: operations["exportLoginHistories"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3170,6 +3278,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/forbidden-words/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 금칙어 내려받기
+         * @description 조건에 맞는 키워드를 바꾼 시각 최신 순으로 한 줄에 하나씩 쓴 UTF-8 txt. 종류·처리 방식은 넣지 않는다
+         */
+        get: operations["download"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/code-groups/tree": {
         parameters: {
             query?: never;
@@ -3201,7 +3329,27 @@ export interface paths {
          * 작업 이력 목록
          * @description 최신순. 조건(from, to, actionType, actorLoginId, targetLoginId, targetUserId)은 모두 선택이고 함께 주면 AND. 아이디는 작업 때 값과 정확히 같은 것을 찾는다. from이 to보다 늦으면 V001
          */
-        get: operations["getPage_7"];
+        get: operations["getPage_8"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/action-histories/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 작업 이력 내려받기
+         * @description 조건에 맞는 결과 전부를 화면과 같은 칸·순서로. 엑셀 10,000줄·PDF 2,000줄을 넘으면 B801(파일·기록 없음). 받으면 작업 이력에 이력 내려받기가 남는다. 파일 이름은 Content-Disposition
+         */
+        get: operations["exportActionHistories"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4429,6 +4577,46 @@ export interface components {
             /** @description 답변 HTML. 허용한 서식만 남기고 걸러 저장한다 (rich-text) */
             content: string;
         };
+        /** @description 금칙어 추가·수정 */
+        ForbiddenWordSaveRequest: {
+            /** @description 키워드 (앞뒤 공백은 지운다, 30자까지) */
+            keyword?: string;
+            /**
+             * @description 종류
+             * @enum {string}
+             */
+            type: "PROFANITY" | "RESERVED" | "EXCEPTION";
+            /**
+             * @description 처리 방식. 욕설은 필수, 예약어는 BLOCK만, 예외 단어는 비운다
+             * @enum {string}
+             */
+            action?: "BLOCK" | "MASK";
+        };
+        /** @description 금칙어 */
+        ForbiddenWordResponse: {
+            /**
+             * Format: int64
+             * @description 금칙어 ID
+             */
+            id: number;
+            /** @description 키워드 */
+            keyword: string;
+            /**
+             * @description 종류
+             * @enum {string}
+             */
+            type: "PROFANITY" | "RESERVED" | "EXCEPTION";
+            /**
+             * @description 처리 방식 (예외 단어는 null)
+             * @enum {string}
+             */
+            action?: "BLOCK" | "MASK";
+            /**
+             * Format: date-time
+             * @description 바꾼 시각 (시간대 포함)
+             */
+            updatedAt: string;
+        };
         /** @description FAQ 등록·고치기 (specs/017-customer-center FR-004) */
         FaqSaveRequest: {
             /**
@@ -5520,6 +5708,34 @@ export interface components {
              *     ]
              */
             ids: number[];
+        };
+        /** @description 금칙어 일괄 등록 */
+        ForbiddenWordBulkRequest: {
+            /** @description 한 줄에 키워드 하나. 빈 줄은 세지 않고, 500줄까지 */
+            text?: string;
+            /**
+             * @description 종류
+             * @enum {string}
+             */
+            type: "PROFANITY" | "RESERVED" | "EXCEPTION";
+            /**
+             * @description 처리 방식. 추가와 같은 규칙
+             * @enum {string}
+             */
+            action?: "BLOCK" | "MASK";
+        };
+        /** @description 금칙어 일괄 등록 결과 */
+        ForbiddenWordBulkResponse: {
+            /**
+             * Format: int32
+             * @description 등록한 수
+             */
+            createdCount: number;
+            /**
+             * Format: int32
+             * @description 건너뛴 수 (이미 있음, 겹친 줄, 글자가 없는 줄, 30자 넘는 줄)
+             */
+            skippedCount: number;
         };
         /** @description FAQ ID 목록 (한꺼번에 지우기) */
         FaqIdsRequest: {
@@ -7274,6 +7490,45 @@ export interface components {
             /** @description 답변할 수 있는지 (탈퇴한 회원의 문의는 아니다, US5) */
             answerable: boolean;
         };
+        ForbiddenWordSearchRequest: {
+            /** @description 키워드 글자 포함 (대소문자 구별 없음) */
+            keyword?: string;
+            /**
+             * @description 종류
+             * @enum {string}
+             */
+            type?: "PROFANITY" | "RESERVED" | "EXCEPTION";
+            /**
+             * @description 처리 방식
+             * @enum {string}
+             */
+            action?: "BLOCK" | "MASK";
+        };
+        /** @description 페이징 응답 */
+        PageResponseForbiddenWordResponse: {
+            /** @description 항목 */
+            content: components["schemas"]["ForbiddenWordResponse"][];
+            /**
+             * Format: int32
+             * @description 페이지 번호 (0부터)
+             */
+            page: number;
+            /**
+             * Format: int32
+             * @description 페이지 크기
+             */
+            size: number;
+            /**
+             * Format: int64
+             * @description 전체 항목 수
+             */
+            totalElements: number;
+            /**
+             * Format: int32
+             * @description 전체 페이지 수
+             */
+            totalPages: number;
+        };
         /** @description FAQ 관리 검색 조건. 모두 선택 */
         FaqSearchRequest: {
             /**
@@ -7424,7 +7679,7 @@ export interface components {
              * @description 작업 종류. 없으면 전체
              * @enum {string}
              */
-            actionType?: "SUSPEND" | "SUSPENSION_CHANGE" | "SUSPENSION_RELEASE" | "ADMIN_DELETE" | "RESTORE" | "LOCK" | "UNLOCK" | "LOGIN_FAILURE_UNLOCK" | "WITHDRAWAL_REQUEST" | "WITHDRAWAL_CANCEL";
+            actionType?: "SUSPEND" | "SUSPENSION_CHANGE" | "SUSPENSION_RELEASE" | "ADMIN_DELETE" | "RESTORE" | "LOCK" | "UNLOCK" | "LOGIN_FAILURE_UNLOCK" | "WITHDRAWAL_REQUEST" | "WITHDRAWAL_CANCEL" | "FORBIDDEN_WORD_CREATE" | "FORBIDDEN_WORD_UPDATE" | "FORBIDDEN_WORD_DELETE" | "FORBIDDEN_WORD_BULK_CREATE" | "HISTORY_EXPORT";
             /** @description 작업 때 작업자 아이디 (정확히 같음) */
             actorLoginId?: string;
             /** @description 작업 때 대상 아이디 (정확히 같음) */
@@ -7461,15 +7716,60 @@ export interface components {
              * @description 작업 종류
              * @enum {string}
              */
-            actionType: "SUSPEND" | "SUSPENSION_CHANGE" | "SUSPENSION_RELEASE" | "ADMIN_DELETE" | "RESTORE" | "LOCK" | "UNLOCK" | "LOGIN_FAILURE_UNLOCK" | "WITHDRAWAL_REQUEST" | "WITHDRAWAL_CANCEL";
+            actionType: "SUSPEND" | "SUSPENSION_CHANGE" | "SUSPENSION_RELEASE" | "ADMIN_DELETE" | "RESTORE" | "LOCK" | "UNLOCK" | "LOGIN_FAILURE_UNLOCK" | "WITHDRAWAL_REQUEST" | "WITHDRAWAL_CANCEL" | "FORBIDDEN_WORD_CREATE" | "FORBIDDEN_WORD_UPDATE" | "FORBIDDEN_WORD_DELETE" | "FORBIDDEN_WORD_BULK_CREATE" | "HISTORY_EXPORT";
             /** @description 작업자 */
             actor: components["schemas"]["Actor"];
-            /** @description 대상 계정 */
-            target: components["schemas"]["Target"];
+            /** @description 대상 계정. 대상 계정이 없는 작업(금칙어)은 null */
+            target?: components["schemas"]["Target"];
             /** @description 사유. 사유 없는 작업이거나 계정 파기로 지웠으면 null */
             reason?: string;
             /** @description 세부. 작업 종류마다 쓰는 칸이 다르다 */
             details: components["schemas"]["Details"];
+            /** @description 금칙어 세부 (specs/025). 다른 작업이면 null */
+            forbiddenWord?: components["schemas"]["ForbiddenWord"];
+            /** @description 이력 내려받기 세부 (specs/026). 다른 작업이면 null */
+            historyExport?: components["schemas"]["HistoryExport"];
+        };
+        /** @description 내려받을 때의 검색 조건 */
+        Conditions: {
+            /**
+             * Format: date
+             * @description 시작일
+             */
+            from?: string;
+            /**
+             * Format: date
+             * @description 종료일
+             */
+            to?: string;
+            /**
+             * @description 작업 종류 (작업 이력)
+             * @enum {string}
+             */
+            actionType?: "SUSPEND" | "SUSPENSION_CHANGE" | "SUSPENSION_RELEASE" | "ADMIN_DELETE" | "RESTORE" | "LOCK" | "UNLOCK" | "LOGIN_FAILURE_UNLOCK" | "WITHDRAWAL_REQUEST" | "WITHDRAWAL_CANCEL" | "FORBIDDEN_WORD_CREATE" | "FORBIDDEN_WORD_UPDATE" | "FORBIDDEN_WORD_DELETE" | "FORBIDDEN_WORD_BULK_CREATE" | "HISTORY_EXPORT";
+            /** @description 작업자 아이디 (작업 이력) */
+            actorLoginId?: string;
+            /** @description 대상 아이디 (작업 이력) */
+            targetLoginId?: string;
+            /**
+             * Format: int64
+             * @description 대상 계정 ID (작업 이력)
+             */
+            targetUserId?: number;
+            /** @description 결과. true 성공, false 실패 (접속 이력) */
+            success?: boolean;
+            /** @description 아이디 (접속 이력) */
+            loginId?: string;
+            /**
+             * Format: int64
+             * @description 사용자 ID (접속 이력)
+             */
+            userId?: number;
+            /**
+             * @description 대상 종류 (파기 이력)
+             * @enum {string}
+             */
+            target?: "LOGIN_HISTORY" | "NOTIFICATION" | "REFRESH_TOKEN" | "RICH_TEXT_IMAGE" | "MEMBER" | "INQUIRY" | "EMAIL_VERIFICATION" | "LOGIN_FAILURE" | "ADMIN_ACTION_HISTORY";
         };
         /** @description 세부 */
         Details: {
@@ -7503,6 +7803,63 @@ export interface components {
              * @enum {string}
              */
             restoreLock?: "NONE" | "UNLOCKED" | "KEPT";
+        };
+        /** @description 금칙어 세부 */
+        ForbiddenWord: {
+            /** @description 키워드 (추가·수정은 바뀐 뒤, 삭제는 지운 것. 일괄 등록은 null) */
+            keyword?: string;
+            /**
+             * @description 종류
+             * @enum {string}
+             */
+            type: "PROFANITY" | "RESERVED" | "EXCEPTION";
+            /**
+             * @description 처리 방식 (예외 단어는 null)
+             * @enum {string}
+             */
+            action?: "BLOCK" | "MASK";
+            /** @description 바뀌기 전 키워드 (수정) */
+            previousKeyword?: string;
+            /**
+             * @description 바뀌기 전 종류 (수정)
+             * @enum {string}
+             */
+            previousType?: "PROFANITY" | "RESERVED" | "EXCEPTION";
+            /**
+             * @description 바뀌기 전 처리 방식 (수정)
+             * @enum {string}
+             */
+            previousAction?: "BLOCK" | "MASK";
+            /**
+             * Format: int32
+             * @description 등록한 수 (일괄 등록)
+             */
+            bulkCreatedCount?: number;
+            /**
+             * Format: int32
+             * @description 건너뛴 수 (일괄 등록)
+             */
+            bulkSkippedCount?: number;
+        };
+        /** @description 이력 내려받기 세부 */
+        HistoryExport: {
+            /**
+             * @description 내려받은 이력
+             * @enum {string}
+             */
+            history: "ACTION_HISTORY" | "LOGIN_HISTORY" | "PURGE_LOG";
+            /**
+             * @description 형식
+             * @enum {string}
+             */
+            format: "XLSX" | "PDF";
+            /** @description 내려받을 때의 검색 조건. 쓰지 않은 조건은 null */
+            conditions: components["schemas"]["Conditions"];
+            /**
+             * Format: int32
+             * @description 파일에 쓴 줄 수 (0 포함)
+             */
+            rowCount: number;
         };
         /** @description 페이징 응답 */
         PageResponseAdminActionHistoryListResponse: {
@@ -8605,6 +8962,52 @@ export interface operations {
             };
         };
     };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForbiddenWordSaveRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ForbiddenWordResponse"];
+                };
+            };
+        };
+    };
+    delete_7: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_6: {
         parameters: {
             query?: never;
@@ -8653,7 +9056,7 @@ export interface operations {
             };
         };
     };
-    delete_7: {
+    delete_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -8887,7 +9290,7 @@ export interface operations {
             };
         };
     };
-    delete_8: {
+    delete_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -11291,6 +11694,78 @@ export interface operations {
             };
         };
     };
+    getPage_3: {
+        parameters: {
+            query: {
+                search: components["schemas"]["ForbiddenWordSearchRequest"];
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseForbiddenWordResponse"];
+                };
+            };
+        };
+    };
+    create_9: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForbiddenWordSaveRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ForbiddenWordResponse"];
+                };
+            };
+        };
+    };
+    bulkCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForbiddenWordBulkRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ForbiddenWordBulkResponse"];
+                };
+            };
+        };
+    };
     search_4: {
         parameters: {
             query: {
@@ -11313,7 +11788,7 @@ export interface operations {
             };
         };
     };
-    create_9: {
+    create_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -11475,7 +11950,7 @@ export interface operations {
             };
         };
     };
-    create_10: {
+    create_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -11805,7 +12280,7 @@ export interface operations {
             };
         };
     };
-    getPage_3: {
+    getPage_4: {
         parameters: {
             query?: {
                 page?: number;
@@ -11868,7 +12343,7 @@ export interface operations {
             };
         };
     };
-    getPage_4: {
+    getPage_5: {
         parameters: {
             query?: {
                 page?: number;
@@ -12094,7 +12569,7 @@ export interface operations {
             };
         };
     };
-    delete_9: {
+    delete_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -12446,7 +12921,7 @@ export interface operations {
             };
         };
     };
-    getPage_5: {
+    getPage_6: {
         parameters: {
             query: {
                 search: components["schemas"]["PurgeLogSearchRequest"];
@@ -12472,6 +12947,31 @@ export interface operations {
             };
         };
     };
+    exportPurgeLogs: {
+        parameters: {
+            query: {
+                search: components["schemas"]["PurgeLogSearchRequest"];
+                /** @description 형식 (xlsx, pdf) */
+                format: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 엑셀 또는 PDF 파일 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
     getPermissions: {
         parameters: {
             query?: never;
@@ -12492,7 +12992,7 @@ export interface operations {
             };
         };
     };
-    getPage_6: {
+    getPage_7: {
         parameters: {
             query: {
                 search: components["schemas"]["LoginHistorySearchRequest"];
@@ -12514,6 +13014,31 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResponseLoginHistoryListResponse"];
+                };
+            };
+        };
+    };
+    exportLoginHistories: {
+        parameters: {
+            query: {
+                search: components["schemas"]["LoginHistorySearchRequest"];
+                /** @description 형식 (xlsx, pdf) */
+                format: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 엑셀 또는 PDF 파일 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    "application/pdf": string;
                 };
             };
         };
@@ -12564,6 +13089,28 @@ export interface operations {
             };
         };
     };
+    download: {
+        parameters: {
+            query: {
+                search: components["schemas"]["ForbiddenWordSearchRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description txt 파일 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain;charset=UTF-8": string;
+                };
+            };
+        };
+    };
     getTree: {
         parameters: {
             query?: never;
@@ -12584,7 +13131,7 @@ export interface operations {
             };
         };
     };
-    getPage_7: {
+    getPage_8: {
         parameters: {
             query: {
                 search: components["schemas"]["AdminActionHistorySearchRequest"];
@@ -12606,6 +13153,31 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResponseAdminActionHistoryListResponse"];
+                };
+            };
+        };
+    };
+    exportActionHistories: {
+        parameters: {
+            query: {
+                search: components["schemas"]["AdminActionHistorySearchRequest"];
+                /** @description 형식 (xlsx, pdf) */
+                format: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 엑셀 또는 PDF 파일 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    "application/pdf": string;
                 };
             };
         };

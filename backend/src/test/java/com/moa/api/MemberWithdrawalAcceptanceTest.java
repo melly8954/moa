@@ -43,6 +43,7 @@ import com.moa.support.AcceptanceTest;
 import com.moa.support.CodeSeed;
 import com.moa.support.DatabaseCleaner;
 import com.moa.support.FakeOAuthProviderClient;
+import com.moa.support.ForbiddenWordSeed;
 import com.moa.support.TestUsers;
 
 import jakarta.servlet.http.Cookie;
@@ -98,10 +99,15 @@ class MemberWithdrawalAcceptanceTest extends AcceptanceTest {
 
 	private String member;
 
+	@Autowired
+	private ForbiddenWordSeed forbiddenWordSeed;
+
 	@BeforeEach
 	void setUp() {
 		databaseCleaner.clean();
 		codeSeed.restore();
+		// 금칙어 처음 목록 (025). DatabaseCleaner가 지우므로 되돌린다
+		forbiddenWordSeed.restore();
 		testUsers.create(1L, "system", null, Role.USER);
 		testUsers.create(MEMBER_ID, LOGIN_ID, PASSWORD, Role.USER);
 		jdbcTemplate.update("insert into tb_user_profile (user_id, nickname_key, nickname_tag, created_at, updated_at) "

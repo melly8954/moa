@@ -28,11 +28,13 @@ import com.moa.api.dto.user.UserAdminDto;
 import com.moa.api.dto.user.UserAdminRowDto;
 import com.moa.api.service.actionhistory.AdminActionHistoryService;
 import com.moa.api.service.auth.LoginFailureService;
+import com.moa.api.service.forbiddenword.ForbiddenWordFilterService;
 import com.moa.api.service.role.AccessRoleService;
 import com.moa.api.service.role.RoleUserService;
 import com.moa.api.service.user.AccountSnapshotService;
 import com.moa.api.service.user.AdminDeletionNoticeService;
 import com.moa.api.service.user.MemberWithdrawalService;
+import com.moa.api.service.user.NicknamePolicy;
 import com.moa.api.service.user.SocialAccountService;
 import com.moa.api.service.user.UserAdminService;
 import com.moa.api.service.user.UserSuspensionService;
@@ -76,6 +78,8 @@ public class UserAdminApplication {
 	private final LoginFailureService loginFailureService;
 	// moa 018 US6: 관리자 탈퇴 취소 (specs/018-member-withdrawal FR-032, 2026-12-27)
 	private final MemberWithdrawalService memberWithdrawalService;
+	// moa 025: 회원 이름 바꾸기의 금칙어 검사 (specs/025-forbidden-words FR-002, US3-AC5). 프로필이 있고 형식이 맞을 때만 본다
+	private final ForbiddenWordFilterService forbiddenWordFilterService;
 	private final ApplicationEventPublisher eventPublisher;
 
 	@Transactional(readOnly = true)
@@ -104,6 +108,9 @@ public class UserAdminApplication {
 	@Transactional
 	public UserAdminDto rename(AuthPrincipal actor, Long id, String name) {
 		requireManageable(actor, id);
+		if (accountSnapshotService.snapshotOf(id).nickname() != null && NicknamePolicy.isValid(name)) {
+			forbiddenWordFilterService.checkNickname("name", NicknamePolicy.normalize(name));
+		}
 		return userAdminService.rename(actor, id, name);
 	}
 

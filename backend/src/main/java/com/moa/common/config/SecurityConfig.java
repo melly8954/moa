@@ -105,7 +105,9 @@ public class SecurityConfig {
 		configuration.setAllowedOrigins(corsProperties.allowedOrigins());
 		configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
 		configuration.setAllowedHeaders(List.of("*"));
-		configuration.setExposedHeaders(List.of(HttpHeaders.LOCATION, TraceIdFilter.HEADER));
+		// moa 026: 내려받기 파일 이름을 프론트가 읽는다 (specs/026-history-export research R6)
+		configuration.setExposedHeaders(
+			List.of(HttpHeaders.LOCATION, TraceIdFilter.HEADER, HttpHeaders.CONTENT_DISPOSITION));
 		configuration.setAllowCredentials(true);
 		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
 		source.registerCorsConfiguration("/**", configuration);

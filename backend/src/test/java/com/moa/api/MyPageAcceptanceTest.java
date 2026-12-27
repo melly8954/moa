@@ -34,6 +34,7 @@ import com.moa.common.security.Role;
 import com.moa.support.AcceptanceTest;
 import com.moa.support.CodeSeed;
 import com.moa.support.DatabaseCleaner;
+import com.moa.support.ForbiddenWordSeed;
 import com.moa.support.TestUsers;
 
 /**
@@ -68,6 +69,9 @@ class MyPageAcceptanceTest extends AcceptanceTest {
 	@Autowired
 	private DatabaseCleaner databaseCleaner;
 
+	@Autowired
+	private ForbiddenWordSeed forbiddenWordSeed;
+
 	private String member;
 
 	/** 로컬 계정 SQL의 admin·user가 남아 있을 수 있어 비우고 시작한다 */
@@ -75,6 +79,7 @@ class MyPageAcceptanceTest extends AcceptanceTest {
 	void setUp() {
 		databaseCleaner.clean();
 		codeSeed.restore();
+		forbiddenWordSeed.restore();
 		testUsers.create(1L, "system", null, Role.USER);
 		testUsers.create(MEMBER_ID, "moa_kim", null, Role.USER);
 		member = bearer(MEMBER_ID, "USER");

@@ -44,6 +44,7 @@ import com.moa.common.security.token.RefreshTokenEraser;
 import com.moa.support.AcceptanceTest;
 import com.moa.support.DatabaseCleaner;
 import com.moa.support.FakeOAuthProviderClient;
+import com.moa.support.ForbiddenWordSeed;
 import com.moa.support.TestUsers;
 
 import jakarta.servlet.http.Cookie;
@@ -85,9 +86,14 @@ class MemberPurgeFailureAcceptanceTest extends AcceptanceTest {
 	@Autowired
 	private FakeOAuthProviderClient provider;
 
+	@Autowired
+	private ForbiddenWordSeed forbiddenWordSeed;
+
 	@BeforeEach
 	void setUp() {
 		databaseCleaner.clean();
+		// 금칙어 처음 목록 (025). DatabaseCleaner가 지우므로 되돌린다
+		forbiddenWordSeed.restore();
 		testUsers.create(1L, "system", null, Role.USER);
 		listener.reset();
 	}

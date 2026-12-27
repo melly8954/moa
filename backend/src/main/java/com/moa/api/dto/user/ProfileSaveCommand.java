@@ -12,4 +12,10 @@ import java.util.List;
  */
 public record ProfileSaveCommand(String avatar, String bio, Integer birthYear, String gender,
 	Boolean ageGenderPublic, String discordTag, String discordVisibility, List<String> playTimes) {
+
+	/** 소개만 바꾼 명령 (금칙어 가리기, specs/025-forbidden-words FR-006) */
+	public ProfileSaveCommand withBio(String bio) {
+		return new ProfileSaveCommand(avatar, bio, birthYear, gender, ageGenderPublic, discordTag, discordVisibility,
+			playTimes);
+	}
 }
