@@ -75,9 +75,9 @@ describe("금칙어 관리 화면", () => {
       expect(screen.getByRole("button", { name })).toBeInTheDocument()
   })
 
-  it("US5-AC5 이미 있는 키워드(B601)면 키워드 칸 아래 '이미 있는 키워드예요'가 보이고 창은 닫히지 않는다", async () => {
+  it("US5-AC5 이미 있는 키워드(B901)면 키워드 칸 아래 '이미 있는 키워드예요'가 보이고 창은 닫히지 않는다", async () => {
     forbiddenWordAdmin.create.mockRejectedValue(
-      new ApiError(409, "B601", { code: "B601", message: "이미 있는 키워드입니다." } as never),
+      new ApiError(409, "B901", { code: "B901", message: "이미 있는 키워드입니다." } as never),
     )
     const dialog = await openCreate()
 

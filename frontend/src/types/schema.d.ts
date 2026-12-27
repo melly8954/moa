@@ -2194,7 +2194,7 @@ export interface paths {
         put?: never;
         /**
          * 금칙어 추가
-         * @description 키워드가 비었거나 30자를 넘거나 맞춘 뒤 글자가 없으면 V001(keyword), 처리 방식 규칙에 안 맞으면 V001(action), 맞춘 값이 같은 키워드가 있으면 B601
+         * @description 키워드가 비었거나 30자를 넘거나 맞춘 뒤 글자가 없으면 V001(keyword), 처리 방식 규칙에 안 맞으면 V001(action), 맞춘 값이 같은 키워드가 있으면 B901
          */
         post: operations["create_9"];
         delete?: never;
@@ -12927,7 +12927,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description txt 파일 */
             200: {
                 headers: {
                     [name: string]: unknown;

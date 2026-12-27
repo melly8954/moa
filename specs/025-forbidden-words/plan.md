@@ -83,7 +83,7 @@ backend/src/main/java/com/moa/
 ├── api/permission/                     ForbiddenWordPermissions                                   (새)
 ├── api/screen/                         ForbiddenWordScreens                                       (새)
 ├── api/scheduler/                      ForbiddenWordReloader                                      (새)
-└── common/exception/                   ErrorCode.FORBIDDEN_WORD_DUPLICATE (B601)                 (값 추가)
+└── common/exception/                   ErrorCode.FORBIDDEN_WORD_DUPLICATE (B901)                 (값 추가)
 backend/src/main/resources/
 ├── application.yaml                    app.forbidden-word.reload-delay (끝에 문서 추가)
 └── db/migration/V29__forbidden_words.sql                                                         (새)
@@ -126,7 +126,7 @@ frontend/
 1. 닉네임 칸은 지금 안내 그대로. spec FR-003에 한 줄, Clarifications에 적었다(이 PR). `nickname-field.dom.test` US2-AC3 그대로 (research R1)
 2. 처음 목록: 추천에서 "꺼져"·"닥쳐"·"개년"·"개새"를 빼고(일부러 뺀 말 표에 이유), 예외 단어 "등신대"·"졸라매"·"보존나"·"dickens"를 더하고, 영어 예외 단어는 어간으로(assem·assum·associat·assur 등). "you ass um" 통과는 알려진 한계. 오탐·우회 단위 테스트 목록을 정했다 (research R3)
 8. hyeonchang 프론트 파일 3개(`create-party-dialog.tsx`, `edit-party-dialog.tsx`, `chat-panel.tsx`)도 승인 범위. `chat-panel.tsx` 기존 줄 1 변경은 따로 적는다 (research R12)
-9. 처음 목록 되돌리기(`ForbiddenWordSeed`), 겹침 오류 `B601`, 고정 칸 오류 문구로 금칙어 판별(백엔드·프론트 각각 상수 한곳) (research R2·R6)
+9. 처음 목록 되돌리기(`ForbiddenWordSeed`), 겹침 오류 `B901`, 고정 칸 오류 문구로 금칙어 판별(백엔드·프론트 각각 상수 한곳) (research R2·R6)
 3. 키워드 30자, 일괄 등록 500줄 (R4)
 4. 하드 삭제 (R5)
 5. 메모리 묶음 + 커밋 뒤 즉시 + 30초 다시 읽기 (R6)
