@@ -12,7 +12,10 @@ RUN --mount=type=cache,target=/root/.gradle ./gradlew --no-daemon bootJar -x tes
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app
-RUN useradd --system --create-home moa && mkdir -p /app/data && chown -R moa /app
+# 숏폼 영상 압축에 ffmpeg·ffprobe를 쓴다 (specs/015-game-shortform research R1)
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
+# 볼륨을 붙일 폴더를 미리 만들어 둔다. 새 볼륨은 이 폴더의 주인(moa)을 물려받는다
+RUN useradd --system --create-home moa && mkdir -p /app/data/rich-text-images /app/data/shortforms && chown -R moa /app
 COPY --from=build /src/app.jar /app/app.jar
 USER moa
 EXPOSE 8080

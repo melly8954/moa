@@ -65,6 +65,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/shortforms/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 숏폼 상세
+         * @description 처리 중·실패는 올린 사람만. 없거나 볼 수 없으면 R001
+         */
+        get: operations["get"];
+        /**
+         * 숏폼 고치기
+         * @description 설명·게임·포지션만. 내 숏폼이 아니면 A702
+         */
+        put: operations["modify"];
+        post?: never;
+        /**
+         * 숏폼 지우기
+         * @description 영상 파일·좋아요·조회 기록을 함께 지운다. 내 숏폼이 아니면 A702
+         */
+        delete: operations["delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shortforms/{id}/like": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 좋아요 누르기
+         * @description 이미 눌렀으면 그대로. 관리자 계정 A701
+         */
+        put: operations["like"];
+        post?: never;
+        /**
+         * 좋아요 취소
+         * @description 누르지 않았으면 그대로
+         */
+        delete: operations["unlike"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/parties/{id}": {
         parameters: {
             query?: never;
@@ -76,12 +128,12 @@ export interface paths {
          * 파티 상세
          * @description 비공개 파티는 멤버만. 없거나 해산했거나 멤버가 아닌 회원의 비공개 파티면 R001
          */
-        get: operations["get"];
+        get: operations["get_1"];
         /**
          * 파티 정보 고치기
          * @description 방장만(A101). 인원이 지금보다 작으면 B109, 차지된 포지션을 빼거나 줄이면 B110, 멤버가 있는 포지션 파티의 게임 바꾸기는 B111
          */
-        put: operations["modify"];
+        put: operations["modify_1"];
         post?: never;
         /**
          * 파티 해산
@@ -170,6 +222,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/guilds/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 길드 상세
+         * @description 초대 전용 길드는 길드원만. 없거나 해산했거나 볼 수 없으면 R001. 채널은 길드원에게만 싣는다
+         */
+        get: operations["get_2"];
+        /**
+         * 길드 정보 고치기
+         * @description 길드장만(A601). 이름 겹침 B601. 승인에서 다른 방식으로 바꾸면 대기 신청을 취소한다
+         */
+        put: operations["modify_2"];
+        post?: never;
+        /**
+         * 길드 해산
+         * @description 길드장만(A601). 길드원과 대기 신청자에게 알린다
+         */
+        delete: operations["disband"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/guilds/{id}/members/{userId}/role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 역할 바꾸기
+         * @description 길드장만(A601). MANAGER 또는 MEMBER. 자기 자신 B616
+         */
+        put: operations["changeRole"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/guilds/{id}/channels/{channelId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 채널 이름 바꾸기
+         * @description 길드장·운영진만(A602). 없는 채널 R001, 이름 겹침 B613
+         */
+        put: operations["rename"];
+        post?: never;
+        /**
+         * 채널 지우기
+         * @description 길드장·운영진만(A602). 없는 채널 R001, 마지막 채널 B614
+         */
+        delete: operations["delete_1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/users/{userId}/roles": {
         parameters: {
             query?: never;
@@ -205,18 +329,18 @@ export interface paths {
          * 사용자 하나
          * @description 없으면 R001
          */
-        get: operations["get_1"];
+        get: operations["get_3"];
         /**
          * 사용자 정보 바꾸기
          * @description 이름. 없으면 R001, 다룰 수 없는 계정(최고 관리자 계정, 나보다 권한이 많은 관리자 계정) A005
          */
-        put: operations["rename"];
+        put: operations["rename_1"];
         post?: never;
         /**
          * 사용자 지우기
          * @description 소프트 삭제, 모든 기기에서 로그아웃. 같은 아이디로 다시 만들 수 있다. 자기 자신 B001, 다룰 수 없는 계정(최고 관리자 계정, 나보다 권한이 많은 관리자 계정) A005, 최고 관리자가 0명이 되면 B001. 지운 계정의 역할도 뺀다. moa 018: 사유 필수(2~200자, V001 칸 reason). 저장된 뒤 받는 주소가 있으면 알림 메일. moa 021: 영구 정지 계정은 A407(먼저 정지를 푼다)
          */
-        delete: operations["delete"];
+        delete: operations["delete_2"];
         options?: never;
         head?: never;
         patch?: never;
@@ -234,7 +358,7 @@ export interface paths {
          * 계정 종류 바꾸기
          * @description moa: 회원(USER)·관리자 계정(ADMIN). 자기 자신 B001, 다룰 수 없는 계정(최고 관리자 계정, 나보다 권한이 많은 관리자 계정) A005, 최고 관리자가 0명이 되면 B001. 회원으로 바꾸면 역할을 모두 빼고, 바뀌면 모든 기기에서 로그아웃시킨다
          */
-        put: operations["changeRole"];
+        put: operations["changeRole_1"];
         post?: never;
         delete?: never;
         options?: never;
@@ -282,13 +406,13 @@ export interface paths {
          * 역할 바꾸기
          * @description 이름·설명·권한을 바꾼다 (코드는 그대로). 없으면 R001, 등록되지 않은 권한 V001, 다룰 수 없는 역할·권한 A005. moa: 최고 관리자 역할은 B001
          */
-        put: operations["modify_1"];
+        put: operations["modify_3"];
         post?: never;
         /**
          * 역할 지우기
          * @description 소프트 삭제. 이 역할을 가진 사용자에게서도 빠진다. 없으면 R001, 다룰 수 없는 역할 A005. moa: 최고 관리자 역할은 B001
          */
-        delete: operations["delete_1"];
+        delete: operations["delete_3"];
         options?: never;
         head?: never;
         patch?: never;
@@ -305,18 +429,18 @@ export interface paths {
          * 팝업 하나
          * @description 없으면 R001
          */
-        get: operations["get_2"];
+        get: operations["get_4"];
         /**
          * 팝업 고치기
          * @description 모든 칸을 바꾼다. 없으면 R001
          */
-        put: operations["modify_2"];
+        put: operations["modify_4"];
         post?: never;
         /**
          * 팝업 지우기
          * @description 소프트 삭제. 본문 이미지는 임시로 돌아가 정리된다. 없으면 R001
          */
-        delete: operations["delete_2"];
+        delete: operations["delete_4"];
         options?: never;
         head?: never;
         patch?: never;
@@ -353,18 +477,18 @@ export interface paths {
          * 공지 하나
          * @description 없으면 R001
          */
-        get: operations["get_3"];
+        get: operations["get_5"];
         /**
          * 공지 고치기
          * @description 제목과 본문. 상태와 게시 시각은 그대로다. 없으면 R001
          */
-        put: operations["modify_3"];
+        put: operations["modify_5"];
         post?: never;
         /**
          * 공지 지우기
          * @description 소프트 삭제. 본문 이미지는 임시로 돌아가 정리된다. 없으면 R001
          */
-        delete: operations["delete_3"];
+        delete: operations["delete_5"];
         options?: never;
         head?: never;
         patch?: never;
@@ -402,13 +526,13 @@ export interface paths {
          * 메뉴 바꾸기
          * @description 없는 메뉴 R001, 그 밖의 오류는 만들기와 같다. 자기 자신을 부모로, 하위 메뉴가 있는 메뉴의 대상 바꾸기 B001
          */
-        put: operations["modify_4"];
+        put: operations["modify_6"];
         post?: never;
         /**
          * 메뉴 지우기
          * @description 소프트 삭제. 하위 메뉴가 있으면 B001
          */
-        delete: operations["delete_4"];
+        delete: operations["delete_6"];
         options?: never;
         head?: never;
         patch?: never;
@@ -492,7 +616,7 @@ export interface paths {
          * 금칙어 삭제
          * @description 하드 삭제. 작업 이력에 키워드가 남는다. 없으면 R001
          */
-        delete: operations["delete_5"];
+        delete: operations["delete_7"];
         options?: never;
         head?: never;
         patch?: never;
@@ -509,18 +633,18 @@ export interface paths {
          * FAQ 하나
          * @description 없으면 R001
          */
-        get: operations["get_4"];
+        get: operations["get_6"];
         /**
          * FAQ 고치기
          * @description 모든 칸을 바꾼다. 없으면 R001, 분류를 바꿀 때 고를 수 없는 분류면 V001
          */
-        put: operations["modify_5"];
+        put: operations["modify_7"];
         post?: never;
         /**
          * FAQ 지우기
          * @description 소프트 삭제. 답 이미지는 임시로 돌아가 정리된다. 없으면 R001
          */
-        delete: operations["delete_6"];
+        delete: operations["delete_8"];
         options?: never;
         head?: never;
         patch?: never;
@@ -661,18 +785,18 @@ export interface paths {
          * 배너 하나
          * @description 없으면 R001
          */
-        get: operations["get_5"];
+        get: operations["get_7"];
         /**
          * 배너 고치기
          * @description 모든 칸을 바꾼다. 빠진 이미지는 정리된다. 없으면 R001
          */
-        put: operations["modify_6"];
+        put: operations["modify_8"];
         post?: never;
         /**
          * 배너 지우기
          * @description 소프트 삭제. 이미지는 임시로 돌아가 정리된다. 없으면 R001
          */
-        delete: operations["delete_7"];
+        delete: operations["delete_9"];
         options?: never;
         head?: never;
         patch?: never;
@@ -758,6 +882,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/shortforms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 숏폼 목록
+         * @description 공개된 숏폼. LATEST는 최근 순(홈 세로 피드), POPULAR는 지난 7일 좋아요 많은 순. 다음 묶음은 nextCursor로
+         */
+        get: operations["list"];
+        put?: never;
+        /**
+         * 숏폼 올리기
+         * @description MP4·MOV·WebM, 3~60초, 200MB. 처리 중으로 생기고 끝나면 알림이 간다. 칸 V001, 형식 B701, 길이 B702, 크기 B703, 하루 10개 B704, 관리자 계정 A701
+         */
+        post: operations["upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shortforms/{id}/views": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 조회 남기기
+         * @description 화면이 2초 넘게 재생한 뒤 한 번 보낸다. 같은 사람은 하루 1회, 올린 사람 본인은 세지 않는다. 로그인하지 않았으면 브라우저가 만든 값을 X-Viewer-Key에 싣는다
+         */
+        post: operations["view"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rich-text/images": {
         parameters: {
             query?: never;
@@ -771,7 +939,7 @@ export interface paths {
          * 본문 이미지 올리기
          * @description png, jpg, gif, webp만 (파일 내용으로 판별, SVG 안 됨). 크기 초과·형식 오류·빈 파일 V001. 올린 이미지는 임시이고, 글을 저장할 때 본문에 쓰이면 남는다
          */
-        post: operations["upload"];
+        post: operations["upload_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -950,6 +1118,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/parties/{id}/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 회원 초대
+         * @description 멤버만(A102). R001 해산·없는 회원·관리자 계정, B114 이미 멤버이거나 대기 초대가 있음, B104 참가 제한
+         */
+        post: operations["invite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/parties/{id}/close": {
         parameters: {
             query?: never;
@@ -984,6 +1172,46 @@ export interface paths {
          * @description 참가 방식과 상관없이 바로 멤버가 된다. B107 유효하지 않은 초대, 그 밖의 오류는 참가와 같다
          */
         post: operations["joinByInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parties/invitations/{invitationId}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 받은 초대 거절
+         * @description 초대한 쪽에 알리지 않는다. R001 없거나 남의 초대, B107 끝났거나 만료·해산
+         */
+        post: operations["decline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parties/invitations/{invitationId}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 받은 초대 수락
+         * @description 참가 방식과 상관없이 바로 멤버가 된다. R001 없거나 남의 초대, B107 끝났거나 만료·해산, 그 밖의 오류는 초대 코드 입장과 같다
+         */
+        post: operations["accept"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1028,6 +1256,238 @@ export interface paths {
          * @description 첨부는 본문 이미지 올리기로 받은 주소, 다섯 장까지. 고를 수 없는 분류나 올리지 않은 이미지면 V001
          */
         post: operations["create_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/guilds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 길드 찾기
+         * @description 공개·승인 길드만 길드원 많은 순, 같으면 최근 만든 순. 이름 일부와 게임으로 거른다
+         */
+        get: operations["search"];
+        put?: never;
+        /**
+         * 길드 만들기
+         * @description 만든 회원이 길드장이고 "일반" 채널이 생긴다. 칸이 잘못되면 V001, 이름 겹침 B601, 길드 5개 B603, 관리자 계정은 A604
+         */
+        post: operations["create_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/guilds/{id}/owner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 길드장 넘기기
+         * @description 길드장만(A601). 넘기면 운영진이 된다. 자기 자신 B616
+         */
+        post: operations["transferOwner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/guilds/{id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 가입
+         * @description 공개 길드에 바로 가입한다. 승인 길드 B606, 초대 전용 R001, 참가 제한 B605, 이미 길드원 B604, 정원 B602, 길드 5개 B603
+         */
+        post: operations["join_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/guilds/{id}/join-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 신청 목록
+         * @description 길드장·운영진만(A602). 대기 신청을 신청순으로
+         */
+        get: operations["list_1"];
+        put?: never;
+        /**
+         * 가입 신청
+         * @description 승인 길드만. 공개 길드 B606, 초대 전용 R001, 참가 제한 B605, 이미 길드원 B604, 정원 B602, 대기 신청 B607, 거절된 날 B608
+         */
+        post: operations["apply_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/guilds/{id}/join-requests/{requestId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 신청 거절
+         * @description 길드장·운영진만(A602). 대기 신청이 아니면 R001. 그 회원은 다음 날부터 다시 신청할 수 있다
+         */
+        post: operations["reject_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/guilds/{id}/join-requests/{requestId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 신청 받기
+         * @description 길드장·운영진만(A602). 대기 신청이 아니면 R001. 정원 B602, 신청자가 길드 5개 B603
+         */
+        post: operations["approve_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/guilds/{id}/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 회원 초대
+         * @description 길드장·운영진만(A602). 없거나 탈퇴했거나 관리자 계정이면 R001, 이미 길드원이거나 대기 초대가 있으면 B610
+         */
+        post: operations["invite_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/guilds/{id}/channels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 채널 만들기
+         * @description 길드장·운영진만(A602). 20개 B612, 이름 겹침 B613
+         */
+        post: operations["create_3"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/guilds/{id}/channels/{channelId}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 메시지 목록
+         * @description 오래된 것부터. before가 있으면 그 앞, after가 있으면 그 뒤(다시 연결된 뒤), 둘 다 없으면 마지막 size개. 길드원이 아니면 A603, 지운 채널 R001
+         */
+        get: operations["getPage_2"];
+        put?: never;
+        /**
+         * 메시지 보내기
+         * @description 1~1000자. 커밋 뒤 길드 주소로 보낸다. 길드원이 아니면 A603, 지운 채널 R001
+         */
+        post: operations["send_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/guilds/invitations/{invitationId}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 초대 거절
+         * @description 초대한 쪽에 알리지 않는다. 없거나 남의 초대 R001, 끝난 초대 B609
+         */
+        post: operations["decline_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/guilds/invitations/{invitationId}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 초대 수락
+         * @description 참가 방식과 상관없이 바로 길드원이 된다. 없거나 남의 초대 R001, 끝났거나 만료됐거나 해산한 길드 B609, 정원 B602, 길드 5개 B603
+         */
+        post: operations["accept_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1381,13 +1841,13 @@ export interface paths {
          * 사용자 목록
          * @description 최신순 페이징. 지운 사용자와 시스템 계정은 빠진다. moa: 역할, 최고 관리자, 요청한 사람이 다룰 수 없는 이유(protection). moa 018: deleted=true면 파기 예정 계정(스스로 탈퇴했거나 관리자가 지움, 파기 전)만, 요청 시각 최신순. pending으로 상태를 거른다(WITHDRAWAL·DELETION). moa 021: suspended=true면 지금 정지 중인 계정만. 행마다 지금 정지(suspension, 없으면 null)
          */
-        get: operations["search"];
+        get: operations["search_1"];
         put?: never;
         /**
          * 사용자 만들기
          * @description 임시 비밀번호로 만들고 응답에 한 번만 보인다. 아이디 형식 V001, 중복 R002. moa: 계정 종류 ADMIN(관리자 계정)도 사용자 관리 권한으로 만든다
          */
-        post: operations["create_2"];
+        post: operations["create_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1499,7 +1959,7 @@ export interface paths {
          * 역할 만들기
          * @description 코드 형식·등록되지 않은 권한 V001, 내가 가지지 않은 권한 A005, 코드 중복 R002
          */
-        post: operations["create_3"];
+        post: operations["create_5"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1581,13 +2041,13 @@ export interface paths {
          * 팝업 목록
          * @description 순서, 노출 시작이 늦은 것 순 페이징. 상태를 보내지 않으면 끝난 팝업은 뺀다
          */
-        get: operations["search_1"];
+        get: operations["search_2"];
         put?: never;
         /**
          * 팝업 등록
          * @description 내용은 걸러 저장한다. 끝 일시가 시작보다 앞이면 V001
          */
-        post: operations["create_4"];
+        post: operations["create_6"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1625,13 +2085,13 @@ export interface paths {
          * 공지 목록
          * @description 임시 저장 포함, 고친 최신순 페이징
          */
-        get: operations["search_2"];
+        get: operations["search_3"];
         put?: never;
         /**
          * 공지 만들기
          * @description publish=true면 바로 게시, 아니면 임시 저장. 본문은 걸러 저장한다
          */
-        post: operations["create_5"];
+        post: operations["create_7"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1692,7 +2152,7 @@ export interface paths {
          * 메뉴 만들기
          * @description 등록되지 않았거나 대상이 다른 연결 화면·공개 범위 V001, 없는 부모 R001, 3단계가 되는 부모 B001
          */
-        post: operations["create_6"];
+        post: operations["create_8"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1730,13 +2190,13 @@ export interface paths {
          * 금칙어 목록
          * @description 바꾼 시각 최신 순. 조건(keyword, type, action)은 모두 선택이고 함께 주면 AND
          */
-        get: operations["getPage_2"];
+        get: operations["getPage_3"];
         put?: never;
         /**
          * 금칙어 추가
          * @description 키워드가 비었거나 30자를 넘거나 맞춘 뒤 글자가 없으면 V001(keyword), 처리 방식 규칙에 안 맞으면 V001(action), 맞춘 값이 같은 키워드가 있으면 B601
          */
-        post: operations["create_7"];
+        post: operations["create_9"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1774,13 +2234,13 @@ export interface paths {
          * FAQ 목록
          * @description 전체(쪽 없음). 순서, 나중에 등록한 것 순
          */
-        get: operations["search_3"];
+        get: operations["search_4"];
         put?: never;
         /**
          * FAQ 등록
          * @description 답은 걸러 저장한다. 200개면 B301, 고를 수 없는 분류면 V001 (칸 categoryCode)
          */
-        post: operations["create_8"];
+        post: operations["create_10"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1860,13 +2320,13 @@ export interface paths {
          * 배너 목록
          * @description 순서, 노출 시작이 늦은 것 순 페이징. 상태를 보내지 않으면 끝난 배너는 뺀다
          */
-        get: operations["search_4"];
+        get: operations["search_5"];
         put?: never;
         /**
          * 배너 등록
          * @description 이미지는 rich-text 이미지 올리기로 받은 주소. GIF, 없는 이미지, 끝 일시가 시작보다 앞이면 V001
          */
-        post: operations["create_9"];
+        post: operations["create_11"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1944,7 +2404,7 @@ export interface paths {
          * 내 소셜 연결
          * @description 켜진 제공자 중 연결된 것과 비밀번호 유무. 관리자·운영자 A010
          */
-        get: operations["list"];
+        get: operations["list_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1985,6 +2445,66 @@ export interface paths {
          * @description 필수 약관(SERVICE, PRIVACY)마다 현재 버전. 문안은 프론트가 버전으로 고른다
          */
         get: operations["current_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shortforms/{id}/video": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 숏폼 영상
+         * @description H.264 MP4. Range 요청을 받는다. hd가 없으면 sd를 준다. 공개되지 않았으면 R001
+         */
+        get: operations["video"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shortforms/{id}/thumbnail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 숏폼 썸네일
+         * @description JPEG. 공개되지 않았으면 R001
+         */
+        get: operations["thumbnail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shortforms/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 내 숏폼
+         * @description 처리 중·실패를 포함한 모든 내 숏폼, 최근 순
+         */
+        get: operations["mine_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2073,6 +2593,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/parties/invitations/{invitationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 받은 초대의 파티
+         * @description 수락 창에서 포지션·티어 조건을 보인다. R001 없거나 남의 초대, B107 끝났거나 만료·해산
+         */
+        get: operations["getParty"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications": {
         parameters: {
             query?: never;
@@ -2084,7 +2624,7 @@ export interface paths {
          * 내 알림 목록
          * @description 최신순 페이징. 벨 펼침은 size=10
          */
-        get: operations["getPage_3"];
+        get: operations["getPage_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2141,7 +2681,7 @@ export interface paths {
          * 공지 목록
          * @description 게시한 공지만. 고정 먼저, 그다음 게시 최신순
          */
-        get: operations["getPage_4"];
+        get: operations["getPage_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2161,7 +2701,7 @@ export interface paths {
          * 공지 하나
          * @description 게시한 공지만. 임시 저장·지운 공지·없는 공지는 R001
          */
-        get: operations["get_6"];
+        get: operations["get_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2230,6 +2770,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/members/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 닉네임으로 회원 찾기
+         * @description 닉네임이 그 글자로 시작하는 회원. 나, 관리자 계정, 탈퇴한 회원은 빠진다. 비었거나 20자를 넘으면 V001
+         */
+        get: operations["search_6"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/legal/{document}": {
         parameters: {
             query?: never;
@@ -2281,14 +2841,14 @@ export interface paths {
          * 내 문의 하나
          * @description 없거나 남의 문의면 R001
          */
-        get: operations["get_7"];
+        get: operations["get_9"];
         put?: never;
         post?: never;
         /**
          * 내 문의 지우기
          * @description 답변 대기만 지운다(답변 완료면 B001). 없거나 남의 문의면 R001
          */
-        delete: operations["delete_8"];
+        delete: operations["delete_10"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2314,6 +2874,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/guilds/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 내 길드
+         * @description 속한 길드, 대기 신청, 받은 초대. 관리자 계정은 A604
+         */
+        get: operations["me_3"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/faqs": {
         parameters: {
             query?: never;
@@ -2325,7 +2905,7 @@ export interface paths {
          * FAQ 목록
          * @description 켜져 있고 분류가 사용 중인 FAQ만, 순서대로 답까지 준다. keyword는 질문이나 답에 들어 있는 글자
          */
-        get: operations["list_1"];
+        get: operations["list_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2385,7 +2965,7 @@ export interface paths {
          * 운영 이메일
          * @description 관리자가 삭제한 계정 안내에 보인다. 설정이 없으면 email이 null
          */
-        get: operations["get_8"];
+        get: operations["get_10"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2569,7 +3149,7 @@ export interface paths {
          * 파기 이력 목록
          * @description 최신순. 조건(target, from, to)은 모두 선택이고 함께 주면 AND. from이 to보다 늦으면 V001
          */
-        get: operations["getPage_5"];
+        get: operations["getPage_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2609,7 +3189,7 @@ export interface paths {
          * 접속 이력 목록
          * @description 최신순. 조건(userId, loginId, success, from, to)은 모두 선택이고 함께 주면 AND. from이 to보다 늦으면 V001
          */
-        get: operations["getPage_6"];
+        get: operations["getPage_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2629,7 +3209,7 @@ export interface paths {
          * 문의 목록
          * @description 쓴 최신순 페이징. 상태를 보내지 않으면 답변 대기만
          */
-        get: operations["search_5"];
+        get: operations["search_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2649,7 +3229,7 @@ export interface paths {
          * 문의 하나
          * @description 없으면 R001
          */
-        get: operations["get_9"];
+        get: operations["get_11"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2709,7 +3289,7 @@ export interface paths {
          * 작업 이력 목록
          * @description 최신순. 조건(from, to, actionType, actorLoginId, targetLoginId, targetUserId)은 모두 선택이고 함께 주면 AND. 아이디는 작업 때 값과 정확히 같은 것을 찾는다. from이 to보다 늦으면 V001
          */
-        get: operations["getPage_7"];
+        get: operations["getPage_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2793,6 +3373,66 @@ export interface paths {
          * @description 대기 중인 내 신청이 없으면 R001
          */
         delete: operations["cancel"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/guilds/{id}/members/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * 내보내기
+         * @description 길드장·운영진만(A602). 운영진이 운영진·길드장을 내보내면 A605, 자기 자신 B616
+         */
+        delete: operations["kick_1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/guilds/{id}/members/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * 나가기
+         * @description 길드원이 아니면 A603. 다른 길드원이 있는 길드장은 B611. 혼자 남은 길드장이 나가면 해산한다
+         */
+        delete: operations["leave_1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/guilds/{id}/join-requests/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * 내 신청 취소
+         * @description 대기 신청이 없으면 R001
+         */
+        delete: operations["cancel_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2955,6 +3595,96 @@ export interface components {
              * @description 다음에 닉네임을 바꿀 수 있는 시각. 지금 바꿀 수 있으면 null
              */
             nicknameChangeableAt?: string;
+        };
+        /** @description 숏폼 설명·게임·포지션 고치기 */
+        ShortformRequest: {
+            /** @description 게임 코드 (GAME 그룹) */
+            gameCode: string;
+            /** @description 포지션 코드 (<게임>_POSITION 그룹). 없으면 비운다 */
+            positionCode: string;
+            /** @description 설명 (0~150자) */
+            description: string;
+        };
+        /** @description 숏폼 */
+        ShortformResponse: {
+            /**
+             * Format: int64
+             * @description 숏폼 ID
+             */
+            id: number;
+            /** @description 올린 회원 */
+            uploader: components["schemas"]["ShortformUploaderResponse"];
+            /** @description 게임 코드 */
+            gameCode: string;
+            /** @description 포지션 코드. 없으면 null */
+            positionCode: string;
+            /** @description 설명 */
+            description: string;
+            /**
+             * @description 상태 (PROCESSING, READY, FAILED). 다른 사람에게는 READY만 보인다
+             * @enum {string}
+             */
+            status: "PROCESSING" | "READY" | "FAILED";
+            /**
+             * Format: int32
+             * @description 원본 너비 (회전 반영)
+             */
+            width: number;
+            /**
+             * Format: int32
+             * @description 원본 높이 (회전 반영)
+             */
+            height: number;
+            /**
+             * Format: int32
+             * @description 길이 (ms)
+             */
+            durationMs: number;
+            /** @description 소리 트랙이 있는지 */
+            hasAudio: boolean;
+            /** @description hd 화질이 있는지 */
+            hasHd: boolean;
+            /**
+             * Format: int32
+             * @description 좋아요 수
+             */
+            likeCount: number;
+            /**
+             * Format: int32
+             * @description 조회수
+             */
+            viewCount: number;
+            /** @description 내가 좋아요를 눌렀는지. 로그인하지 않았으면 false */
+            liked: boolean;
+            /** @description 내가 올렸는지 */
+            mine: boolean;
+            /**
+             * Format: date-time
+             * @description 올린 시각
+             */
+            createdAt: string;
+        };
+        /** @description 숏폼을 올린 회원 */
+        ShortformUploaderResponse: {
+            /**
+             * Format: int64
+             * @description 회원 ID
+             */
+            userId: number;
+            /** @description 표시 이름. 탈퇴했으면 "탈퇴한 회원" */
+            displayName: string;
+            /** @description 기본 아바타 키 */
+            avatarKey: string;
+        };
+        /** @description 좋아요 상태 */
+        ShortformLikeResponse: {
+            /** @description 내가 눌렀는지 */
+            liked: boolean;
+            /**
+             * Format: int32
+             * @description 좋아요 수
+             */
+            likeCount: number;
         };
         /** @description 파티 정보 고치기 (specs/008-party US7-AC1, US10-AC10). 모든 칸을 보낸 값으로 바꾼다 */
         PartyModifyRequest: {
@@ -3150,6 +3880,133 @@ export interface components {
              * @enum {string}
              */
             joinPolicy: "OPEN" | "APPROVAL" | "PRIVATE";
+        };
+        /** @description 길드 만들기·고치기 (specs/024-guild FR-001) */
+        GuildRequest: {
+            /** @description 이름 2~20자. 앞뒤 공백을 빼고 대소문자 없이 겹치지 않아야 한다 */
+            name: string;
+            /** @description 소개 0~500자 */
+            description: string;
+            /** @description 주 게임 코드 (GAME 그룹). 없으면 비운다 */
+            gameCode: string;
+            /**
+             * @description 참가 방식
+             * @enum {string}
+             */
+            joinPolicy: "OPEN" | "APPROVAL" | "INVITE_ONLY";
+        };
+        /** @description 길드 채널 */
+        GuildChannelResponse: {
+            /**
+             * Format: int64
+             * @description 채널 ID
+             */
+            id: number;
+            /** @description 이름 */
+            name: string;
+        };
+        /** @description 길드 상세 */
+        GuildDetailResponse: {
+            /**
+             * Format: int64
+             * @description 길드 ID
+             */
+            id: number;
+            /** @description 이름 */
+            name: string;
+            /** @description 소개 */
+            description: string;
+            /** @description 주 게임 코드. 없으면 null */
+            gameCode: string;
+            /**
+             * @description 참가 방식
+             * @enum {string}
+             */
+            joinPolicy: "OPEN" | "APPROVAL" | "INVITE_ONLY";
+            /**
+             * Format: int32
+             * @description 길드원 수
+             */
+            memberCount: number;
+            /**
+             * Format: int32
+             * @description 길드원 상한
+             */
+            capacity: number;
+            /** @description 길드장 */
+            owner: components["schemas"]["GuildUserResponse"];
+            /**
+             * Format: date-time
+             * @description 만든 시각
+             */
+            createdAt: string;
+            /** @description 길드원. 길드장, 운영진, 길드원 순, 같은 역할은 들어온 순 */
+            members: components["schemas"]["GuildMemberResponse"][];
+            /** @description 채널. 길드원에게만, 아니면 빈 목록 */
+            channels: components["schemas"]["GuildChannelResponse"][];
+            /** @description 나와의 관계 */
+            me: components["schemas"]["GuildMeResponse"];
+            /**
+             * Format: int32
+             * @description 대기 신청 수. 길드장·운영진에게만, 아니면 null
+             */
+            pendingRequestCount: number;
+        };
+        /** @description 보는 사람과 길드의 관계 */
+        GuildMeResponse: {
+            /**
+             * @description 관계
+             * @enum {string}
+             */
+            relation: "NONE" | "MEMBER" | "MANAGER" | "OWNER" | "PENDING" | "BANNED";
+            /**
+             * Format: int64
+             * @description 대기 신청 ID. PENDING일 때만
+             */
+            joinRequestId: number;
+        };
+        /** @description 길드원 */
+        GuildMemberResponse: {
+            /**
+             * Format: int64
+             * @description 회원 ID
+             */
+            userId: number;
+            /** @description 표시 이름 (닉네임) */
+            displayName: string;
+            /**
+             * @description 역할
+             * @enum {string}
+             */
+            role: "OWNER" | "MANAGER" | "MEMBER";
+            /**
+             * Format: date-time
+             * @description 들어온 시각
+             */
+            joinedAt: string;
+        };
+        /** @description 길드 회원 */
+        GuildUserResponse: {
+            /**
+             * Format: int64
+             * @description 회원 ID
+             */
+            userId: number;
+            /** @description 표시 이름 (닉네임). 탈퇴한 회원은 "탈퇴한 회원" */
+            displayName: string;
+        };
+        /** @description 길드원 역할 바꾸기 (specs/024-guild US5-AC3) */
+        GuildRoleRequest: {
+            /**
+             * @description MANAGER 또는 MEMBER. 길드장은 넘기기로 바꾼다
+             * @enum {string}
+             */
+            role: "OWNER" | "MANAGER" | "MEMBER";
+        };
+        /** @description 채널 만들기·이름 바꾸기 (specs/024-guild FR-013) */
+        GuildChannelRequest: {
+            /** @description 이름 1~20자 */
+            name: string;
         };
         /** @description 사용자 역할 바꾸기 요청 */
         UserRoleReplaceRequest: {
@@ -4177,6 +5034,22 @@ export interface components {
              */
             joinRequestId: number;
         };
+        /** @description 회원 초대 (specs/008-party US11) */
+        PartyInvitationCreateRequest: {
+            /**
+             * Format: int64
+             * @description 초대할 회원 ID (회원 찾기에서 고른다)
+             */
+            userId: number;
+        };
+        /** @description 보낸 초대 */
+        PartyInvitationCreatedResponse: {
+            /**
+             * Format: int64
+             * @description 초대 ID
+             */
+            invitationId: number;
+        };
         /** @description 구독 키 (base64url) */
         Keys: {
             p256dh: string;
@@ -4250,6 +5123,82 @@ export interface components {
             answeredAt?: string;
             /** @description 지울 수 있는지 (답변 대기) */
             deletable: boolean;
+        };
+        /** @description 길드장 넘기기 (specs/024-guild US5-AC5) */
+        GuildOwnerRequest: {
+            /**
+             * Format: int64
+             * @description 새 길드장 회원 ID
+             */
+            userId: number;
+        };
+        /** @description 길드 가입 신청 (specs/024-guild FR-008) */
+        GuildJoinRequestCreateRequest: {
+            /** @description 한마디 0~200자 */
+            message: string;
+        };
+        /** @description 만든 가입 신청 */
+        GuildJoinRequestCreatedResponse: {
+            /**
+             * Format: int64
+             * @description 신청 ID
+             */
+            joinRequestId: number;
+        };
+        /** @description 길드 초대 (specs/024-guild FR-012) */
+        GuildInvitationCreateRequest: {
+            /**
+             * Format: int64
+             * @description 초대할 회원 ID (회원 찾기에서 고름)
+             */
+            userId: number;
+        };
+        /** @description 보낸 길드 초대 */
+        GuildInvitationCreatedResponse: {
+            /**
+             * Format: int64
+             * @description 초대 ID
+             */
+            invitationId: number;
+        };
+        /** @description 길드 채널에 메시지 보내기 (specs/024-guild FR-014) */
+        GuildMessageCreateRequest: {
+            /** @description 내용 1~1000자. 글자만 */
+            content: string;
+        };
+        /** @description 길드 메시지 */
+        GuildMessageResponse: {
+            /**
+             * Format: int64
+             * @description 메시지 ID (커서)
+             */
+            id: number;
+            /**
+             * Format: int64
+             * @description 채널 ID
+             */
+            channelId: number;
+            /**
+             * @description 종류
+             * @enum {string}
+             */
+            type: "CHAT" | "SYSTEM";
+            /** @description 보낸 회원. SYSTEM이면 null */
+            sender: components["schemas"]["GuildUserResponse"];
+            /** @description 내용. SYSTEM이면 null */
+            content: string;
+            /**
+             * @description 안내 종류. CHAT이면 null
+             * @enum {string}
+             */
+            systemEvent: "JOINED" | "LEFT" | "KICKED" | "ROLE_CHANGED" | "OWNER_CHANGED";
+            /** @description 안내의 대상 회원. CHAT이면 null */
+            subject: components["schemas"]["GuildUserResponse"];
+            /**
+             * Format: date-time
+             * @description 보낸 시각
+             */
+            sentAt: string;
         };
         /** @description 토큰 재발급·로그아웃 요청. 앱만 본문을 보낸다. 웹은 쿠키로 보내므로 본문이 없다 */
         AuthRefreshRequest: {
@@ -4859,6 +5808,13 @@ export interface components {
         TermsResponse: {
             terms: components["schemas"]["Item"][];
         };
+        /** @description 숏폼 목록의 한 묶음 */
+        ShortformSliceResponse: {
+            /** @description 숏폼 */
+            items: components["schemas"]["ShortformResponse"][];
+            /** @description 다음 묶음 커서. 더 없으면 null */
+            nextCursor: string;
+        };
         /** @description 기본 아바타 목록 */
         AvatarListResponse: {
             /** @description 아바타 키 (순서대로). 그림은 프론트 /avatars/<키>.svg */
@@ -5004,6 +5960,42 @@ export interface components {
              */
             myRole: "HOST" | "MEMBER";
         };
+        /** @description 초대한 파티 요약 */
+        MyPartyInvitationParty: {
+            /**
+             * Format: int64
+             * @description 파티 ID
+             */
+            id: number;
+            /** @description 제목 */
+            title: string;
+            /** @description 게임 코드 */
+            gameCode: string;
+            /** @description 포지션 조건이 있는지. 있으면 수락할 때 포지션을 고른다 */
+            positionEnabled: boolean;
+        };
+        /** @description 받은 초대 (specs/008-party US11) */
+        MyPartyInvitationResponse: {
+            /**
+             * Format: int64
+             * @description 초대 ID
+             */
+            invitationId: number;
+            /** @description 초대한 파티 */
+            party: components["schemas"]["MyPartyInvitationParty"];
+            /** @description 초대한 회원 */
+            inviter: components["schemas"]["PartyUserResponse"];
+            /**
+             * Format: date-time
+             * @description 받은 시각
+             */
+            invitedAt: string;
+            /**
+             * Format: date-time
+             * @description 만료 시각 (받은 뒤 24시간)
+             */
+            expiresAt: string;
+        };
         /** @description 신청한 파티 요약 */
         MyPartyJoinRequestPartyResponse: {
             /**
@@ -5039,6 +6031,8 @@ export interface components {
             party: components["schemas"]["MyPartyCardResponse"];
             /** @description 대기 중인 신청. 신청순 */
             joinRequests: components["schemas"]["MyPartyJoinRequestResponse"][];
+            /** @description 받은 초대. 대기 중이고 만료되지 않은 것만 받은 순 (US11) */
+            invitations: components["schemas"]["MyPartyInvitationResponse"][];
         };
         /** @description 초대 미리보기 */
         PartyInvitePreviewResponse: {
@@ -5085,7 +6079,7 @@ export interface components {
              * @description 종류
              * @enum {string}
              */
-            type: "SYSTEM" | "PARTY_APPLIED" | "PARTY_APPROVED" | "PARTY_REJECTED" | "PARTY_HOST_CHANGED" | "PARTY_KICKED" | "PARTY_DISSOLVED" | "INQUIRY_ANSWERED";
+            type: "SYSTEM" | "PARTY_APPLIED" | "PARTY_APPROVED" | "PARTY_REJECTED" | "PARTY_HOST_CHANGED" | "PARTY_KICKED" | "PARTY_DISSOLVED" | "PARTY_INVITED" | "GUILD_INVITED" | "GUILD_APPLIED" | "GUILD_APPROVED" | "GUILD_REJECTED" | "GUILD_KICKED" | "GUILD_ROLE_CHANGED" | "GUILD_OWNER_CHANGED" | "GUILD_DISBANDED" | "SHORTFORM_READY" | "SHORTFORM_FAILED" | "INQUIRY_ANSWERED";
             /** @description 제목 */
             title: string;
             /**
@@ -5237,6 +6231,45 @@ export interface components {
             /** @description 하위 메뉴 */
             children: components["schemas"]["MyMenuResponse"][];
         };
+        /** @description 회원 찾기 한 줄 */
+        MemberSearchResponse: {
+            /**
+             * Format: int64
+             * @description 회원 ID
+             */
+            userId: number;
+            /** @description 닉네임 */
+            nickname: string;
+            /** @description 닉네임 태그 (0001~9999). 프로필이 없으면 null */
+            tag: string;
+            /** @description 아바타 키 */
+            avatarKey: string;
+        };
+        /** @description 페이징 응답 */
+        PageResponseMemberSearchResponse: {
+            /** @description 항목 */
+            content: components["schemas"]["MemberSearchResponse"][];
+            /**
+             * Format: int32
+             * @description 페이지 번호 (0부터)
+             */
+            page: number;
+            /**
+             * Format: int32
+             * @description 페이지 크기
+             */
+            size: number;
+            /**
+             * Format: int64
+             * @description 전체 항목 수
+             */
+            totalElements: number;
+            /**
+             * Format: int32
+             * @description 전체 페이지 수
+             */
+            totalPages: number;
+        };
         /** @description 지금 시행 중인 버전 */
         Current: {
             /**
@@ -5385,6 +6418,154 @@ export interface components {
              * @description 전체 페이지 수
              */
             totalPages: number;
+        };
+        /** @description 길드 요약 */
+        GuildSummaryResponse: {
+            /**
+             * Format: int64
+             * @description 길드 ID
+             */
+            id: number;
+            /** @description 이름 */
+            name: string;
+            /** @description 소개 */
+            description: string;
+            /** @description 주 게임 코드. 없으면 null */
+            gameCode: string;
+            /**
+             * @description 참가 방식
+             * @enum {string}
+             */
+            joinPolicy: "OPEN" | "APPROVAL" | "INVITE_ONLY";
+            /**
+             * Format: int32
+             * @description 길드원 수
+             */
+            memberCount: number;
+            /**
+             * Format: int32
+             * @description 길드원 상한
+             */
+            capacity: number;
+            /** @description 길드장 */
+            owner: components["schemas"]["GuildUserResponse"];
+            /**
+             * @description 내 역할. 내 길드에서만, 아니면 null
+             * @enum {string}
+             */
+            myRole: "OWNER" | "MANAGER" | "MEMBER";
+            /**
+             * Format: date-time
+             * @description 만든 시각
+             */
+            createdAt: string;
+        };
+        /** @description 페이징 응답 */
+        PageResponseGuildSummaryResponse: {
+            /** @description 항목 */
+            content: components["schemas"]["GuildSummaryResponse"][];
+            /**
+             * Format: int32
+             * @description 페이지 번호 (0부터)
+             */
+            page: number;
+            /**
+             * Format: int32
+             * @description 페이지 크기
+             */
+            size: number;
+            /**
+             * Format: int64
+             * @description 전체 항목 수
+             */
+            totalElements: number;
+            /**
+             * Format: int32
+             * @description 전체 페이지 수
+             */
+            totalPages: number;
+        };
+        /** @description 길드 가입 신청 (운영진이 보는 목록) */
+        GuildJoinRequestResponse: {
+            /**
+             * Format: int64
+             * @description 신청 ID
+             */
+            joinRequestId: number;
+            /** @description 신청한 회원 */
+            user: components["schemas"]["GuildUserResponse"];
+            /** @description 한마디 */
+            message: string;
+            /**
+             * Format: date-time
+             * @description 신청 시각
+             */
+            appliedAt: string;
+        };
+        /** @description 길드 메시지 한 묶음 */
+        GuildMessagePageResponse: {
+            /** @description 메시지. 오래된 것부터 */
+            items: components["schemas"]["GuildMessageResponse"][];
+            /** @description 더 있는지 (before 쪽이면 더 오래된 것, after 쪽이면 더 새로운 것) */
+            hasMore: boolean;
+        };
+        /** @description 길드 이름과 게임 */
+        GuildRefResponse: {
+            /**
+             * Format: int64
+             * @description 길드 ID
+             */
+            id: number;
+            /** @description 이름 */
+            name: string;
+            /** @description 주 게임 코드. 없으면 null */
+            gameCode: string;
+        };
+        /** @description 받은 길드 초대 */
+        MyGuildInvitationResponse: {
+            /**
+             * Format: int64
+             * @description 초대 ID
+             */
+            invitationId: number;
+            /** @description 길드 */
+            guild: components["schemas"]["GuildRefResponse"];
+            /** @description 초대한 회원 */
+            inviter: components["schemas"]["GuildUserResponse"];
+            /**
+             * Format: date-time
+             * @description 받은 시각
+             */
+            invitedAt: string;
+            /**
+             * Format: date-time
+             * @description 만료 시각
+             */
+            expiresAt: string;
+        };
+        /** @description 내 대기 신청 */
+        MyGuildJoinRequestResponse: {
+            /**
+             * Format: int64
+             * @description 신청 ID
+             */
+            joinRequestId: number;
+            /** @description 길드 */
+            guild: components["schemas"]["GuildRefResponse"];
+            /**
+             * Format: date-time
+             * @description 신청 시각
+             */
+            appliedAt: string;
+        };
+        /** @description 내 길드 */
+        MyGuildsResponse: {
+            /** @description 속한 길드 (들어온 순) */
+            guilds: components["schemas"]["GuildSummaryResponse"][];
+            /** @description 대기 신청 */
+            joinRequests: components["schemas"]["MyGuildJoinRequestResponse"][];
+            /** @description 받은 초대 (받은 순) */
+            invitations: components["schemas"]["MyGuildInvitationResponse"][];
         };
         /** @description 사용자 FAQ 항목. 펼칠 때 따로 부르지 않도록 답까지 담는다 */
         FaqPublicResponse: {
@@ -6720,12 +7901,124 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["PartyDetailResponse"];
+                    "*/*": components["schemas"]["ShortformResponse"];
                 };
             };
         };
     };
     modify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShortformRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShortformResponse"];
+                };
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    like: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShortformLikeResponse"];
+                };
+            };
+        };
+    };
+    unlike: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShortformLikeResponse"];
+                };
+            };
+        };
+    };
+    get_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PartyDetailResponse"];
+                };
+            };
+        };
+    };
+    modify_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -6853,6 +8146,149 @@ export interface operations {
             };
         };
     };
+    get_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GuildDetailResponse"];
+                };
+            };
+        };
+    };
+    modify_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuildRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GuildDetailResponse"];
+                };
+            };
+        };
+    };
+    disband: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    changeRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuildRoleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GuildDetailResponse"];
+                };
+            };
+        };
+    };
+    rename: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                channelId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuildChannelRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GuildChannelResponse"];
+                };
+            };
+        };
+    };
+    delete_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                channelId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getRolesOfUser: {
         parameters: {
             query?: never;
@@ -6899,7 +8335,7 @@ export interface operations {
             };
         };
     };
-    get_1: {
+    get_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -6921,7 +8357,7 @@ export interface operations {
             };
         };
     };
-    rename: {
+    rename_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -6947,7 +8383,7 @@ export interface operations {
             };
         };
     };
-    delete: {
+    delete_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -6971,7 +8407,7 @@ export interface operations {
             };
         };
     };
-    changeRole: {
+    changeRole_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -7059,7 +8495,7 @@ export interface operations {
             };
         };
     };
-    modify_1: {
+    modify_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -7085,7 +8521,7 @@ export interface operations {
             };
         };
     };
-    delete_1: {
+    delete_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -7105,7 +8541,7 @@ export interface operations {
             };
         };
     };
-    get_2: {
+    get_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -7127,7 +8563,7 @@ export interface operations {
             };
         };
     };
-    modify_2: {
+    modify_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -7153,7 +8589,7 @@ export interface operations {
             };
         };
     };
-    delete_2: {
+    delete_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -7195,7 +8631,7 @@ export interface operations {
             };
         };
     };
-    get_3: {
+    get_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -7217,7 +8653,7 @@ export interface operations {
             };
         };
     };
-    modify_3: {
+    modify_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -7243,7 +8679,7 @@ export interface operations {
             };
         };
     };
-    delete_3: {
+    delete_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -7289,7 +8725,7 @@ export interface operations {
             };
         };
     };
-    modify_4: {
+    modify_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -7315,7 +8751,7 @@ export interface operations {
             };
         };
     };
-    delete_4: {
+    delete_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -7429,7 +8865,7 @@ export interface operations {
             };
         };
     };
-    delete_5: {
+    delete_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -7449,7 +8885,7 @@ export interface operations {
             };
         };
     };
-    get_4: {
+    get_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -7471,7 +8907,7 @@ export interface operations {
             };
         };
     };
-    modify_5: {
+    modify_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -7497,7 +8933,7 @@ export interface operations {
             };
         };
     };
-    delete_6: {
+    delete_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -7683,7 +9119,7 @@ export interface operations {
             };
         };
     };
-    get_5: {
+    get_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -7705,7 +9141,7 @@ export interface operations {
             };
         };
     };
-    modify_6: {
+    modify_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -7731,7 +9167,7 @@ export interface operations {
             };
         };
     };
-    delete_7: {
+    delete_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -7877,7 +9313,86 @@ export interface operations {
             };
         };
     };
+    list: {
+        parameters: {
+            query?: {
+                tab?: "LATEST" | "POPULAR";
+                gameCode?: string;
+                positionCode?: string;
+                cursor?: string;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShortformSliceResponse"];
+                };
+            };
+        };
+    };
     upload: {
+        parameters: {
+            query?: {
+                gameCode?: string;
+                positionCode?: string;
+                description?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShortformResponse"];
+                };
+            };
+        };
+    };
+    view: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Viewer-Key"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    upload_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -8167,6 +9682,32 @@ export interface operations {
             };
         };
     };
+    invite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartyInvitationCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PartyInvitationCreatedResponse"];
+                };
+            };
+        };
+    };
     close: {
         parameters: {
             query?: never;
@@ -8195,6 +9736,52 @@ export interface operations {
             header?: never;
             path: {
                 code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PartyMemberCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PartyDetailResponse"];
+                };
+            };
+        };
+    };
+    decline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitationId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    accept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitationId: number;
             };
             cookie?: never;
         };
@@ -8277,6 +9864,343 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MyInquiryResponse"];
+                };
+            };
+        };
+    };
+    search: {
+        parameters: {
+            query?: {
+                name?: string;
+                gameCode?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseGuildSummaryResponse"];
+                };
+            };
+        };
+    };
+    create_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuildRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GuildDetailResponse"];
+                };
+            };
+        };
+    };
+    transferOwner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuildOwnerRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GuildDetailResponse"];
+                };
+            };
+        };
+    };
+    join_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GuildDetailResponse"];
+                };
+            };
+        };
+    };
+    list_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GuildJoinRequestResponse"][];
+                };
+            };
+        };
+    };
+    apply_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuildJoinRequestCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GuildJoinRequestCreatedResponse"];
+                };
+            };
+        };
+    };
+    reject_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                requestId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    approve_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                requestId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GuildDetailResponse"];
+                };
+            };
+        };
+    };
+    invite_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuildInvitationCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GuildInvitationCreatedResponse"];
+                };
+            };
+        };
+    };
+    create_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuildChannelRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GuildChannelResponse"];
+                };
+            };
+        };
+    };
+    getPage_2: {
+        parameters: {
+            query?: {
+                before?: number;
+                after?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+                channelId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GuildMessagePageResponse"];
+                };
+            };
+        };
+    };
+    send_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                channelId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuildMessageCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GuildMessageResponse"];
+                };
+            };
+        };
+    };
+    decline_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitationId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    accept_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitationId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GuildDetailResponse"];
                 };
             };
         };
@@ -9093,7 +11017,7 @@ export interface operations {
             };
         };
     };
-    search: {
+    search_1: {
         parameters: {
             query: {
                 request: components["schemas"]["UserSearchRequest"];
@@ -9117,7 +11041,7 @@ export interface operations {
             };
         };
     };
-    create_2: {
+    create_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -9299,7 +11223,7 @@ export interface operations {
             };
         };
     };
-    create_3: {
+    create_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -9419,7 +11343,7 @@ export interface operations {
             };
         };
     };
-    search_1: {
+    search_2: {
         parameters: {
             query: {
                 request: components["schemas"]["PopupSearchRequest"];
@@ -9443,7 +11367,7 @@ export interface operations {
             };
         };
     };
-    create_4: {
+    create_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -9489,7 +11413,7 @@ export interface operations {
             };
         };
     };
-    search_2: {
+    search_3: {
         parameters: {
             query: {
                 request: components["schemas"]["NoticeSearchRequest"];
@@ -9513,7 +11437,7 @@ export interface operations {
             };
         };
     };
-    create_5: {
+    create_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -9601,7 +11525,7 @@ export interface operations {
             };
         };
     };
-    create_6: {
+    create_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -9647,7 +11571,7 @@ export interface operations {
             };
         };
     };
-    getPage_2: {
+    getPage_3: {
         parameters: {
             query: {
                 search: components["schemas"]["ForbiddenWordSearchRequest"];
@@ -9671,7 +11595,7 @@ export interface operations {
             };
         };
     };
-    create_7: {
+    create_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -9719,7 +11643,7 @@ export interface operations {
             };
         };
     };
-    search_3: {
+    search_4: {
         parameters: {
             query: {
                 request: components["schemas"]["FaqSearchRequest"];
@@ -9741,7 +11665,7 @@ export interface operations {
             };
         };
     };
-    create_8: {
+    create_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -9879,7 +11803,7 @@ export interface operations {
             };
         };
     };
-    search_4: {
+    search_5: {
         parameters: {
             query: {
                 request: components["schemas"]["BannerSearchRequest"];
@@ -9903,7 +11827,7 @@ export interface operations {
             };
         };
     };
-    create_9: {
+    create_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -9989,7 +11913,7 @@ export interface operations {
             };
         };
     };
-    list: {
+    list_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -10054,6 +11978,75 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TermsResponse"];
+                };
+            };
+        };
+    };
+    video: {
+        parameters: {
+            query?: {
+                quality?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    thumbnail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    mine_1: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShortformSliceResponse"];
                 };
             };
         };
@@ -10142,7 +12135,29 @@ export interface operations {
             };
         };
     };
-    getPage_3: {
+    getParty: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitationId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PartyDetailResponse"];
+                };
+            };
+        };
+    };
+    getPage_4: {
         parameters: {
             query?: {
                 page?: number;
@@ -10205,7 +12220,7 @@ export interface operations {
             };
         };
     };
-    getPage_4: {
+    getPage_5: {
         parameters: {
             query?: {
                 page?: number;
@@ -10228,7 +12243,7 @@ export interface operations {
             };
         };
     };
-    get_6: {
+    get_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -10310,6 +12325,30 @@ export interface operations {
             };
         };
     };
+    search_6: {
+        parameters: {
+            query: {
+                nickname: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseMemberSearchResponse"];
+                };
+            };
+        };
+    };
     document: {
         parameters: {
             query?: never;
@@ -10385,7 +12424,7 @@ export interface operations {
             };
         };
     };
-    get_7: {
+    get_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -10407,7 +12446,7 @@ export interface operations {
             };
         };
     };
-    delete_8: {
+    delete_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -10450,7 +12489,27 @@ export interface operations {
             };
         };
     };
-    list_1: {
+    me_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyGuildsResponse"];
+                };
+            };
+        };
+    };
+    list_3: {
         parameters: {
             query?: {
                 categoryCode?: string | null;
@@ -10517,7 +12576,7 @@ export interface operations {
             };
         };
     };
-    get_8: {
+    get_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -10739,7 +12798,7 @@ export interface operations {
             };
         };
     };
-    getPage_5: {
+    getPage_6: {
         parameters: {
             query: {
                 search: components["schemas"]["PurgeLogSearchRequest"];
@@ -10785,7 +12844,7 @@ export interface operations {
             };
         };
     };
-    getPage_6: {
+    getPage_7: {
         parameters: {
             query: {
                 search: components["schemas"]["LoginHistorySearchRequest"];
@@ -10811,7 +12870,7 @@ export interface operations {
             };
         };
     };
-    search_5: {
+    search_7: {
         parameters: {
             query: {
                 request: components["schemas"]["InquirySearchRequest"];
@@ -10835,7 +12894,7 @@ export interface operations {
             };
         };
     };
-    get_9: {
+    get_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -10899,7 +12958,7 @@ export interface operations {
             };
         };
     };
-    getPage_7: {
+    getPage_8: {
         parameters: {
             query: {
                 search: components["schemas"]["AdminActionHistorySearchRequest"];
@@ -10996,6 +13055,67 @@ export interface operations {
         };
     };
     cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    kick_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    leave_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cancel_1: {
         parameters: {
             query?: never;
             header?: never;

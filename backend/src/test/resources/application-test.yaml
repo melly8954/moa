@@ -4,6 +4,10 @@ spring:
     locations: classpath:db/migration,classpath:db/localdata,classpath:db/testmigration
 
 app:
+  # moa 015: 영상 파일은 임시 폴더에 둔다. 원본 상한을 작게 두어 큰 파일을 만들지 않고 B703을 본다
+  shortform:
+    dir: ${java.io.tmpdir}/moa-test-shortforms
+    max-bytes: 4096
   jwt:
     secret: test-only-secret-0123456789abcdef0123456789
   audit:

@@ -2,6 +2,7 @@ package com.moa.api.repository.reader.party;
 
 import static com.moa.api.entity.party.QParty.party;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -12,15 +13,18 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
+import com.moa.api.dto.party.InvitationStatus;
 import com.moa.api.dto.party.JoinPolicy;
 import com.moa.api.dto.party.JoinRequestStatus;
 import com.moa.api.dto.party.PartyStatus;
 import com.moa.api.entity.party.Party;
+import com.moa.api.entity.party.PartyInvitation;
 import com.moa.api.entity.party.PartyJoinRequest;
 import com.moa.api.entity.party.PartyMember;
 import com.moa.api.entity.party.PartyMessage;
 import com.moa.api.entity.party.PartyPosition;
 import com.moa.api.repository.jpa.party.PartyBanRepository;
+import com.moa.api.repository.jpa.party.PartyInvitationRepository;
 import com.moa.api.repository.jpa.party.PartyJoinRequestRepository;
 import com.moa.api.repository.jpa.party.PartyMemberRepository;
 import com.moa.api.repository.jpa.party.PartyMessageRepository;
@@ -45,6 +49,7 @@ public class PartyReader {
 	private final PartyJoinRequestRepository joinRequestRepository;
 	private final PartyBanRepository banRepository;
 	private final PartyMessageRepository messageRepository;
+	private final PartyInvitationRepository invitationRepository;
 
 	public Optional<Party> find(Long id) {
 		return partyRepository.findById(id);
@@ -170,5 +175,26 @@ public class PartyReader {
 	/** 탈퇴했는데 멤버 행이나 대기 신청이 남은 회원 (FR-031, research R15) */
 	public List<Long> findWithdrawnUserIdsWithLeftovers() {
 		return memberRepository.findWithdrawnUserIdsWithLeftovers();
+	}
+
+	public Optional<PartyInvitation> findInvitation(Long id) {
+		return invitationRepository.findById(id);
+	}
+
+	/** 받은 초대. 대기 중이고 만료되지 않은 것만 받은 순 (US11-AC1, AC8) */
+	public List<PartyInvitation> findUsableInvitationsOf(Long inviteeUserId, LocalDateTime now) {
+		return invitationRepository.findByInviteeUserIdAndStatusAndExpiresAtAfterOrderByIdAsc(inviteeUserId,
+			InvitationStatus.PENDING, now);
+	}
+
+	/** 만료와 상관없이 이 회원의 대기 초대 */
+	public List<PartyInvitation> findPendingInvitationsOf(Long inviteeUserId) {
+		return invitationRepository.findByInviteeUserIdAndStatus(inviteeUserId, InvitationStatus.PENDING);
+	}
+
+	/** 이 파티가 이 회원에게 보낸 대기 초대. 만료된 것도 돌려준다 */
+	public Optional<PartyInvitation> findPendingInvitation(Long partyId, Long inviteeUserId) {
+		return invitationRepository.findByPartyIdAndInviteeUserIdAndStatus(partyId, inviteeUserId,
+			InvitationStatus.PENDING);
 	}
 }
