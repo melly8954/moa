@@ -19,6 +19,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import com.moa.api.dto.user.NicknameChangeDto;
 import com.moa.api.service.code.CodeService;
+import com.moa.api.service.forbiddenword.ForbiddenWordFilterService;
 import com.moa.api.service.user.MemberActivityPolicy;
 import com.moa.api.service.user.ProfileCreationConflictException;
 import com.moa.api.service.user.ProfileService;
@@ -39,7 +40,8 @@ class ProfileApplicationRetryTest {
 	private final ProfileService profileService = mock(ProfileService.class);
 	private final PlatformTransactionManager transactionManager = mock(PlatformTransactionManager.class);
 	private final ProfileApplication application = new ProfileApplication(mock(MemberActivityPolicy.class),
-		profileService, mock(CodeService.class), new TransactionTemplate(transactionManager));
+		profileService, mock(CodeService.class), new TransactionTemplate(transactionManager),
+		mock(ForbiddenWordFilterService.class));
 
 	@Test
 	@DisplayName("Edge 태그 충돌이 두 번이면 새 트랜잭션으로 다시 하고, 세 번째를 마지막 시도로 부른다")

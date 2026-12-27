@@ -26,6 +26,7 @@ import com.moa.common.security.Role;
 import com.moa.support.AcceptanceTest;
 import com.moa.support.DatabaseCleaner;
 import com.moa.support.FakeOAuthProviderClient;
+import com.moa.support.ForbiddenWordSeed;
 import com.moa.support.TestUsers;
 
 import jakarta.servlet.http.Cookie;
@@ -57,9 +58,14 @@ class SocialLoginAcceptanceTest extends AcceptanceTest {
 	private DatabaseCleaner databaseCleaner;
 
 	/** 로컬 계정 SQL의 admin·user가 남아 있을 수 있어 비우고 시작한다 */
+	@Autowired
+	private ForbiddenWordSeed forbiddenWordSeed;
+
 	@BeforeEach
 	void setUp() {
 		databaseCleaner.clean();
+		// 금칙어 처음 목록 (025). DatabaseCleaner가 지우므로 되돌린다
+		forbiddenWordSeed.restore();
 		testUsers.create(1L, "system", null, Role.USER);
 		testUsers.create(ADMIN_ID, "admin", "admin1234!", Role.ADMIN);
 		// ADMIN은 관리자 계정일 뿐이라 모든 권한은 최고 관리자 역할이 준다 (specs/003-admin-roles research R21)

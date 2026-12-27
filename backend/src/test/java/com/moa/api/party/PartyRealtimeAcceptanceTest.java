@@ -19,6 +19,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import com.jayway.jsonpath.JsonPath;
 import com.moa.common.security.Role;
 import com.moa.support.CodeSeed;
+import com.moa.support.ForbiddenWordSeed;
 import com.moa.support.PartyFixtures;
 import com.moa.support.RealtimeAcceptanceTest;
 
@@ -41,8 +42,13 @@ class PartyRealtimeAcceptanceTest extends RealtimeAcceptanceTest {
 	@Autowired
 	private PartyFixtures partyFixtures;
 
+	@Autowired
+	private ForbiddenWordSeed forbiddenWordSeed;
+
 	@BeforeEach
 	void restoreCodes() {
+		// 금칙어 처음 목록 (025). DatabaseCleaner가 지우므로 되돌린다
+		forbiddenWordSeed.restore();
 		codeSeed.restore();
 	}
 

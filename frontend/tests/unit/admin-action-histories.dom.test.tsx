@@ -192,6 +192,124 @@ describe("관리자 작업 이력", () => {
     expect(within(adminCancel).queryByText("본인")).not.toBeInTheDocument()
   })
 
+  // moa 025 US7 (2026-12-27): 금칙어 작업은 대상 계정이 없어 대상 칸에 키워드(일괄 등록은 수)를 보인다
+  const word = (patch: Partial<NonNullable<AdminActionHistory["forbiddenWord"]>>) => ({
+    keyword: null,
+    type: "PROFANITY" as const,
+    action: null,
+    previousKeyword: null,
+    previousType: null,
+    previousAction: null,
+    bulkCreatedCount: null,
+    bulkSkippedCount: null,
+    ...patch,
+  })
+
+  it("025 US7-AC1 금칙어 추가·수정·삭제는 대상 칸에 키워드, 세부에 종류·처리 방식(수정은 바뀌기 전 → 바뀐 뒤)을 보인다", async () => {
+    adminActionHistory.getPage.mockResolvedValue(
+      page([
+        history(1, {
+          actionType: "FORBIDDEN_WORD_CREATE",
+          target: null,
+          forbiddenWord: word({ keyword: "새욕설", action: "BLOCK" }),
+        }),
+        history(2, {
+          actionType: "FORBIDDEN_WORD_UPDATE",
+          target: null,
+          forbiddenWord: word({
+            keyword: "고친말",
+            action: "MASK",
+            previousKeyword: "고칠말",
+            previousType: "PROFANITY",
+            previousAction: "BLOCK",
+          }),
+        }),
+        history(3, {
+          actionType: "FORBIDDEN_WORD_DELETE",
+          target: null,
+          forbiddenWord: word({ keyword: "시발점", type: "EXCEPTION" }),
+        }),
+      ]),
+    )
+    renderWithIntl(<AdminActionHistoriesPage />)
+
+    await screen.findByText("새욕설")
+    const table = screen.getByRole("table")
+    const created = within(table).getByText("금칙어 추가").closest("tr")!
+    expect(within(created).getByText("새욕설")).toBeInTheDocument()
+    expect(within(created).getByText("욕설 · 막기")).toBeInTheDocument()
+    expect(within(created).getByText("admin")).toBeInTheDocument()
+    const updated = within(table).getByText("금칙어 수정").closest("tr")!
+    expect(within(updated).getByText("고친말")).toBeInTheDocument()
+    expect(within(updated).getByText("고칠말 · 욕설 · 막기 → 고친말 · 욕설 · 가리기")).toBeInTheDocument()
+    const deleted = within(table).getByText("금칙어 삭제").closest("tr")!
+    expect(within(deleted).getByText("시발점")).toBeInTheDocument()
+    expect(within(deleted).getByText("예외 단어")).toBeInTheDocument()
+    expect(screen.queryByText("파기된 계정")).not.toBeInTheDocument()
+  })
+
+  it("025 US7-AC2 금칙어 일괄 등록은 대상 칸에 등록 수·건너뛴 수, 세부에 종류·처리 방식을 보인다", async () => {
+    adminActionHistory.getPage.mockResolvedValue(
+      page([
+        history(1, {
+          actionType: "FORBIDDEN_WORD_BULK_CREATE",
+          target: null,
+          forbiddenWord: word({ action: "MASK", bulkCreatedCount: 2, bulkSkippedCount: 0 }),
+        }),
+      ]),
+    )
+    renderWithIntl(<AdminActionHistoriesPage />)
+
+    await screen.findByText("2개 등록, 0개 건너뜀")
+    const row = within(screen.getByRole("table")).getByText("금칙어 일괄 등록").closest("tr")!
+    expect(within(row).getByText("2개 등록, 0개 건너뜀")).toBeInTheDocument()
+    expect(within(row).getByText("욕설 · 가리기")).toBeInTheDocument()
+  })
+
+  // moa 026 US2-AC1·AC2 (2026-12-27): 이력 내려받기는 대상 칸이 비고, 세부에 이력·형식·줄 수와 조건 줄을 보이며 작업 종류로 거를 수 있다
+  it("026 US2-AC1 이력 내려받기 기록은 대상이 '-'이고, 세부에 이력·형식·줄 수(천 단위 쉼표)와 조건을 보인다", async () => {
+    adminActionHistory.getPage.mockResolvedValue(
+      page([
+        history(1, {
+          actionType: "HISTORY_EXPORT",
+          target: null,
+          historyExport: {
+            history: "LOGIN_HISTORY",
+            format: "XLSX",
+            conditions: { from: "2026-12-01", to: "2026-12-27", success: false, loginId: "kim" },
+            rowCount: 1200,
+          },
+        }),
+        history(2, {
+          actionType: "HISTORY_EXPORT",
+          target: null,
+          historyExport: { history: "PURGE_LOG", format: "PDF", conditions: {}, rowCount: 0 },
+        }),
+      ]),
+    )
+    renderWithIntl(<AdminActionHistoriesPage />)
+
+    const row = (await screen.findByText("접속 이력 · 엑셀 · 1,200줄")).closest("tr")!
+    expect(within(row).getByText("이력 내려받기")).toBeInTheDocument()
+    expect(within(row).getByText("조건: 기간 2026-12-01 ~ 2026-12-27, 결과 실패, 아이디 kim")).toBeInTheDocument()
+    expect(within(row).getAllByText("-").length).toBe(2)
+    const empty = screen.getByText("파기 이력 · PDF · 0줄").closest("tr")!
+    expect(within(empty).getByText("조건: 전체")).toBeInTheDocument()
+  })
+
+  it('026 US2-AC2 주소의 작업 종류 "이력 내려받기"로 거르면 그 조건으로 목록을 읽고 선택 상자에 보인다', async () => {
+    navigation.query = "actionType=HISTORY_EXPORT"
+    adminActionHistory.getPage.mockResolvedValue(page([]))
+    renderWithIntl(<AdminActionHistoriesPage />)
+
+    await waitFor(() =>
+      expect(adminActionHistory.getPage).toHaveBeenCalledWith(
+        expect.objectContaining({ actionType: "HISTORY_EXPORT" }),
+      ),
+    )
+    expect(screen.getAllByText("이력 내려받기").length).toBeGreaterThan(0)
+  })
+
   it("US4-AC1 드로어 링크는 그 계정과 최근 1년으로 작업 이력을 열고, 목록은 대상 계정 칩을 보이며 지우면 조건이 빠진다", async () => {
     permissions.granted = new Set(["ADMIN_ACTION_HISTORY_READ"])
     const { unmount } = renderDrawer()

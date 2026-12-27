@@ -19,9 +19,11 @@ import com.moa.api.service.auth.EmailVerificationService;
 import com.moa.api.service.auth.EmailVerificationService.Requested;
 import com.moa.api.service.auth.EmailVerificationService.Verified;
 import com.moa.api.service.auth.EmailVerificationService.VerifyOutcome;
+import com.moa.api.service.forbiddenword.ForbiddenWordFilterService;
 import com.moa.api.service.user.EmailNormalizer;
 import com.moa.api.service.user.EmailSignupService;
 import com.moa.api.service.user.EmailSignupService.SignupMail;
+import com.moa.api.service.user.NicknamePolicy;
 import com.moa.api.service.user.NicknameTags;
 import com.moa.api.service.user.ProfileCreationConflictException;
 import com.moa.api.service.user.ProfileService;
@@ -53,6 +55,8 @@ public class EmailSignupApplication {
 	private final AuthTokenService authTokenService;
 	private final TransactionTemplate transactionTemplate;
 	private final ApplicationEventPublisher eventPublisher;
+	// moa 025: 가입 닉네임의 금칙어 검사 (specs/025-forbidden-words FR-002). 형식이 맞을 때만 본다(형식 오류는 서비스가 먼저 낸다)
+	private final ForbiddenWordFilterService forbiddenWordFilterService;
 
 	/** 코드 받기 응답. 계정 유무와 상관없이 같다 */
 	public record CodeRequested(long expiresInSeconds, long resendAfterSeconds) {
@@ -136,6 +140,7 @@ public class EmailSignupApplication {
 				user = transactionTemplate.execute(status -> {
 					LocalDateTime verifiedAt = emailVerificationService.requireConsumed(verificationId,
 						VerificationPurpose.SIGNUP);
+					checkNickname(command.nickname());
 					return emailSignupService.signUp(email, verifiedAt, command.loginId(), command.password(),
 						command.nickname(), command.agreements(), lastAttempt);
 				});
@@ -174,6 +179,7 @@ public class EmailSignupApplication {
 					UserDto added = emailSignupService.addCredentials(found.userId(), found.email(), verifiedAt,
 						command.loginId(), command.password());
 					if (command.nickname() != null) {
+						checkNickname(command.nickname());
 						profileService.changeNickname(added.id(), command.nickname(), lastAttempt);
 					}
 					return added;
@@ -192,5 +198,12 @@ public class EmailSignupApplication {
 		IssuedTokens tokens = authTokenService.issue(user.toPrincipal());
 		eventPublisher.publishEvent(LoginAttemptedEvent.succeeded(user.loginId(), user.id()));
 		return tokens;
+	}
+
+	/** 형식이 맞는 닉네임만 금칙어(예약어·욕설)를 본다. 걸리면 V001 (칸 nickname) */
+	private void checkNickname(String nickname) {
+		if (NicknamePolicy.isValid(nickname)) {
+			forbiddenWordFilterService.checkNickname(NicknamePolicy.FIELD, NicknamePolicy.normalize(nickname));
+		}
 	}
 }

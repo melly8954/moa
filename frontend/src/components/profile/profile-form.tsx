@@ -31,6 +31,7 @@ import { useFieldErrorText } from "@/i18n/field-error"
 import { DEFAULT_AVATAR, isAvatarKey } from "@/lib/avatars"
 import { useCodes } from "@/lib/codes"
 import { useErrorMessages } from "@/lib/error-messages"
+import { FORBIDDEN_WORD_TEXT_KEY, isForbiddenWordError } from "@/lib/forbidden-word"
 import { ME_QUERY_KEY } from "@/lib/me"
 import { BIO_MAX, BIRTH_YEAR_RANGE, MIN_BIRTH_YEAR, type ProfileInput, profileSchema } from "@/lib/schemas/profile"
 import type { DiscordVisibility, Gender, MyProfile, PlayTime, ProfileSaveRequest } from "@/types/profile"
@@ -132,7 +133,8 @@ export function ProfileForm({ profile }: { profile: MyProfile }) {
       for (const fieldError of apiError.fieldErrors) {
         const name = fieldError.field as keyof ProfileInput
         if (!(name in values)) continue
-        const message = SERVER_FIELD_MESSAGES[name]
+        // moa 025 US1-AC1: 금칙어에 걸린 칸은 길이 안내 대신 금칙어 안내
+        const message = isForbiddenWordError(fieldError) ? FORBIDDEN_WORD_TEXT_KEY : SERVER_FIELD_MESSAGES[name]
         form.setError(name, { message: message ?? "" })
         if (!message) unknownField = true
       }

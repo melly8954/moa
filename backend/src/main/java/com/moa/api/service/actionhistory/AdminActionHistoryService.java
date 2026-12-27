@@ -1,7 +1,9 @@
 package com.moa.api.service.actionhistory;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -53,5 +55,22 @@ public class AdminActionHistoryService {
 	/** 파기되는 계정의 아이디·닉네임#태그·사유를 지운다. 값을 지운 행 수 (FR-013) */
 	public int eraseAccount(Long userId) {
 		return adminActionHistoryWriter.eraseAccount(userId, LocalDateTime.now());
+	}
+
+	/**
+	 * moa 026: 위에 더해 이력 내려받기 기록의 검색 조건 속 같은 아이디를 "(파기된 계정)"으로 바꾼다. 아이디는 파기 직전 값이다
+	 * (023 FR-013, specs/026-history-export research R10)
+	 */
+	public int eraseAccount(Long userId, String loginId) {
+		return adminActionHistoryWriter.eraseAccount(userId, loginId, LocalDateTime.now());
+	}
+
+	/** moa 026: 내려받기용 덩어리 (specs/026-history-export research R2). 기간 확인은 먼저 부르는 getPage가 한다 */
+	public List<AdminActionHistoryDto> getChunk(AdminActionHistoryFilter filter, LocalDateTime upTo,
+		@Nullable LocalDateTime cursorCreatedAt, @Nullable Long cursorId, int limit) {
+		return adminActionHistoryReader.findChunk(filter, upTo, cursorCreatedAt, cursorId, limit)
+			.stream()
+			.map(AdminActionHistoryDto::from)
+			.toList();
 	}
 }

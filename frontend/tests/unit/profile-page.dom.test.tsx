@@ -2,6 +2,8 @@ import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import ProfilePage from "@/app/(account)/account/profile/page"
+import { ApiError } from "@/api/error"
+import { FORBIDDEN_WORD_MESSAGE } from "@/lib/forbidden-word"
 import type { MyProfile, ProfileSaveRequest } from "@/types/profile"
 import type { Me } from "@/types/user"
 import { renderWithIntl } from "../intl"
@@ -145,6 +147,26 @@ describe("마이페이지 화면", () => {
     )
 
     expect(await saved()).toMatchObject({ bio: null, birthYear: null, gender: null, discordTag: null })
+  })
+
+  // moa 025 US1-AC1 (2026-12-27): 금칙어에 걸린 소개는 칸 아래 금칙어 안내. 길이 안내(bioMax)와 다르다
+  it("025 US1-AC1 서버가 소개를 금칙어로 막으면 소개 칸 아래 금칙어 안내가 보이고, 길이 오류면 길이 안내 그대로다", async () => {
+    const reject = (message: string) =>
+      new ApiError(400, "V001", { code: "V001", message: "x", errors: [{ field: "bio", message }] } as never)
+    server.save.mockRejectedValueOnce(reject(FORBIDDEN_WORD_MESSAGE))
+    await openPage(FILLED)
+
+    await userEvent.click(screen.getByRole("button", { name: "저장" }))
+
+    expect(await screen.findByText("사용할 수 없는 말이 있어요")).toBeInTheDocument()
+    expect(screen.getByLabelText(/^자기소개/)).toHaveAttribute("aria-invalid", "true")
+    expect(screen.getByLabelText(/^자기소개/)).toHaveValue("같이 해요")
+    expect(screen.queryByText("500자 이하로 입력해 주세요.")).not.toBeInTheDocument()
+
+    server.save.mockRejectedValueOnce(reject("자기소개는 500자까지 쓸 수 있습니다."))
+    await userEvent.click(screen.getByRole("button", { name: "저장" }))
+
+    expect(await screen.findByText("500자 이하로 입력해 주세요.")).toBeInTheDocument()
   })
 
   it("US4-AC1 목록에서 아바타를 고르면 머리 그림이 바뀌고 저장할 때 함께 보낸다", async () => {
