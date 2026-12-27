@@ -130,13 +130,13 @@ class HistoryExportAcceptanceTest extends AcceptanceTest {
 		assertThat(result).hasStatus(200).hasHeader(HttpHeaders.CONTENT_TYPE, "application/pdf");
 		String text = pdf(result);
 		assertThat(text).contains("작업 시각", "작업 종류", "대상 계정", "작업자", "사유", "세부");
-		List<Integer> positions = new ArrayList<>();
+		// 최신순이면 앞 줄을 찾은 자리 다음에 다음 줄이 있다. 처음부터 찾으면 "사유 2"가 앞의 "사유 24"에 걸린다
+		int previous = -1;
 		for (int i = 24; i >= 0; i--) {
-			int position = text.indexOf("사유 " + i);
-			assertThat(position).as("사유 %d", i).isPositive();
-			positions.add(position);
+			int position = text.indexOf("사유 " + i, previous + 1);
+			assertThat(position).as("사유 %d가 앞 줄 뒤에 있음", i).isNotNegative();
+			previous = position;
 		}
-		assertThat(positions).isSorted();
 	}
 
 	@Test
