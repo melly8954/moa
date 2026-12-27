@@ -82,7 +82,7 @@ public final class HistoryExportLabels {
 		texts.put("adminActionHistory.detail.forbiddenWord", "{type} · {action}");
 		texts.put("adminActionHistory.detail.forbiddenWordChange", "{previous} → {next}");
 		texts.put("adminActionHistory.detail.bulkTarget", "{created}개 등록, {skipped}개 건너뜀");
-		texts.put("adminActionHistory.detail.historyExport", "{history} · {format} · {rowCount}줄");
+		texts.put("adminActionHistory.detail.historyExport", "{history} · {format} · {rowCount, number}줄");
 		// 금칙어 (025 화면)
 		texts.put("forbiddenWord.types.PROFANITY", "욕설");
 		texts.put("forbiddenWord.types.RESERVED", "예약어");
@@ -168,7 +168,8 @@ public final class HistoryExportLabels {
 		for (Map.Entry<String, ?> entry : values.entrySet()) {
 			Object value = entry.getValue();
 			String shown = value instanceof Number number ? number(number) : String.valueOf(value);
-			text = text.replace("{" + entry.getKey() + "}", shown);
+			// 화면 ko.json과 같은 ICU 꼴: {이름}과 {이름, number}(천 단위 쉼표)를 모두 바꾼다
+			text = text.replace("{" + entry.getKey() + ", number}", shown).replace("{" + entry.getKey() + "}", shown);
 		}
 		return text;
 	}
