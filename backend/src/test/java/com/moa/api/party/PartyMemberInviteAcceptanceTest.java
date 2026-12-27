@@ -225,9 +225,12 @@ class PartyMemberInviteAcceptanceTest extends AcceptanceTest {
 		assertCode(invite(guest, approval, OTHER), 403, "A101");
 		assertThat(invite(host, approval, OTHER)).hasStatus(201);
 
+		// 회원은 파티 하나에만 속하므로 비공개 파티에는 다른 회원을 멤버로 넣는다
+		long secretMember = 13L;
+		partyFixtures.member(secretMember);
 		long secret = partyFixtures.privateParty(OTHER, 4);
-		partyFixtures.addMember(secret, GUEST);
-		assertCode(invite(guest, secret, HOST), 403, "A101");
+		partyFixtures.addMember(secret, secretMember);
+		assertCode(invite(bearer(secretMember, "USER"), secret, GUEST), 403, "A101");
 	}
 
 	@Test
